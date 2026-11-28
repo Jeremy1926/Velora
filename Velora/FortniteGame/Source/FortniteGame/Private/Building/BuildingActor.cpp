@@ -309,7 +309,7 @@ void ABuildingActor::InitializeBuildingActor(EFortBuildingInitializationReason I
 
 void ABuildingActor::PostInitializeSpawnedBuildingActor(EFortBuildingInitializationReason InitializationReason)
 {
-    static auto PostInitializeSpawnedBuildingActor = Anchor::VirtualFunction<void (*)(ABuildingActor*, EFortBuildingInitializationReason)>(TEXT("ABuildingActor::InitializeBuildingActor"))
+    static auto PostInitializeSpawnedBuildingActor = Anchor::VirtualFunction<void (*)(ABuildingActor*, EFortBuildingInitializationReason)>(TEXT("ABuildingActor::PostInitializeSpawnedBuildingActor"))
         .Exec(TEXT("/Script/FortniteGame.BuildingActor:InitializeKismetSpawnedBuildingActor"))
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")
