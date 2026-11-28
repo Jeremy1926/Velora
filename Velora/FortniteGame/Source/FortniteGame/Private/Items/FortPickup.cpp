@@ -581,6 +581,8 @@ void AFortPickup::GivePickupItemsToInventoryOwner(IFortInventoryOwnerInterface* 
 
         auto bEquipNewItem = bEquipSwappedItem || (bSwapEquipped && PickupTarget->GetCurrentWeapon() && PickupTarget->GetCurrentWeapon()->GetItemEntryGuid() == SwapItemGuid);
 
+        auto bSwapDropped = false;
+
         if (bCanAddStack && NumberToGive > 0 && SwapItemGuid != FGuid())
         {
             int32 SwapCount = 0;
@@ -592,7 +594,17 @@ void AFortPickup::GivePickupItemsToInventoryOwner(IFortInventoryOwnerInterface* 
             }
 
             if (SwapCount > 0)
+            {
                 PlayerController->ServerSpawnInventoryDrop_Implementation(SwapItemGuid, SwapCount);
+
+                bSwapDropped = true;
+
+                for (auto& Entry : Inventory.GetReplicatedEntries())
+                {
+                    if (Entry.GetItemGuid() == SwapItemGuid)
+                        bSwapDropped = false;
+                }
+            }
 
             SwapItemGuid = FGuid();
         }
@@ -602,7 +614,7 @@ void AFortPickup::GivePickupItemsToInventoryOwner(IFortInventoryOwnerInterface* 
             UE_LOG(LogVelora, Log, TEXT("Pickup %s swap %d can swap %d server quickbar %d overflow %d entries %d add %d give %d equip %d"), *ItemDefinition->GetName(), bSwapEquipped, bCanBeSwapped, PlayerController->CanServerTryAddToQuickBar(), WorldInventory->GetOverflowFromAddingItem(PickupItemEntry), Inventory.GetReplicatedEntries().Num(), bCanAddStack, NumberToGive, bEquipNewItem);
         }
 
-        if (bSwapEquipped && WorldInventory->GetOverflowFromAddingItem(PickupItemEntry) > 0)
+        if (bSwapEquipped && !bSwapDropped)
             bCanAddStack = false;
 
         while (bCanAddStack && NumberToGive > 0)
