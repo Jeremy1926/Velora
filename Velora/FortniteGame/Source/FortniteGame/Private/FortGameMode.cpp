@@ -206,6 +206,19 @@ void AFortGameMode::OnGivenMatchAssignment(const TMap<FString, FString>& MatchOp
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortGameMode"))
         .Get();
 
+    static auto bTakesSucceeded = Anchor::Exists()
+        .String(TEXT("Playtest-%s"))
+        .Start()
+        .Is("test dl, dl")
+        .Get();
+
+    if (bTakesSucceeded)
+    {
+        OnGivenMatchAssignment.As<void (*)(AFortGameMode*, bool, const TMap<FString, FString>&)>()(this, true, MatchOptions);
+
+        return;
+    }
+
     OnGivenMatchAssignment(this, MatchOptions);
 }
 
