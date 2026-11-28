@@ -367,6 +367,7 @@ void UAbilitySystemComponent::ConsumeAllReplicatedData(FGameplayAbilitySpecHandl
         .String(TEXT("Ability %s is overriding pending replicated target data."))
         .Start()
         .Find("imul *, *, 0x*")
+        .Find("mov *, [*+0x*]; cmp *, 0xffffffff")
         .Get();
 
     auto& AbilityTargetDataMap = GetAbilityTargetDataMap();
