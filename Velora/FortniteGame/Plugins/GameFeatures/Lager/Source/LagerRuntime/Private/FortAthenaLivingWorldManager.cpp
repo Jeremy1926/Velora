@@ -2471,6 +2471,11 @@ const uint8* UFortAthenaLivingWorldManager::GetQueryEventBudget()
         .Find("mov rdx, rax; mov rcx, *; mov r8, rbx; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
+        .Find("call 0x*; mov r*, r*; mov r*, r*; mov r8, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return QueryEventBudget;
