@@ -24,7 +24,7 @@ FConversationTaskResult UFortConversationTaskNode_RevealDisguise::ExecuteTaskNod
     if (!Disguise)
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
-    Disguise->RevealDisguise(PlayerController ? (const AActor*)PlayerController->GetMyFortPawn() : nullptr);
+    Disguise->RevealDisguise(PlayerController ? (const AActor*)PlayerController->GetMyFortPawn() : nullptr, EFortPawnComponent_DisguiseRevealReason::ByConversation);
 
     return FConversationTaskResult::AdvanceConversation();
 }

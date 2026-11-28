@@ -11,11 +11,11 @@ UClass* UFortPawnComponent_Disguise::StaticClass()
     return Class;
 }
 
-void UFortPawnComponent_Disguise::RevealDisguise(const AActor* RevealInstigator)
+void UFortPawnComponent_Disguise::RevealDisguise(const AActor* RevealInstigator, EFortPawnComponent_DisguiseRevealReason RevealReason)
 {
-    static auto RevealDisguise = Anchor::Function<void (*)(UFortPawnComponent_Disguise*, const AActor*)>(TEXT("UFortPawnComponent_Disguise::RevealDisguise"))
+    static auto RevealDisguise = Anchor::Function<void (*)(UFortPawnComponent_Disguise*, const AActor*, EFortPawnComponent_DisguiseRevealReason)>(TEXT("UFortPawnComponent_Disguise::RevealDisguise"))
         .Native(TEXT("/Script/FortniteGame.FortPawnComponent_Disguise:RevealDisguise"))
         .Get();
 
-    RevealDisguise(this, RevealInstigator);
+    RevealDisguise(this, RevealInstigator, RevealReason);
 }

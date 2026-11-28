@@ -151,7 +151,7 @@ FConversationTaskResult UConversationTaskNode::ExecuteTaskNode(const FConversati
             auto Disguise = NPCActor ? NPCActor->FindComponentByClass<UFortPawnComponent_Disguise>() : nullptr;
 
             if (Disguise)
-                Disguise->RevealDisguise(nullptr);
+                Disguise->RevealDisguise(nullptr, EFortPawnComponent_DisguiseRevealReason::ByConversation);
 
             break;
         }
