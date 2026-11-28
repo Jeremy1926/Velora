@@ -142,6 +142,25 @@ void UObject::SetServerContext()
         .Optional()
         .AtCall();
 
+    static auto RespawnCanCreateInCurrentContext = THook(TEXT("UObject::CanCreateInCurrentContext"), &UObject::CanCreateInCurrentContext)
+        .String(TEXT("STAT_RespawnNecessaryNetStartupActors"))
+        .Start()
+        .Find("call 0x*; xor ecx, ecx; test al, al; jnz 0x*; cmp byte ptr [0x*], 0x3")
+        .IsTarget("mov rax, [rcx]; jmp [rax+0x*]")
+        .Optional()
+        .AtCall();
+
+    static auto SpawnedActorCanCreateInCurrentContext = THook(TEXT("UObject::CanCreateInCurrentContext"), &UObject::CanCreateInCurrentContext)
+        .String(TEXT("Spawned Actor Path attribute missing or of invalid type"))
+        .Start()
+        .Find("call 0x*; xor ecx, ecx; test al, al; jnz 0x*; lea eax, [rcx+0x3]; cmp [0x*], al")
+        .IsTarget("mov rax, [rcx]; jmp [rax+0x*]")
+        .Optional()
+        .AtCall();
+
+    (void)RespawnCanCreateInCurrentContext;
+    (void)SpawnedActorCanCreateInCurrentContext;
+
     if (!CanCreateInCurrentContext)
         PatchCanCreateInCurrentContext();
 }
