@@ -216,7 +216,7 @@ void AFortAthenaVehicle::WakeUp()
 
 AFortPlayerPawn* AFortAthenaVehicle::GetPawnAtSeat(int32 SeatIdx) const
 {
-    static auto VirtualGetPawnAtSeat = Anchor::VirtualFunction<AFortPlayerPawn* (*)(const AFortAthenaVehicle*, int32)>(TEXT("AFortAthenaVehicle::GetPawnAtSeat"))
+    static auto VirtualGetPawnAtSeat = Anchor::VirtualFunction<AFortPlayerPawn* (*)(const IFortVehicleInterface*, int32)>(TEXT("AFortAthenaVehicle::GetPawnAtSeat"))
         .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:GetPawnAtSeat")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *").Get())
         .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:GetPawnAtSeat"))
         .Find("setnz *")
@@ -233,8 +233,10 @@ AFortPlayerPawn* AFortAthenaVehicle::GetPawnAtSeat(int32 SeatIdx) const
         .Optional()
         .Get();
 
+    static auto FortVehicleInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface"));
+
     if (VirtualGetPawnAtSeat)
-        return VirtualGetPawnAtSeat(this, SeatIdx);
+        return VirtualGetPawnAtSeat((const IFortVehicleInterface*)const_cast<AFortAthenaVehicle*>(this)->GetInterfaceAddress(FortVehicleInterface), SeatIdx);
 
     static auto GetPawnAtSeat = Anchor::Function<AFortPlayerPawn* (*)(const AFortAthenaVehicle*, int32)>(TEXT("AFortAthenaVehicle::GetPawnAtSeat"))
         .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:GetPawnAtSeat"))
