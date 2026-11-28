@@ -412,6 +412,24 @@
     <Filter Include="FortniteGame\Plugins\GameFeatures\Valet\Source\ValetRuntime\Public">
       <UniqueIdentifier>{48982F69-9025-47E2-BAAF-19491CA7B117}</UniqueIdentifier>
     </Filter>
+    <Filter Include="FortniteGame\Plugins\ForEngine">
+      <UniqueIdentifier>{24933E8D-A743-4A4E-9FCA-BAEBB4CD8ACE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\ForEngine\Online">
+      <UniqueIdentifier>{755C0CD3-376D-4C6B-851F-C722CBA5FEBB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp">
+      <UniqueIdentifier>{E1F50768-1FE6-4D00-9817-763747BDF282}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source">
+      <UniqueIdentifier>{5FA7C325-B8B1-4AA0-BC0C-3832D04CC20B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source\Private">
+      <UniqueIdentifier>{BA0F6A5F-58E1-4BF1-BFEC-E541E997846B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source\Public">
+      <UniqueIdentifier>{BE940621-2923-41A9-991B-607BC3E493E9}</UniqueIdentifier>
+    </Filter>
     <Filter Include="FortniteGame\Plugins\OnlineGameplayFramework">
       <UniqueIdentifier>{12F0B450-F150-4380-9A2E-4C3E554B8B95}</UniqueIdentifier>
     </Filter>
@@ -1550,6 +1568,9 @@
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Plugins\OnlineGameplayFramework\Source\McpProfileSys\Public\McpProfile.h">
       <Filter>FortniteGame\Plugins\OnlineGameplayFramework\Source\McpProfileSys\Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source\Public\BaseServiceMcp.h">
+      <Filter>FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source\Public</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Items\FortAccountItem.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Items</Filter>
@@ -2725,6 +2746,9 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Plugins\OnlineGameplayFramework\Source\McpProfileSys\Private\McpProfileGroup.cpp">
       <Filter>FortniteGame\Plugins\OnlineGameplayFramework\Source\McpProfileSys\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source\Private\BaseServiceMcp.cpp">
+      <Filter>FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source\Private</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Lager\Source\LagerRuntime\Private\FortAthenaLivingWorldManager.cpp">
       <Filter>FortniteGame\Plugins\GameFeatures\Lager\Source\LagerRuntime\Private</Filter>
