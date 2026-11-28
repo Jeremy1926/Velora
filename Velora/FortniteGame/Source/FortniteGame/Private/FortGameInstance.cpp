@@ -121,3 +121,52 @@ TSharedPtr<IAnalyticsProvider>* UFortGameInstance::GetServerEsportsAnalyticsProv
 
     return ServerEsportsAnalyticsProvider ? (TSharedPtr<IAnalyticsProvider>*)((uint8_t*)this + ServerEsportsAnalyticsProvider) : nullptr;
 }
+
+TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>* UFortGameInstance::GetLoadingScreenManager()
+{
+    static auto LoadingScreenManager = Anchor::Offset(TEXT("UFortGameInstance::LoadingScreenManager"))
+        .String(TEXT("Gamephase Step: %s"))
+        .Optional()
+        .Start()
+        .Find("call 0x*")
+        .Is("call 0x*; test al, al; jz 0x*")
+        .Target()
+        .Find("mov rcx, [r*+0x*]; mov r*, [r*+0x*]; test rcx, rcx")
+        .Find("mov r*, [r*+0x*]")
+        .Or()
+        .String(TEXT("Gamephase Step: %s"))
+        .Start()
+        .Find("call 0x*")
+        .Is("call 0x*; xor *, *; test al, al; jz 0x*")
+        .Target()
+        .Find("mov rcx, [r*+0x*]; mov r*, [r*+0x*]; test rcx, rcx")
+        .Find("mov r*, [r*+0x*]")
+        .Or()
+        .String(TEXT("Gamephase Step: %s"))
+        .Start()
+        .Find("call 0x*")
+        .Is("call 0x*; xor *, *; test al, al; jz 0x*")
+        .Target()
+        .Find("mov rcx, [r*+0x*]; test rcx, rcx; mov r*, [r*+0x*]")
+        .Find("mov r*, [r*+0x*]")
+        .Or()
+        .String(TEXT("Gamephase Step: %s"))
+        .Start()
+        .Find("call 0x*")
+        .Is("call 0x*; test al, al; jz 0x*")
+        .Target()
+        .Find("mov rax, [rbx+0x*]; mov [*], rax; mov rax, [rbx+0x*]")
+        .Or()
+        .String(TEXT("Gamephase Step: %s"))
+        .Start()
+        .Find("movzx *, byte ptr [*+0x40]; test *, *; jz 0x*")
+        .Start()
+        .Find("mov rcx, [r*+0x*]; mov r*, [r*+0x*]; test rcx, rcx")
+        .Find("mov r*, [r*+0x*]")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortGlobalUIContext:IsCurrentlyShowingLoadingScreen"))
+        .Find("mov rax, [rbx+0x*]; mov [*], rax; mov rax, [rbx+0x*]")
+        .Disp();
+
+    return LoadingScreenManager > 0 ? (TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>*)((uint8_t*)this + LoadingScreenManager) : nullptr;
+}

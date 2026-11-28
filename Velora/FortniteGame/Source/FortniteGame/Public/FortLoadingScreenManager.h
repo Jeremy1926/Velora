@@ -3,5 +3,5 @@
 class FFortLoadingScreenManager
 {
 public:
-    bool ShouldShowLoadingScreen();
+    void HideLoadingScreen();
 };

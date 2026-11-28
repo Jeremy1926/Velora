@@ -3,6 +3,7 @@
 #include "Engine/GameInstance.h"
 #include "Templates/SharedPointer.h"
 
+class FFortLoadingScreenManager;
 class IAnalyticsProvider;
 class UFortPlaylistManager;
 class UUpdateManager;
@@ -17,4 +18,6 @@ public:
     TSharedPtr<IAnalyticsProvider>* GetServerAnalyticsProvider();
 
     TSharedPtr<IAnalyticsProvider>* GetServerEsportsAnalyticsProvider();
+
+    TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>* GetLoadingScreenManager();
 };

@@ -51,6 +51,7 @@
 #include "HAL/PlatformProperties.h"
 #include "Misc/EngineVersion.h"
 #include "FortGameInstance.h"
+#include "FortLoadingScreenManager.h"
 #include "Analytics/FortAnalytics.h"
 #include "CoreGlobals.h"
 #include "Config.h"
@@ -104,6 +105,13 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
             WorldContext->SetRunAsDedicated(true);
 
         auto FortGameInstance = static_cast<UFortGameInstance*>(GameInstance);
+
+        if (auto LoadingScreenManager = FortGameInstance->GetLoadingScreenManager(); LoadingScreenManager && LoadingScreenManager->IsValid())
+        {
+            (*LoadingScreenManager)->HideLoadingScreen();
+            *LoadingScreenManager = TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>();
+        }
+
         if (auto ServerAnalyticsProvider = FortGameInstance->GetServerAnalyticsProvider())
         {
             *ServerAnalyticsProvider = UFortAnalytics::CreateAnalyticsProvider(FString(), FString(), FString(FPlatformProperties::IniPlatformName()), EAnalyticsProviderType::ServerGameInstance, FString());
