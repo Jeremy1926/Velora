@@ -48,6 +48,7 @@
 #include "ContentStreaming.h"
 #include "HAL/IConsoleManager.h"
 #include "Interfaces/IAnalyticsProvider.h"
+#include "Misc/Guid.h"
 #include "HAL/PlatformProperties.h"
 #include "Misc/EngineVersion.h"
 #include "FortGameInstance.h"
@@ -118,7 +119,12 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
         if (auto ServerEsportsAnalyticsProvider = FortGameInstance->GetServerEsportsAnalyticsProvider())
         {
             *ServerEsportsAnalyticsProvider = UFortAnalytics::CreateAnalyticsProvider(FString(), FString(), FString(FPlatformProperties::IniPlatformName()), EAnalyticsProviderType::EsportsServerGameInstance, FString());
-            (*ServerEsportsAnalyticsProvider)->StartSession();
+
+            auto SessionGuid = FGuid::NewGuid();
+            TCHAR SessionID[39];
+            swprintf_s(SessionID, TEXT("{%08X-%04X-%04X-%04X-%04X%08X}"), SessionGuid.A, SessionGuid.B >> 16, SessionGuid.B & 0xFFFF, SessionGuid.C >> 16, SessionGuid.C & 0xFFFF, SessionGuid.D);
+
+            (*ServerEsportsAnalyticsProvider)->SetSessionID(FString(SessionID));
         }
 
         static auto bCloseOnPlayAttempt = Anchor::Optional<bool*>(TEXT("AntiCheatVars::bCloseOnPlayAttempt"))
