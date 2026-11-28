@@ -56,13 +56,13 @@ bool AActor::IsReplicatingMovement() const
     return bReplicateMovement->GetPropertyValue_InContainer(this);
 }
 
-void AActor::GetAttachedActors(TArray<AActor*>& OutActors, bool bResetArray) const
+void AActor::GetAttachedActors(TArray<AActor*>& OutActors, bool bResetArray, bool bRecursivelyIncludeAttachedActors) const
 {
-    static auto GetAttachedActors = Anchor::Function<void (*)(const AActor*, TArray<AActor*>&, bool)>(TEXT("AActor::GetAttachedActors"))
+    static auto GetAttachedActors = Anchor::Function<void (*)(const AActor*, TArray<AActor*>&, bool, bool)>(TEXT("AActor::GetAttachedActors"))
         .Native(TEXT("/Script/Engine.Actor:GetAttachedActors"))
         .Get();
 
-    GetAttachedActors(this, OutActors, bResetArray);
+    GetAttachedActors(this, OutActors, bResetArray, bRecursivelyIncludeAttachedActors);
 }
 
 bool AActor::IsNetStartupActor() const

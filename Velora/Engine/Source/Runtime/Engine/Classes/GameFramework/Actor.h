@@ -37,7 +37,7 @@ public:
 
     bool IsReplicatingMovement() const;
 
-    void GetAttachedActors(TArray<AActor*>& OutActors, bool bResetArray = true) const;
+    void GetAttachedActors(TArray<AActor*>& OutActors, bool bResetArray = true, bool bRecursivelyIncludeAttachedActors = false) const;
 
     bool IsNetStartupActor() const;
 
