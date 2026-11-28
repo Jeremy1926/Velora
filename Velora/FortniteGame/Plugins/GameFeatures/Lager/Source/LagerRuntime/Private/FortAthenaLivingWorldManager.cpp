@@ -2488,6 +2488,11 @@ const uint8* UFortAthenaLivingWorldManager::GetDestroyEncounterSpawnedActors()
         .Find("test rdi, rdi; jz 0x*; mov rcx, rsi; mov rdx, rdi; call 0x*; mov rdx, [rdi+0x*]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
+        .Find("test r*, r*; jz 0x*; mov rdx, r*; mov rcx, r*; call 0x*; mov rdx, [r*+0x*]")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return DestroyEncounterSpawnedActors;
