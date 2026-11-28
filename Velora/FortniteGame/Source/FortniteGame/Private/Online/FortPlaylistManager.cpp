@@ -11,12 +11,12 @@ bool UFortPlaylistManager::GetMaxTeamInfoForPlaylist(UFortPlaylistManager* Playl
     if (bOwnedByGameMode && !PlaylistManager)
         return false;
 
-    static auto GetMaxTeamInfoForPlaylist = Anchor::Function<bool (*)(UFortPlaylistManager*, int32, int32*, int32*, int32*, int32*)>(TEXT("UFortPlaylistManager::GetMaxTeamInfoForPlaylist"))
+    static auto GetMaxTeamInfoForPlaylist = Anchor::Function<bool (*)(UFortPlaylistManager*, int32, int32*, int32*, int32*, int32*, FName)>(TEXT("UFortPlaylistManager::GetMaxTeamInfoForPlaylist"))
         .String(TEXT("GetMaxTeamInfoForPlaylist: Unable to find playlist %d"))
         .Start()
         .Get();
 
-    return GetMaxTeamInfoForPlaylist(PlaylistManager, PlaylistId, &MaxTeamCount, &MaxTeamSize, &MaxSquadSize, &MaxPlayers);
+    return GetMaxTeamInfoForPlaylist(PlaylistManager, PlaylistId, &MaxTeamCount, &MaxTeamSize, &MaxSquadSize, &MaxPlayers, FName(NAME_None));
 }
 
 UObject* UFortPlaylistManager::GetAthenaPlaylist(FName PlaylistName)
