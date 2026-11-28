@@ -4848,6 +4848,14 @@ void (*UFortAthenaLivingWorldManager::GetAddWorldPatrolPaths())(UFortAthenaLivin
         .Find("mov rcx, rsi; call 0x*; mov rcx, rsi; call 0x*; mov rcx, [rsi+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnCurrentPlaylistLoaded"))
+        .Find("mov rdx, *; lea rcx, [*+0x*]; call 0x*; mov rcx, *; call 0x*")
+        .Find("call 0x*", 2)
+        .Target()
+        .Find("mov byte ptr [r*+0x*], *; mov rcx, r*; call 0x*; mov rcx, r*; call 0x*; mov rcx, [r*+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return AddWorldPatrolPaths;
