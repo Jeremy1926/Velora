@@ -3038,7 +3038,7 @@ void UReplicationGraphNode_DynamicSpatialFrequency::GatherActorListsForConnectio
         .SlotShift(TEXT("/Script/ReplicationGraph.Default__ReplicationGraphNode_DynamicSpatialFrequency"), 0x18)
         .Get();
 
-    static auto GatherActors_DistanceOnly = Anchor::VirtualFunction<void (*)(UReplicationGraphNode_DynamicSpatialFrequency*, const FActorRepListRefView&, FGlobalActorReplicationInfoMap&, FPerConnectionActorInfoMap&, const FConnectionGatherActorListParameters&)>(TEXT("UReplicationGraphNode_DynamicSpatialFrequency::GatherActors_DistanceOnly"))
+    static auto GatherActors_DistanceOnly = Anchor::VirtualFunction<void (*)(UReplicationGraphNode_DynamicSpatialFrequency*, const FActorRepListRefView&, FGlobalActorReplicationInfoMap&, FPerConnectionActorInfoMap&, const FConnectionGatherActorListParameters&, UNetConnection*)>(TEXT("UReplicationGraphNode_DynamicSpatialFrequency::GatherActors_DistanceOnly"))
         .String(TEXT("Child: %s"))
         .Start()
         .SlotIn(TEXT("/Script/ReplicationGraph.Default__ReplicationGraphNode_ActorList"))
@@ -3089,12 +3089,12 @@ void UReplicationGraphNode_DynamicSpatialFrequency::GatherActorListsForConnectio
         {
             DoFullGather = false;
 
-            GatherActors_DistanceOnly(this, GetReplicationActorList(), GlobalMap, ConnectionActorInfoMap, Params);
+            GatherActors_DistanceOnly(this, GetReplicationActorList(), GlobalMap, ConnectionActorInfoMap, Params, NetConnection);
 
             for (const auto& StreamingList : GetStreamingLevelCollection().StreamingLevelLists)
             {
                 if (Params.CheckClientVisibilityForLevel(StreamingList.StreamingLevelName))
-                    GatherActors_DistanceOnly(this, StreamingList.ReplicationActorList, GlobalMap, ConnectionActorInfoMap, Params);
+                    GatherActors_DistanceOnly(this, StreamingList.ReplicationActorList, GlobalMap, ConnectionActorInfoMap, Params, NetConnection);
             }
 
             SortReplicationList(SortedReplicationList);
