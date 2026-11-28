@@ -320,6 +320,14 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
         .At(ForceEnterSeatBody)
         .Find("call 0x*; lea rdx, [rax+0x*]; mov rcx, r*; call rbx")
         .Target()
+        .Or()
+        .At(ForceEnterSeatBody)
+        .Find("call 0x*; mov *, 0x*; lea rdx, [r*+r*]; mov rcx, r*; call rbx")
+        .Target()
+        .Or()
+        .At(ForceEnterSeatBody)
+        .Find("call 0x*; mov rcx, r*; mov *, 0x*; lea rdx, [r*+r*]; call rbx")
+        .Target()
         .Get();
 
     static auto AthenaEnterVehicle = Anchor::Offset(TEXT("FFortGlobalGameplayTags::AthenaEnterVehicle"))
@@ -338,6 +346,14 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
         .At(ForceEnterSeatBody)
         .Find("call 0x*; lea rdx, [rax+0x*]; mov rcx, r*; call rbx")
         .Find("lea rdx, [rax+0x*]")
+        .Or()
+        .At(ForceEnterSeatBody)
+        .Find("call 0x*; mov *, 0x*; lea rdx, [r*+r*]; mov rcx, r*; call rbx")
+        .Find("mov *, 0x*")
+        .Or()
+        .At(ForceEnterSeatBody)
+        .Find("call 0x*; mov rcx, r*; mov *, 0x*; lea rdx, [r*+r*]; call rbx")
+        .Find("mov *, 0x*")
         .Get();
 
     static auto CanPerformNativeAction = Anchor::VirtualFunction<bool (*)(const AFortPlayerPawn*, const FGameplayTag*)>(TEXT("AFortPawn::CanPerformNativeAction"))
@@ -396,6 +412,10 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
         .Or()
         .At(ForceEnterSeatBody)
         .Find("cmp [rax+0x*], *; mov rdx, r*; cmovz r8, rcx")
+        .Or()
+        .At(ForceEnterSeatBody)
+        .Find("cmovz r8, rcx")
+        .Last("cmp [rax+0x*], *")
         .Disp();
 
     static auto SnapToTargetNotIncludingScale = Anchor::Data<const FAttachmentTransformRules*>(TEXT("FAttachmentTransformRules::SnapToTargetNotIncludingScale"))
@@ -428,6 +448,11 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
         .Find("cmp [rax+0x*], *; mov rdx, r*; cmovz r8, rcx")
         .Last("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .At(ForceEnterSeatBody)
+        .Find("cmovz r8, rcx")
+        .Last("lea rcx, [0x*]")
+        .Target()
         .Get();
 
     static auto SnapToTargetIncludingScale = Anchor::Data<const FAttachmentTransformRules*>(TEXT("FAttachmentTransformRules::SnapToTargetIncludingScale"))
@@ -458,6 +483,11 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
         .Or()
         .At(ForceEnterSeatBody)
         .Find("cmp [rax+0x*], *; mov rdx, r*; cmovz r8, rcx")
+        .Last("lea r8, [0x*]")
+        .Target()
+        .Or()
+        .At(ForceEnterSeatBody)
+        .Find("cmovz r8, rcx")
         .Last("lea r8, [0x*]")
         .Target()
         .Get();
