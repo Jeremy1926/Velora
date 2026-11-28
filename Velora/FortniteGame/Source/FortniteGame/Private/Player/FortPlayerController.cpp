@@ -2373,7 +2373,7 @@ bool AFortPlayerController::CanPerformNativeAction(const FGameplayTag& ActionTag
 
 bool AFortPlayerController::IsBuildingRestricted(const FBuildingClassData& BuildingClassData, const FVector& BuildLoc, const FRotator& BuildRot) const
 {
-    static auto IsBuildingRestrictedScheduled = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, const FBuildingClassData&, const TGameValue<FVector>&, const TGameValue<FRotator>&)>(TEXT("AFortPlayerController::IsBuildingRestricted scheduled call"))
+    static auto IsBuildingRestricted = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, const FBuildingClassData&, const TGameValue<FVector>&, const TGameValue<FRotator>&)>(TEXT("AFortPlayerController::IsBuildingRestricted"))
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("*, 0xffffffff")
@@ -2393,13 +2393,7 @@ bool AFortPlayerController::IsBuildingRestricted(const FBuildingClassData& Build
         .Caller()
         .Find("*, 0xffffffff")
         .Find("mov r10, [rcx+0x*]; lea *, *; lea *, *; lea *, *; mov rcx, *; call r10")
-        .Optional()
-        .Get();
-
-    if (IsBuildingRestrictedScheduled)
-        return IsBuildingRestrictedScheduled(this, BuildingClassData, BuildLoc, BuildRot);
-
-    static auto IsBuildingRestricted = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, const FBuildingClassData&, const TGameValue<FVector>&, const TGameValue<FRotator>&)>(TEXT("AFortPlayerController::IsBuildingRestricted"))
+        .Or()
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("*, 0xffffffff")
@@ -2433,7 +2427,7 @@ bool AFortPlayerController::HasRequiredBuildingLevel(const FBuildingClassData& B
 
 bool AFortPlayerController::HasRequiredBuildingLevel(int32 BuildingLevel, EFortResourceType ResourceType) const
 {
-    static auto HasRequiredBuildingLevelScheduled = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, int32, EFortResourceType)>(TEXT("AFortPlayerController::HasRequiredBuildingLevel scheduled call"))
+    static auto HasRequiredBuildingLevel = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, int32, EFortResourceType)>(TEXT("AFortPlayerController::HasRequiredBuildingLevel"))
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("*, 0xffffffff")
@@ -2457,13 +2451,7 @@ bool AFortPlayerController::HasRequiredBuildingLevel(int32 BuildingLevel, EFortR
         .Find("*, 0xffffffff")
         .Find("mov r10, [rcx+0x*]; lea *, *; lea *, *; lea *, *; mov rcx, *; call r10")
         .SlotShift(this, sizeof(void*))
-        .Optional()
-        .Get();
-
-    if (HasRequiredBuildingLevelScheduled)
-        return HasRequiredBuildingLevelScheduled(this, BuildingLevel, ResourceType);
-
-    static auto HasRequiredBuildingLevel = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, int32, EFortResourceType)>(TEXT("AFortPlayerController::HasRequiredBuildingLevel"))
+        .Or()
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("*, 0xffffffff")
