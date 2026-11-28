@@ -97,6 +97,9 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
         if (auto EnableWeaponMetaSoundParameterPack = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.Rollback.EnableWeaponMetaSoundParameterPack")))
             EnableWeaponMetaSoundParameterPack->Set(TEXT("0"), ECVF_SetByCode);
 
+        if (auto EnableInventoryDataCaching = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.Rollback.EnableInventoryDataCaching")))
+            EnableInventoryDataCaching->Set(TEXT("0"), ECVF_SetByCode);
+
         auto MLOEnabled = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.Rollback.MLOEnabled"));
         auto BlockMcpPresetsWhenUsingLockerService = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.Cosmetics.LoadoutSubsystem.BlockMcpPresetsWhenUsingLockerService"));
 
