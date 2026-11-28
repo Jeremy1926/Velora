@@ -818,6 +818,7 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Athena\Cosmetics\AthenaDanceItemDefinition.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Athena\Cosmetics\AthenaPickaxeItemDefinition.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Cosmetics\Loadouts\FortCosmeticLoadoutSubsystem.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Sound\FortSoundLibrary_Weapon.cpp" />
     <ClCompile Include="..\FortniteGame\Plugins\OnlineGameplayFramework\Source\McpProfileSys\Private\McpProfileGroup.cpp" />
     <ClCompile Include="..\FortniteGame\Plugins\ForEngine\Online\OnlineSubsystemMcp\Source\Private\BaseServiceMcp.cpp" />
     <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Lager\Source\LagerRuntime\Private\FortAthenaLivingWorldManager.cpp" />

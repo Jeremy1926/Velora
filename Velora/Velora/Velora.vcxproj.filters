@@ -727,6 +727,9 @@
     <Filter Include="FortniteGame\Source\FortniteGame\Private\Cosmetics\Loadouts">
       <UniqueIdentifier>{261FF6A3-E020-465B-9B3F-2F09065AD78B}</UniqueIdentifier>
     </Filter>
+    <Filter Include="FortniteGame\Source\FortniteGame\Private\Sound">
+      <UniqueIdentifier>{34B466AC-643F-47F1-A0CE-4AB0D1D22BBA}</UniqueIdentifier>
+    </Filter>
     <Filter Include="FortniteGame\Source\FortniteGame\Public\Athena\Modifiers">
       <UniqueIdentifier>{FD2B3FB3-7B95-489B-98A8-753982791A3B}</UniqueIdentifier>
     </Filter>
@@ -2752,6 +2755,9 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Cosmetics\Loadouts\FortCosmeticLoadoutSubsystem.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Cosmetics\Loadouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Sound\FortSoundLibrary_Weapon.cpp">
+      <Filter>FortniteGame\Source\FortniteGame\Private\Sound</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Plugins\OnlineGameplayFramework\Source\McpProfileSys\Private\McpProfileGroup.cpp">
       <Filter>FortniteGame\Plugins\OnlineGameplayFramework\Source\McpProfileSys\Private</Filter>
