@@ -1231,6 +1231,12 @@ void AFortGameModeAthena::OnGivenMatchAssignment(const TMap<FString, FString>& M
     static auto AttemptSpawnResourcesParams = THook(TEXT("ABuildingSMActor::AttemptSpawnResources"), (void (ABuildingSMActor::*)(const FBuildingSMActorAttemptSpawnResourcesParams&))&ABuildingSMActor::AttemptSpawnResources)
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) != nullptr)
         .String("OwnedBuildingDamaged")
+        .Find("mov [r*-0x*], al")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("ABuildingSMActor::AttemptSpawnResources"))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) != nullptr)
+        .String("OwnedBuildingDamaged")
         .Find("call [*+0x*]", 2)
         .LogSlot(TEXT("ABuildingSMActor::AttemptSpawnResources"))
         .InChildVTablesCounted(ABuildingSMActor::StaticClass());
