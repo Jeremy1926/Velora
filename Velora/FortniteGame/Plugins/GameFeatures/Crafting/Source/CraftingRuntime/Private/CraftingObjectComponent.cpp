@@ -481,6 +481,15 @@ void UCraftingObjectComponent::SetCraftingObjectState(FCraftingMultiKey Key, ECr
         .Find("mov r8b, 0x7")
         .Last("movss xmm0, dword ptr [*]")
         .Target()
+        .Or()
+        .String("Event.Athena.Crafting.CraftingCancelled")
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Reference("mov r8d, [*]")
+        .Start()
+        .Find("mov r8b, 0x7; movss xmm0, dword ptr [*]")
+        .Find("movss xmm0, dword ptr [*]")
+        .Target()
         .Get();
 
     SetCraftingObjectState(this, &Key, InCraftingObjectState, 0.0f, OverriddenObjectStateLength ? *OverriddenObjectStateLength : 0.0f);
