@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "BaseServiceMcp.h"
 #include "CoreGlobals.h"
-#include "HAL/IConsoleManager.h"
 #include "Scanner.h"
 #include "Detour.h"
 
@@ -20,11 +19,6 @@ FString FBaseServiceMcp::GetEOSAuth(const FUniqueNetId& UserId) const
     auto EOSAuth = Original(UserId);
 
     if (!GIsServer || !EOSAuth.IsEmpty())
-        return EOSAuth;
-
-    auto QueryLockerOnClientWhenPlayerRegistered = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.Cosmetics.LoadoutSubsystem.QueryLockerOnClientWhenPlayerRegistered"));
-
-    if (!QueryLockerOnClientWhenPlayerRegistered || !QueryLockerOnClientWhenPlayerRegistered->GetInt())
         return EOSAuth;
 
     static auto GetClientAuthTokenDelegate = Anchor::Function<FString* (*)(const void*, FString*)>(TEXT("GetClientAuthTokenDelegate"))
