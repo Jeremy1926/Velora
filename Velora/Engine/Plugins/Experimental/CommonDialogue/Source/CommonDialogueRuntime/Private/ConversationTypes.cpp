@@ -11,7 +11,7 @@
 
 UConversationNode* FConversationNodeHandle::TryToResolve(const FConversationContext& Context) const
 {
-    return Context.ConversationRegistry ? Context.ConversationRegistry->GetRuntimeNodeFromGUID(NodeGUID) : nullptr;
+    return Context.ConversationRegistry ? Context.ConversationRegistry->GetRuntimeNodeFromGUID(NodeGUID, Context.GetActiveConversationGraph()) : nullptr;
 }
 
 FClientConversationMessage::FClientConversationMessage()

@@ -4,6 +4,7 @@
 #include "Containers/Map.h"
 #include "ConversationTypes.h"
 
+class UConversationDatabase;
 class UConversationNode;
 class UWorld;
 
@@ -19,7 +20,7 @@ public:
 
     static UConversationRegistry* GetFromWorld(const UWorld* World);
 
-    UConversationNode* GetRuntimeNodeFromGUID(const FGuid& NodeGUID) const;
+    UConversationNode* GetRuntimeNodeFromGUID(const FGuid& NodeGUID, const UConversationDatabase* Graph = nullptr) const;
 
     TArray<FGuid> GetEntryPointGUIDs(FGameplayTag EntryPoint) const;
 

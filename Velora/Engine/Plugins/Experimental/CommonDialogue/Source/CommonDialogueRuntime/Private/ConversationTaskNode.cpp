@@ -246,7 +246,7 @@ void UConversationTaskNode::GenerateChoicesForDestinations(FConversationBranchPo
 
     for (const FGuid& DestinationGUID : CandidateDestinations)
     {
-        auto DestinationTaskNode = InContext.ConversationRegistry ? Cast<UConversationTaskNode>(InContext.ConversationRegistry->GetRuntimeNodeFromGUID(DestinationGUID)) : nullptr;
+        auto DestinationTaskNode = InContext.ConversationRegistry ? Cast<UConversationTaskNode>(InContext.ConversationRegistry->GetRuntimeNodeFromGUID(DestinationGUID, InContext.GetActiveConversationGraph())) : nullptr;
 
         if (!DestinationTaskNode)
             continue;

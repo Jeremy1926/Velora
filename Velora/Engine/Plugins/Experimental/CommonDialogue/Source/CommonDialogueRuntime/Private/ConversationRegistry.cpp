@@ -56,18 +56,18 @@ const TMap<FGuid, UConversationNode*>& UConversationRegistry::GetReachableNodeMa
     return *ReachableNodeMap->ContainerPtrToValuePtr<TMap<FGuid, UConversationNode*>>(this);
 }
 
-UConversationNode* UConversationRegistry::GetRuntimeNodeFromGUID(const FGuid& NodeGUID) const
+UConversationNode* UConversationRegistry::GetRuntimeNodeFromGUID(const FGuid& NodeGUID, const UConversationDatabase* Graph) const
 {
     static auto ReachableNodeMap = StaticClass()->FindPropertyByName(FName(TEXT("ReachableNodeMap")));
 
     if (!ReachableNodeMap)
     {
-        static auto NativeGetRuntimeNodeFromGUID = Anchor::Function<UConversationNode* (*)(const UConversationRegistry*, const FGuid&)>(TEXT("UConversationRegistry::GetRuntimeNodeFromGUID"))
+        static auto NativeGetRuntimeNodeFromGUID = Anchor::Function<UConversationNode* (*)(const UConversationRegistry*, const FGuid&, const UConversationDatabase*)>(TEXT("UConversationRegistry::GetRuntimeNodeFromGUID"))
             .String(TEXT("Start UConversationRegistry::GetRuntimeNodeFromGUID with NodeGUID: (%s)"))
             .Start()
             .Get();
 
-        return NativeGetRuntimeNodeFromGUID(this, NodeGUID);
+        return NativeGetRuntimeNodeFromGUID(this, NodeGUID, Graph);
     }
 
     for (const auto& Pair : GetReachableNodeMap())

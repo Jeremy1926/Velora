@@ -4,6 +4,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 
 class AActor;
+class UConversationDatabase;
 class UConversationInstance;
 class UConversationParticipantComponent;
 class UConversationRegistry;
@@ -58,6 +59,8 @@ struct FConversationContext
     UWorld* GetWorld() const;
 
     FConversationNodeHandle GetCurrentNodeHandle() const;
+
+    const UConversationDatabase* GetActiveConversationGraph() const;
 
     FConversationParticipants GetParticipantsCopy() const;
 

@@ -36,7 +36,7 @@ bool UFortConversationChoiceWithPreviewNode::GenerateChoice(const FConversationC
 
     for (const FGuid& DestinationGUID : Context.ConversationRegistry->GetOutputLinkGUIDs(SourceGUIDs))
     {
-        auto PreviewedTaskNode = Cast<UFortConversationTaskNode>(Context.ConversationRegistry->GetRuntimeNodeFromGUID(DestinationGUID));
+        auto PreviewedTaskNode = Cast<UFortConversationTaskNode>(Context.ConversationRegistry->GetRuntimeNodeFromGUID(DestinationGUID, Context.GetActiveConversationGraph()));
 
         if (!PreviewedTaskNode)
             continue;

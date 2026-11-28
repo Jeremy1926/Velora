@@ -5,6 +5,7 @@
 #include "Math/RandomStream.h"
 
 class AActor;
+class UConversationDatabase;
 
 class UConversationInstance : public UObject
 {
@@ -52,6 +53,8 @@ public:
     {
         return GetCurrentBranchPoint().GetNodeHandle();
     }
+
+    const UConversationDatabase* GetActiveConversationGraph() const;
 
     const TArray<FClientConversationOptionEntry>& GetCurrentUserConversationChoices() const
     {

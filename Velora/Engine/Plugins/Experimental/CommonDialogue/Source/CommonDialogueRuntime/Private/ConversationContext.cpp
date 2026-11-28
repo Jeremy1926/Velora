@@ -139,6 +139,11 @@ AActor* FConversationContext::GetParticipantActor(const FGameplayTag& Participan
     return Entry ? Entry->Actor : nullptr;
 }
 
+const UConversationDatabase* FConversationContext::GetActiveConversationGraph() const
+{
+    return ActiveConversation ? ActiveConversation->GetActiveConversationGraph() : nullptr;
+}
+
 UConversationInstance* UConversationContextHelpers::GetConversationInstance(const FConversationContext& Context)
 {
     return Context.ActiveConversation;

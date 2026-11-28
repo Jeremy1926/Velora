@@ -366,7 +366,7 @@ TArray<FGuid> UConversationInstance::DetermineBranches(const TArray<FGuid>& Sour
 
     for (const FGuid& TestGUID : SourceList)
     {
-        auto TaskNode = Context.ConversationRegistry ? Cast<UConversationTaskNode>(Context.ConversationRegistry->GetRuntimeNodeFromGUID(TestGUID)) : nullptr;
+        auto TaskNode = Context.ConversationRegistry ? Cast<UConversationTaskNode>(Context.ConversationRegistry->GetRuntimeNodeFromGUID(TestGUID, GetActiveConversationGraph())) : nullptr;
 
         if (TaskNode && (int64)TaskNode->CheckRequirements(Context) <= (int64)MaximumRequirementResult)
             EnabledPaths.Add(TestGUID);
@@ -428,6 +428,13 @@ FConversationParticipants& UConversationInstance::GetParticipants() const
     static auto Participants = StaticClass()->FindPropertyByName(FName(TEXT("Participants")));
 
     return *Participants->ContainerPtrToValuePtr<FConversationParticipants>((void*)this);
+}
+
+const UConversationDatabase* UConversationInstance::GetActiveConversationGraph() const
+{
+    static auto ActiveConversationGraph = StaticClass()->FindPropertyByName(FName(TEXT("ActiveConversationGraph")));
+
+    return ActiveConversationGraph ? *ActiveConversationGraph->ContainerPtrToValuePtr<const UConversationDatabase*>((void*)this) : nullptr;
 }
 
 FGameplayTag& UConversationInstance::GetStartingEntryGameplayTag() const
