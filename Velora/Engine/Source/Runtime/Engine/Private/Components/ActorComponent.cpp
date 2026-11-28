@@ -33,6 +33,8 @@ void UActorComponent::RegisterComponentTickFunctions(bool bRegister)
         .FieldUserIn(TEXT("/Script/Engine.Default__ActorComponent"), "lea r*, [rcx+%x]; xor e*, e*; test dl, dl", StaticClass()->FindPropertyByName(FName(TEXT("PrimaryComponentTick"))))
         .Or()
         .FieldUserIn(TEXT("/Script/Engine.Default__ActorComponent"), "xor e*, e*; lea r*, [rcx+%x]; test dl, dl", StaticClass()->FindPropertyByName(FName(TEXT("PrimaryComponentTick"))))
+        .Or()
+        .FieldUserIn(TEXT("/Script/Engine.Default__ActorComponent"), "xor e*, e*; test dl, dl; lea r*, [rcx+%x]", StaticClass()->FindPropertyByName(FName(TEXT("PrimaryComponentTick"))))
         .Get();
 
     RegisterComponentTickFunctions(this, bRegister);
