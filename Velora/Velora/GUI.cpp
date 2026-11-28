@@ -326,6 +326,7 @@ void FGUI::Draw()
 
                 ImGui::BeginDisabled(bStartServer);
                 ImGui::Checkbox("Reload", &Config::bReload);
+                ImGui::Checkbox("Player Bots", &Config::bPlayerBots);
                 ImGui::EndDisabled();
 
                 ImGui::Checkbox("Infinite Ammo", &Config::bInfiniteAmmo);

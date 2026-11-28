@@ -424,7 +424,7 @@ void AFortGameModeAthena::InitGameState()
 
     ServerBotManager->SetBotBrainActivationTimer();
 
-    if (auto PhoebeEnable = IConsoleManager::Get().FindConsoleVariable(TEXT("Phoebe.Enable")))
+    if (auto PhoebeEnable = Config::bPlayerBots ? nullptr : IConsoleManager::Get().FindConsoleVariable(TEXT("Phoebe.Enable")))
         PhoebeEnable->Set(TEXT("0"), ECVF_SetByCode);
 }
 
