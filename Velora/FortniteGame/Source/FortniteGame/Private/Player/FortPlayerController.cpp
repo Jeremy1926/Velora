@@ -88,6 +88,13 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Find("add [*+0x20], *")
         .Find("mov *, [rax+0x*]; lea rcx, [*]; call 0x*; mov rcx, *; mov rdx, rax; call *")
         .LogSlot(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"))
+        .Or()
+        .If(((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor")))->FindPropertyByName(FName(TEXT("CreateBuildingData"))) != nullptr)
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor"))
+        .Find("add [*+0x20], *")
+        .Find("call r*; test al, al")
+        .Find("mov r*, [rax+0x*]")
+        .LogSlot(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
 
     static auto ServerCreateBuildingActorClassData = THook(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"), (void (AFortPlayerController::*)(FBuildingClassData, const TGameValue<FVector>&, const TGameValue<FRotator>&, bool))&AFortPlayerController::ServerCreateBuildingActor_Implementation)
