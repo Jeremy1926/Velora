@@ -101,7 +101,10 @@ FText& FText::operator=(const FText& Source)
         auto OldData = *(ITextData**)TextData;
 
         if (NewData)
-            (*(void (***)(ITextData*))NewData)[1](NewData);
+        {
+            uint32 RefCount = 0;
+            (*(void (***)(ITextData*, uint32*))NewData)[1](NewData, &RefCount);
+        }
 
         *(ITextData**)TextData = NewData;
 
