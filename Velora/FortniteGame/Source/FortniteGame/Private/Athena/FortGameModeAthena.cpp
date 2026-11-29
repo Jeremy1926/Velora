@@ -1753,6 +1753,8 @@ FName AFortGameModeAthena::RedirectLootTierGroup(FName LootTierGroup) const
         .If(!RedirectAthenaLootTierGroups)
         .NameUserOf(this, "Loot_AthenaSupplyDrop")
         .Or()
+        .FieldUserOf(this, "lea *, [rcx+%x]", RedirectAthenaLootTierGroups)
+        .Or()
         .FieldUserOf(this, "lea *, [*+%x]", RedirectAthenaLootTierGroups)
         .Get();
 
