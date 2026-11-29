@@ -94,11 +94,26 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
         .Optional()
         .Imm();
 
+    static auto ItemSize = Anchor::Offset(TEXT("sizeof(FUObjectItem)"))
+        .If(!!Objects)
+        .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
+        .Start()
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("movzx *, *")
+        .Or()
+        .If(!!Objects)
+        .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
+        .Start()
+        .Find("cmp r*, e*; jnl 0x*")
+        .Find("movzx *, *")
+        .Optional()
+        .Stride();
+
     if (Index >= GetObjectArrayNum())
         return nullptr;
 
-    if (Objects && ChunkShift)
-        return Objects(&ObjObjects)[Index >> ChunkShift] + (Index & ((1 << ChunkShift) - 1));
+    if (Objects && ChunkShift && ItemSize)
+        return (FUObjectItem*)((uint8*)Objects(&ObjObjects)[Index >> ChunkShift] + (Index & ((1 << ChunkShift) - 1)) * ItemSize);
 
     auto& Version = FEngineVersion::Current();
 

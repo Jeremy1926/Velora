@@ -1052,6 +1052,79 @@ namespace Anchor
         return LogOffset(Name, Imm());
     }
 
+    int64_t FCode::Stride() const
+    {
+        FInstruction Instruction;
+
+        if (!Address || !Decode(Address, Instruction) || Instruction.Operands[0].type != ZYDIS_OPERAND_TYPE_REGISTER)
+            return 0;
+
+        auto Register = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Instruction.Operands[0].reg.value);
+        int64_t Result = 1;
+
+        for (auto Next = Address + Instruction.Info.length; Decode(Next, Instruction); Next += Instruction.Info.length)
+        {
+            auto Category = Instruction.Info.meta.category;
+
+            if (Category == ZYDIS_CATEGORY_COND_BR || Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_CALL || Category == ZYDIS_CATEGORY_RET)
+                return 0;
+
+            const ZydisDecodedOperand* Memory = nullptr;
+            auto bTouched = false;
+
+            for (ZyanU8 Index = 0; Index < Instruction.Info.operand_count_visible; Index++)
+            {
+                auto& Operand = Instruction.Operands[Index];
+
+                if (Operand.type == ZYDIS_OPERAND_TYPE_REGISTER && ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Operand.reg.value) == Register)
+                    bTouched = true;
+
+                if (Operand.type == ZYDIS_OPERAND_TYPE_MEMORY && (ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Operand.mem.base) == Register || ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Operand.mem.index) == Register))
+                {
+                    bTouched = true;
+                    Memory = &Operand;
+                }
+            }
+
+            if (!bTouched)
+                continue;
+
+            auto& Target = Instruction.Operands[0];
+            auto& Source = Instruction.Operands[1];
+            auto Mnemonic = Instruction.Info.mnemonic;
+            auto bSelf = Target.type == ZYDIS_OPERAND_TYPE_REGISTER && ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value) == Register;
+            auto bSourceSelf = Source.type == ZYDIS_OPERAND_TYPE_REGISTER && ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Source.reg.value) == Register;
+
+            if (bSelf && Mnemonic == ZYDIS_MNEMONIC_SHL && Source.type == ZYDIS_OPERAND_TYPE_IMMEDIATE)
+            {
+                Result <<= Source.imm.value.u & 63;
+                continue;
+            }
+
+            if (Memory && ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Memory->mem.index) == Register)
+            {
+                auto Scale = Memory->mem.scale ? Memory->mem.scale : 1;
+
+                if (ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Memory->mem.base) != Register)
+                    return Result * Scale;
+
+                if (Mnemonic != ZYDIS_MNEMONIC_LEA || Target.type != ZYDIS_OPERAND_TYPE_REGISTER || Memory->mem.disp.value)
+                    return 0;
+
+                Result *= Scale + 1;
+                Register = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value);
+                continue;
+            }
+
+            if (Mnemonic == ZYDIS_MNEMONIC_ADD && Instruction.Info.operand_count_visible == 2 && !Memory && Source.type != ZYDIS_OPERAND_TYPE_IMMEDIATE && bSelf != bSourceSelf)
+                return Result;
+
+            return 0;
+        }
+
+        return 0;
+    }
+
     const uint8_t* FCode::Target() const
     {
         FInstruction Instruction;

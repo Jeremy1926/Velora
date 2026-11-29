@@ -1322,6 +1322,11 @@ namespace Anchor
             return this->bMissing ? 0 : Scanner::Offset(this->Name, this->Code.Imm() + this->Code.Disp());
         }
 
+        int64_t Stride() const
+        {
+            return this->bMissing ? 0 : Scanner::Offset(this->Name, this->Code.Stride());
+        }
+
         int64_t Value() const
         {
             return this->Code.Imm();

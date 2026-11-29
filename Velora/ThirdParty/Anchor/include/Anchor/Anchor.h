@@ -94,6 +94,7 @@ namespace Anchor
         int32_t Slot(const wchar_t* Name) const;
         int64_t Imm() const;
         int64_t Imm(const wchar_t* Name) const;
+        int64_t Stride() const;
         const uint8_t* Target() const;
         const uint8_t* Target(const wchar_t* Name) const;
         FDecoder Decoder() const;
