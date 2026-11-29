@@ -98,6 +98,11 @@ void UFortMovementComp_Character::MoveAutonomous(float ClientTimeStamp, float De
         .Find("mov [rsp+0x20], rcx; mov rcx, r15; movaps xmm1, xmm*; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .Entry(TEXT("/Script/Engine.Default__CharacterMovementComponent"))
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov [rsp+0x20], rcx; movaps xmm1, xmm*; mov rcx, r15; call [rax+0x*]"); })
+        .Find("mov [rsp+0x20], rcx; movaps xmm1, xmm*; mov rcx, r15; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/Engine.Default__CharacterMovementComponent"))
         .Optional()
         .Inline());
 
