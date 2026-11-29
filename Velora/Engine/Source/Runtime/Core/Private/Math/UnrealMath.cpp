@@ -30,6 +30,8 @@ FRotator FVector::ToOrientationRotator() const
         .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
         .Native(TEXT("/Script/Engine.KismetMathLibrary:Conv_Vector4ToRotator"))
         .Or()
+        .Pattern("48 8B C4 48 89 58 08 57 48 83 EC 50 0F 29 70 E8 48 8B DA 0F 29 78 D8 0F 57 F6 F2 0F 10 79 08 48 8B F9 44 0F 29 40 C8 F2 44 0F 10 01 66 44 0F 2E C6 74 ? 41 0F 28 C8 0F 28 C7 E8")
+        .Or()
         .Native(TEXT("/Script/Engine.KismetMathLibrary:Conv_VectorToRotator"))
         .Get();
 
