@@ -62,6 +62,17 @@ bool FGameplayTagCountContainer::UpdateTagMap_Internal(const FGameplayTag& Tag, 
     static auto UpdateTagMap_Internal = Anchor::Function<bool (*)(FGameplayTagCountContainer*, const FGameplayTag&, int32, bool)>(TEXT("FGameplayTagCountContainer::UpdateTagMap_Internal"))
         .String(TEXT("Attempted to remove tag: %s from tag count container, but it is not explicitly in the container!"))
         .Start()
+        .Has("mov r*b, r9b")
+        .Or()
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
+        .Find("or r8d, 0xffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; test al, al; jz *; *; *; *; *; call [rax+0x*]")
+        .Target()
+        .Or()
+        .String(TEXT("Attempted to remove tag: %s from tag count container, but it is not explicitly in the container!"))
+        .Start()
         .Get();
 
     return UpdateTagMap_Internal(this, Tag, CountDelta, bDeferParentTagsOnRemove);
