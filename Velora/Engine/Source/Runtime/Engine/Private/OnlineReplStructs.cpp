@@ -27,6 +27,11 @@ FUniqueNetIdRepl& FUniqueNetIdRepl::operator=(const FUniqueNetIdRepl& Other)
     return CopyAssign(this, Other);
 }
 
+const FUniqueNetId* FUniqueNetIdRepl::GetUniqueNetId() const
+{
+    return Data[0x18] == 0 ? *(const FUniqueNetId* const*)(Data + 0x8) : nullptr;
+}
+
 UScriptStruct* FUniqueNetIdRepl::StaticStruct()
 {
     static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.UniqueNetIdRepl"));

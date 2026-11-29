@@ -3,6 +3,7 @@
 #include "Pawns/FortPawn.h"
 #include "Weapons/FortWeaponModItemDefinition.h"
 #include "Engine/GameInstance.h"
+#include "BaseServiceMcp.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -140,6 +141,9 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
         if (auto LocalPlayer = GameInstance->GetFirstGamePlayer())
         {
             auto PlayerController = LocalPlayer->GetPlayerController();
+
+            if (auto PlayerState = PlayerController ? PlayerController->GetPlayerState() : nullptr)
+                FBaseServiceMcp::GetHostUniqueId() = PlayerState->GetUniqueId();
 
             if (PlayerController && !DETOUR_ORIGINAL(UWorld, BeginTearingDown))
             {

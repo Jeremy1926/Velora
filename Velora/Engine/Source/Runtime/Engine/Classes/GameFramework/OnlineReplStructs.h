@@ -3,6 +3,7 @@
 #include "Containers/Array.h"
 
 class UScriptStruct;
+class FUniqueNetId;
 
 struct alignas(8) FUniqueNetIdRepl
 {
@@ -13,6 +14,8 @@ struct alignas(8) FUniqueNetIdRepl
     ~FUniqueNetIdRepl();
 
     FUniqueNetIdRepl& operator=(const FUniqueNetIdRepl& Other);
+
+    const FUniqueNetId* GetUniqueNetId() const;
 
     static UScriptStruct* StaticStruct();
 
