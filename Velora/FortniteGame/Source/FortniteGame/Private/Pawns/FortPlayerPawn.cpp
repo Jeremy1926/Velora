@@ -689,8 +689,26 @@ bool AFortPlayerPawn::InPortaStorm() const
 FActiveGameplayEffectHandle& AFortPlayerPawn::GetStormEffectHandle()
 {
     static auto bIsInsideSafeZone = StaticClass()->FindPropertyByName(FName(TEXT("bIsInsideSafeZone")));
+    static auto SafeZoneAppliedGE = StaticClass()->FindPropertyByName(FName(TEXT("SafeZoneAppliedGE")));
+    static int64 StormEffectHandleOffset = -1;
 
-    return *(FActiveGameplayEffectHandle*)(bIsInsideSafeZone->ContainerPtrToValuePtr<uint8>(this) + sizeof(int32));
+    if (StormEffectHandleOffset < 0)
+    {
+        auto DefaultObject = (uint8*)StaticClass()->GetDefaultObject(false);
+        auto StormEffectHandle = bIsInsideSafeZone->ContainerPtrToValuePtr<uint8>(DefaultObject) + sizeof(int32);
+
+        if (SafeZoneAppliedGE)
+        {
+            auto End = SafeZoneAppliedGE->ContainerPtrToValuePtr<uint8>(DefaultObject);
+
+            while (StormEffectHandle + sizeof(FActiveGameplayEffectHandle) < End && *(int32*)StormEffectHandle != INDEX_NONE)
+                StormEffectHandle += sizeof(int32);
+        }
+
+        StormEffectHandleOffset = StormEffectHandle - DefaultObject;
+    }
+
+    return *(FActiveGameplayEffectHandle*)((uint8*)this + StormEffectHandleOffset);
 }
 
 bool AFortPlayerPawn::GetBeingRepossessed() const
