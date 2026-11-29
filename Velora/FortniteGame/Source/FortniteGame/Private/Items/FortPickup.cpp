@@ -194,6 +194,12 @@ AFortPickup* AFortPickup::CreateFromData(UWorld* World, const FFortItemEntry& It
         .Find("call 0x*", 2)
         .Target()
         .Has("mov ecx, [*+0x8]; xor ecx, *; ror ecx, 0x*; mov [*+0x*], ecx")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("lea r8d, [r*+0x1]")
+        .Find("call 0x*", 2)
+        .Target()
+        .Has("mov r*d, [*+0x8]; xor r*d, 0x*; *; mov [*+0x*], r*d")
         .Get();
 
     static auto CreateFromData = Anchor::Function<const void*>(TEXT("AFortPickup::CreateFromData"))
