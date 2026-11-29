@@ -73,9 +73,15 @@ FName FFortLootTierData::GetLootPreviewPackage() const
 
 float FFortLootTierData::GetNumLootPackageDrops() const
 {
+    static auto NumLootPackageDropsRange = StaticStruct()->FindPropertyByName(FName(TEXT("NumLootPackageDropsRange")));
     static auto NumLootPackageDrops = StaticStruct()->FindPropertyByName(FName(TEXT("NumLootPackageDrops")));
 
-    return *NumLootPackageDrops->ContainerPtrToValuePtr<float>(this);
+    if (!NumLootPackageDropsRange)
+        return *NumLootPackageDrops->ContainerPtrToValuePtr<float>(this);
+
+    auto Range = NumLootPackageDropsRange->ContainerPtrToValuePtr<double>(this);
+
+    return FMath::FRandRange((float)Range[0], (float)Range[1]);
 }
 
 const TArray<int32>& FFortLootTierData::GetLootPackageCategoryWeightArray() const

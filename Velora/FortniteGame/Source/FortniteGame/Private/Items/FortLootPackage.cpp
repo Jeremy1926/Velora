@@ -40,9 +40,15 @@ float FFortLootPackageData::GetWeight() const
 
 int32 FFortLootPackageData::GetCount() const
 {
+    static auto CountRange = StaticStruct()->FindPropertyByName(FName(TEXT("CountRange")));
     static auto Count = StaticStruct()->FindPropertyByName(FName(TEXT("Count")));
 
-    return *Count->ContainerPtrToValuePtr<int32>(this);
+    if (!CountRange)
+        return *Count->ContainerPtrToValuePtr<int32>(this);
+
+    auto Range = CountRange->ContainerPtrToValuePtr<int32>(this);
+
+    return FMath::RandRange(Range[0], Range[1]);
 }
 
 int32 FFortLootPackageData::GetLootPackageCategory() const
@@ -54,9 +60,10 @@ int32 FFortLootPackageData::GetLootPackageCategory() const
 
 FName FFortLootPackageData::GetRequiredTag() const
 {
+    static auto RequiredLootGroupTag = StaticStruct()->FindPropertyByName(FName(TEXT("RequiredLootGroupTag")));
     static auto RequiredTag = StaticStruct()->FindPropertyByName(FName(TEXT("RequiredTag")));
 
-    return RequiredTag->GetPropertyValue_InContainer<FName>(this);
+    return (RequiredLootGroupTag ? RequiredLootGroupTag : RequiredTag)->GetPropertyValue_InContainer<FName>(this);
 }
 
 const FString& FFortLootPackageData::GetLootPackageCall() const
@@ -124,17 +131,19 @@ bool UFortLootPackage::PickLootDrops(TArray<FFortItemEntry>& OutLootToDrop, int3
     const int32 NumInitialLootToDrop = OutLootToDrop.Num();
     const FName LootPackage = bUseLootPreviewPackage ? LootTierData->GetLootPreviewPackage() : LootTierData->GetLootPackage();
 
-    UE_LOG(LogFortLoot, Verbose, TEXT("Selecting %f drops from %s"), LootTierData->GetNumLootPackageDrops(), *LootPackage.ToString());
+    const float NumLootPackageDropsValue = LootTierData->GetNumLootPackageDrops();
+
+    UE_LOG(LogFortLoot, Verbose, TEXT("Selecting %f drops from %s"), NumLootPackageDropsValue, *LootPackage.ToString());
 
     int32 NumLootPackageDrops = 1;
 
-    if (LootPackage != NAME_None && LootTierData->GetNumLootPackageDrops() > 0.0f)
+    if (LootPackage != NAME_None && NumLootPackageDropsValue > 0.0f)
     {
-        if (!bUseLootPreviewPackage && LootTierData->GetNumLootPackageDrops() >= 1.0f)
+        if (!bUseLootPreviewPackage && NumLootPackageDropsValue >= 1.0f)
         {
-            NumLootPackageDrops = FMath::FloorToInt(LootTierData->GetNumLootPackageDrops());
+            NumLootPackageDrops = FMath::FloorToInt(NumLootPackageDropsValue);
 
-            const float Remainder = LootTierData->GetNumLootPackageDrops() - NumLootPackageDrops;
+            const float Remainder = NumLootPackageDropsValue - NumLootPackageDrops;
 
             if (Remainder > 1.e-5f)
             {
@@ -261,7 +270,7 @@ void UFortLootPackage::PickLootDropsFromLootPackage(TArray<FFortItemEntry>& OutL
             }
             else
             {
-                for (int32 Index = 0; Index < LootPackageData->GetCount(); ++Index)
+                for (int32 Index = 0, Count = LootPackageData->GetCount(); Index < Count; ++Index)
                 {
                     PickLootDropsFromLootPackage(OutLootToDrop, FName(*LootPackageData->GetLootPackageCall()), WorldLevel, -1, GameplayTags, false);
                 }
