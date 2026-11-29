@@ -35,6 +35,12 @@ TMulticastDelegate<void, UFortPhysicsObjectComponent*>& UFortPhysicsObjectCompon
         .Find("mov rdx, *; lea rcx, [0x*]; call 0x*")
         .Find("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.ActorComponent:Deactivate"))
+        .Find("jmp [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPhysicsObjectComponent"))
+        .Find("lea rcx, [0x*]; mov rdx, *; call 0x*")
+        .Target()
         .Get();
 
     return *NotifyPhysicsObjectComponentDeactivated;
