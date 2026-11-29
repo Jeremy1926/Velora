@@ -509,6 +509,9 @@ void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
         .Or()
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
         .FieldPattern("C6 83 ? ? 00 00 00 C6 83 %o 01 ? 8B BB ? ? 00 00 ? 85 FF 75 ? ? 8B BB ? ? 00 00 ? 85 FF 74 ? ? 8D 54 24 ? ? 8B CB E8 ? ? ? ? ? 8B C0 8B 57 ? ? 8D 8B ? ? 00 00 E8", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
+        .FieldPattern("C6 83 ? ? 00 00 00 C6 83 %o 01 ? 8B BB ? ? 00 00 ? 85 FF 75 ? ? 8B BB ? ? 00 00 ? 85 FF 74 ? ? 8D 54 24 ? ? 8B CB E8 ? ? ? ? ? 8D 8B ? ? 00 00 8B 57 ? ? 8B C0 E8", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
         .Get();
 
     if (UFortAthenaLivingWorldManager::GetEventInstancesOffset() > 0 || UFortAthenaLivingWorldManager::HasEventRuntimes())
@@ -1012,6 +1015,12 @@ bool AFortGameStateAthena::AdjustedGravityMultiplier(AFortPawn* Pawn, float& New
         .Start()
         .Or()
         .Pattern("? 8B AC 24 ? ? 00 00 B3 01 ? 8B F1 ? 8B F8 ? 8B B4 24 ? ? 00 00 ? 8B C1 ? 8D 4C 24 ? ? 8A CB E8 ? ? ? ? ? 8B 8C 24 ? ? 00 00 ? 85 C9 74 ? ? 8B 01 ? 8B CD ? 8B D7 ? 8B C6 ? 89 74 24 20 FF 90 ? ? 00 00 3C 02")
+        .Start()
+        .Or()
+        .Pattern("? 8B AC 24 ? ? 00 00 ? 8B F8 B3 01 ? 8B C1 ? 8B B4 24 ? ? 00 00 ? 8B F1 ? 8D 4C 24 ? ? 8A CB E8 ? ? ? ? ? 8B 8C 24 ? ? 00 00 ? 85 C9 74 ? ? 8B 01 ? 8B CD ? 89 74 24 20 ? 8B C6 ? 8B D7 FF 90 ? ? 00 00 3C 02")
+        .Start()
+        .Or()
+        .Pattern("B3 01 ? 8B AC 24 ? ? 00 00 ? 8B F1 ? 8B F8 ? 8B B4 24 ? ? 00 00 ? 8B C1 ? 8D 4C 24 ? ? 8A CB E8 ? ? ? ? ? 8B 8C 24 ? ? 00 00 ? 85 C9 74 ? ? 8B 01 ? 89 74 24 20 ? 8B CD ? 8B C6 ? 8B D7 FF 90 ? ? 00 00 3C 02")
         .Start()
         .Get();
 
