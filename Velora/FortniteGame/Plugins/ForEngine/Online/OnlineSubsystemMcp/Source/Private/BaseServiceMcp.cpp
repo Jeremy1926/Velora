@@ -16,7 +16,12 @@ FString FBaseServiceMcp::GetEOSAuth(const FUniqueNetId& UserId) const
         .Optional()
         .Inline());
 
+    static FString HostEOSAuth;
+
     auto EOSAuth = Original(UserId);
+
+    if (!GIsServer && !EOSAuth.IsEmpty())
+        HostEOSAuth = EOSAuth;
 
     if (!GIsServer || !EOSAuth.IsEmpty())
         return EOSAuth;
@@ -31,7 +36,7 @@ FString FBaseServiceMcp::GetEOSAuth(const FUniqueNetId& UserId) const
         .Get();
 
     if (!GetClientAuthTokenDelegate)
-        return EOSAuth;
+        return HostEOSAuth;
 
     FString ClientAuthToken;
     GetClientAuthTokenDelegate(nullptr, &ClientAuthToken);
