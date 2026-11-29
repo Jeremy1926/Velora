@@ -143,7 +143,7 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
             auto PlayerController = LocalPlayer->GetPlayerController();
 
             if (auto PlayerState = PlayerController ? PlayerController->GetPlayerState() : nullptr)
-                FBaseServiceMcp::GetHostUniqueId() = PlayerState->GetUniqueId();
+                FBaseServiceMcp::CacheHostEOSAuth(PlayerState->GetUniqueId());
 
             if (PlayerController && !DETOUR_ORIGINAL(UWorld, BeginTearingDown))
             {

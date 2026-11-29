@@ -10,5 +10,10 @@ class FBaseServiceMcp
 public:
     FString GetEOSAuth(const FUniqueNetId& UserId) const;
 
-    static FUniqueNetIdRepl& GetHostUniqueId();
+    static void CacheHostEOSAuth(const FUniqueNetIdRepl& HostUniqueId);
+
+private:
+    static FString& GetHostEOSAuth();
+
+    static FString* (*GetClientAuthTokenDelegate())(const void*, FString*);
 };

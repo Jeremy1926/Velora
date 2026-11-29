@@ -21,24 +21,13 @@ FString FBaseServiceMcp::GetEOSAuth(const FUniqueNetId& UserId) const
     if (!GIsServer || !EOSAuth.IsEmpty())
         return EOSAuth;
 
-    static auto GetClientAuthTokenDelegate = Anchor::Optional<FString* (*)(const void*, FString*)>(TEXT("GetClientAuthTokenDelegate"))
-        .String("UE::Online::FTextChatEOSInternal::DeleteConversation::<lambda_2>::operator ()")
-        .Start()
-        .Find("call 0x*", 2)
-        .Target()
-        .Has("call [rax+0x58]")
-        .Is("mov [rsp+0x8], rbx; mov [rsp+0x10], rsi; push rdi; *; mov rdi, rdx; call 0x*")
-        .Get();
+    auto ClientAuthTokenDelegate = GetClientAuthTokenDelegate();
 
-    if (!GetClientAuthTokenDelegate)
-    {
-        auto HostUserId = GetHostUniqueId().GetUniqueNetId();
-
-        return HostUserId && HostUserId != &UserId ? Original(*HostUserId) : EOSAuth;
-    }
+    if (!ClientAuthTokenDelegate)
+        return GetHostEOSAuth();
 
     FString ClientAuthToken;
-    GetClientAuthTokenDelegate(nullptr, &ClientAuthToken);
+    ClientAuthTokenDelegate(nullptr, &ClientAuthToken);
 
     if (ClientAuthToken.IsEmpty())
         return EOSAuth;
@@ -49,9 +38,34 @@ FString FBaseServiceMcp::GetEOSAuth(const FUniqueNetId& UserId) const
     return EOSAuth;
 }
 
-FUniqueNetIdRepl& FBaseServiceMcp::GetHostUniqueId()
+void FBaseServiceMcp::CacheHostEOSAuth(const FUniqueNetIdRepl& HostUniqueId)
 {
-    static FUniqueNetIdRepl HostUniqueId;
+    auto HostUserId = HostUniqueId.GetUniqueNetId();
+    auto GetEOSAuth = DetourAs<FString* (*)(const FBaseServiceMcp*, FString*, const FUniqueNetId*)>(DETOUR_ORIGINAL(FBaseServiceMcp, GetEOSAuth));
 
-    return HostUniqueId;
+    if (!HostUserId || !GetEOSAuth || GetClientAuthTokenDelegate())
+        return;
+
+    GetEOSAuth(nullptr, &GetHostEOSAuth(), HostUserId);
+}
+
+FString& FBaseServiceMcp::GetHostEOSAuth()
+{
+    static FString HostEOSAuth;
+
+    return HostEOSAuth;
+}
+
+FString* (*FBaseServiceMcp::GetClientAuthTokenDelegate())(const void*, FString*)
+{
+    static auto GetClientAuthTokenDelegate = Anchor::Optional<FString* (*)(const void*, FString*)>(TEXT("GetClientAuthTokenDelegate"))
+        .String("UE::Online::FTextChatEOSInternal::DeleteConversation::<lambda_2>::operator ()")
+        .Start()
+        .Find("call 0x*", 2)
+        .Target()
+        .Has("call [rax+0x58]")
+        .Is("mov [rsp+0x8], rbx; mov [rsp+0x10], rsi; push rdi; *; mov rdi, rdx; call 0x*")
+        .Get();
+
+    return GetClientAuthTokenDelegate;
 }
