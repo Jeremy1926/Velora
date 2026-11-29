@@ -37,6 +37,14 @@ float FRealCurve::Eval(float InTime, float InDefaultValue) const
         .Target()
         .Find("mov rax, [rcx]; xorps xmm2, xmm2; call [rax+0x*]")
         .Find("call [rax+0x*]")
+        .Or()
+        .Smallest(TEXT("FScalableFloat::GetValueAtLevel"))
+        .Start()
+        .Find("xorps xmm3, xmm3")
+        .Find("call 0x*")
+        .Target()
+        .Find("test rcx, rcx; jz 0x*; *; *; *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Get();
 
     return Eval(this, InTime, InDefaultValue);
