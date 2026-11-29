@@ -114,6 +114,11 @@ void UFortIrisHelper::OnPlayerControllerViewTargetChanged(AFortPlayerController*
         .Last("lea rdx, [rbp-0x*]; call 0x*; mov r*, [rbp-0x*]; mov r*, [rbp-0x*]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortIrisHelper:OnPlayerControllerViewTargetChanged"))
+        .Find("lea rdx, [rbp-0x*]; call 0x*; lea rdx, [rbp-0x*]; mov r9, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     if (!GetConnectionContext || !UpdateConnectionFilters)
@@ -135,6 +140,11 @@ void UFortIrisHelper::UpdateSpectatingGroup(void** Context, AActor* OldViewTarge
     static auto UpdateSpectatingGroup = Anchor::Optional<void (*)(UFortIrisHelper*, void**, AActor*, AActor*)>(TEXT("UFortIrisHelper::OnPlayerControllerViewTargetChanged spectating group"))
         .Exec(TEXT("/Script/FortniteGame.FortIrisHelper:OnPlayerControllerViewTargetChanged"))
         .Find("lea rdx, [rbp-0x*]; call 0x*; mov r9, *; lea rdx, [rbp-0x*]; call 0x*")
+        .Find("call 0x*", 2)
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortIrisHelper:OnPlayerControllerViewTargetChanged"))
+        .Find("lea rdx, [rbp-0x*]; call 0x*; lea rdx, [rbp-0x*]; mov r9, *; call 0x*")
         .Find("call 0x*", 2)
         .Target()
         .Get();
