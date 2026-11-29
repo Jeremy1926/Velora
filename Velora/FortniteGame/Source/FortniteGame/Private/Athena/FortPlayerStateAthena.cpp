@@ -314,6 +314,17 @@ TMulticastDelegate<void, AFortPlayerStateAthena*, ABuildingGameplayActorSpawnChi
         .Find("mov rcx, [*+0x*]; test rcx, rcx; jz 0x*")
         .Find("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .String(TEXT("ReceiveBeginPlay"))
+        .Find("lea *, [0x*]")
+        .Target()
+        .Reference("mov ?dx, *")
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__Actor"))
+        .Entry(TEXT("/Script/FortniteGame.Default__BuildingGameplayActorSpawnChip"))
+        .Find("mov rax, [r*]; movzx edx, byte ptr [rax+0x*]; lea rcx, [0x*]; mov r8, r*")
+        .Find("lea rcx, [0x*]")
+        .Target()
         .Get();
 
     return NotifyRebootCardSpawned;
