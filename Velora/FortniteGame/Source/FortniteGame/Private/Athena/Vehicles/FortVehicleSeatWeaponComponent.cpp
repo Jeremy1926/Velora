@@ -69,6 +69,9 @@ TWeakObjectPtr<UFortWorldItem>& FWeaponSeatDefinition::GetVehicleGrantedWeaponIt
         .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
         .Start()
         .Find("lea rcx, [*+0x*]; call 0x*; test al, al; jnz 0x*")
+        .Or()
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Last("mov *, [*+0x*]; test *, *; js 0x*")
         .Disp();
 
     return VehicleGrantedWeaponItem ? *(TWeakObjectPtr<UFortWorldItem>*)((uint8*)this + VehicleGrantedWeaponItem) : *(TWeakObjectPtr<UFortWorldItem>*)(&GetLastEquippedVehicleWeapon() + 1);
