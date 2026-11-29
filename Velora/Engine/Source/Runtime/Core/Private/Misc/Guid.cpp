@@ -22,6 +22,11 @@ FGuid FGuid::NewGuid()
 
     static auto NewGuid = Anchor::Function<FGuid* (*)(FGuid*)>(TEXT("FGuid::NewGuid"))
         .String(TEXT("FIX GUID FOR: %s"))
+        .Find("lea rcx, [r*]; call 0x*; movups xmm0, [rax]")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("FIX GUID FOR: %s"))
         .Call(3)
         .Get();
 
