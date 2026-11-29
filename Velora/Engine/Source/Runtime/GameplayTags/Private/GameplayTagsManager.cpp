@@ -14,6 +14,11 @@ UGameplayTagsManager& UGameplayTagsManager::Get()
         .Start()
         .Find("mov *, [0x*]; test *")
         .Target()
+        .Or()
+        .String(TEXT("UGameplayTagsManager::InitializeManager"))
+        .Start()
+        .Find("mov [0x*], rax")
+        .Target()
         .Get();
 
     if (*SingletonManager == nullptr)
