@@ -67,6 +67,12 @@ PATCH(UFortGameStateComponent_BattleRoyaleGamePhaseLogic, ChoosePlayerStart, Anc
     .Find("mov edx, [rsp+0x*]; mov r8, [rsp+0x*]; mov rcx, r*; call rbx; test al, al; jnz 0x*")
     .Optional()
     .Find("jnz 0x*")
+    .Or()
+    .String(TEXT("[%s] Team is set to spectator! Game Phase is Aircraft"))
+    .Start()
+    .Find("mov rcx, r*; mov edx, [rsp+0x*]; mov r8, [rsp+0x*]; call rbx; test al, al; jnz 0x*")
+    .Optional()
+    .Find("jnz 0x*")
     .Jump())
 
 static FTimerHandle SupplyDropWaveStartedSoundCueTimerHandle;
@@ -585,6 +591,9 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SetAircraftLock(bool bL
         .Start()
         .Or()
         .FieldPattern("80 B9 %o 00 ? 8B D9 74 ? 84 D2 75 ? 80 B9 ? ? 00 00 03 77", StaticClass()->FindPropertyByName(FName(TEXT("bAircraftIsLocked"))))
+        .Start()
+        .Or()
+        .FieldPattern("80 B9 %o 00 ? 8A FA 74 ? 84 D2 75 ? 80 B9 ? ? 00 00 03 77", StaticClass()->FindPropertyByName(FName(TEXT("bAircraftIsLocked"))))
         .Start()
         .Get();
 
