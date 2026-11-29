@@ -137,6 +137,14 @@ void UFortVehicleSeatWeaponComponent::OnPawnEnterSeat(IFortVehicleInterface* Veh
         .LogSlot(TEXT("UFortVehicleSeatWeaponComponent::OnPawnExitSeat"))
         .SlotShift(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), -(int64_t)sizeof(void*))
         .LogSlot(TEXT("UFortVehicleSeatWeaponComponent::OnPawnEnterSeat"))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleSeatWeaponComponent:EquipVehicleWeapon")))
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), "mov rcx, *; mov r8, *; mov r9b, 0x1; mov rdx, *; ")
+        .LogSlot(TEXT("UFortVehicleSeatWeaponComponent::OnPawnExitSeat"))
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), -(int64_t)sizeof(void*))
+        .LogSlot(TEXT("UFortVehicleSeatWeaponComponent::OnPawnEnterSeat"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent")));
     DETOUR(UFortVehicleAimingWeaponComp, OnPawnEnterSeat, Anchor::Hook(&UFortVehicleSeatWeaponComponent::OnPawnEnterSeat)
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleSeatWeaponComponent:EquipVehicleWeapon")) && StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.Default__FortVehicleAimingWeaponComp")))
@@ -173,6 +181,12 @@ void UFortVehicleSeatWeaponComponent::OnPawnEnterSeat(IFortVehicleInterface* Veh
         .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
         .Start()
         .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), "mov r9b, 0x1; mov rdx, *; mov r8, *; mov rcx, *; ")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), -(int64_t)sizeof(void*))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleSeatWeaponComponent:EquipVehicleWeapon")) && StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.Default__FortVehicleAimingWeaponComp")))
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), "mov rcx, *; mov r8, *; mov r9b, 0x1; mov rdx, *; ")
         .SlotShift(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), -(int64_t)sizeof(void*))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortVehicleAimingWeaponComp")));
 
@@ -219,6 +233,10 @@ void UFortVehicleSeatWeaponComponent::OnPawnExitSeat(IFortVehicleInterface* Vehi
         .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
         .Start()
         .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), "mov r9b, 0x1; mov rdx, *; mov r8, *; mov rcx, *; ")
+        .Or()
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortVehicleSeatWeaponComponent"), "mov rcx, *; mov r8, *; mov r9b, 0x1; mov rdx, *; ")
         .Get();
 
     OnPawnExitSeat(this, Vehicle, PlayerPawn, SeatIdx);
