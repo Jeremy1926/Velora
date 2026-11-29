@@ -540,6 +540,11 @@ void UNetDriver::SetWorld(UWorld* InWorld)
         .Start()
         .Find("call r8; mov rax, [r*]; mov rcx, r*; mov rdx, r*; call [rax+0x*]")
         .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("RecordReplay: failed to create demo net driver!"))
+        .Start()
+        .Find("call r8; mov rdx, r*; mov rax, [r*]; mov rcx, r*; call [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Get();
 
     VirtualSetWorld(this, InWorld);
