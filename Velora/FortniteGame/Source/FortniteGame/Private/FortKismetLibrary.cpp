@@ -158,6 +158,16 @@ void UFortKismetLibrary::execGiveItemToInventoryOwner(FFrame& Stack, void* const
         .Find("call 0x*; mov rcx, [rbp+0x*]; mov rbx, [rsp+0x*]; mov [rcx], rax")
         .Call()
         .Has("call 0x*; mov rbx, [rsp+0x*]; xor eax, eax; mov rsi, [rsp+0x*]; add rsp, *")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner"))
+        .Find("call 0x*; mov rcx, [rbp+0x*]; mov rbx, [rsp+0x*]; mov [rcx], rax")
+        .Call()
+        .Has("call 0x*; lea r11, [rsp+0x*]; mov rbx, [r11+0x*]; xor eax, eax; mov rsi, [r11+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner"))
+        .Find("call 0x*; mov rcx, [rbp+0x*]; mov rbx, [rsp+0x*]; mov [rcx], rax")
+        .Call()
+        .Has("call 0x*; lea r11, [rsp+0x*]; xor eax, eax; mov rbx, [r11+0x*]; mov rsi, [r11+0x*]")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner")));
 
@@ -608,6 +618,11 @@ FActiveGameplayEffectHandle UFortKismetLibrary::ApplyGlobalEnvironmentGameplayEf
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
         .Find("mov r9d, *; mov rdx, *; lea rcx, *; mov [rsp+0x20], *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
+        .Find("lea r8, [rbp-0x*]; mov [rsp+0x20], *; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
@@ -1214,6 +1229,9 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayer(FFrame& Stack, void* const 
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer"))
         .Find("call 0x*; mov rbx, [rsp+0x*]; movaps xmm6, [rsp+0x*]; mov [r*], eax")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer"))
+        .Find("call 0x*; movaps xmm6, [rsp+0x*]; mov [r*], eax")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")));
 
