@@ -452,6 +452,13 @@ FFortItemEntry::FFortItemEntry(UFortItemDefinition* InItemDefinition, int32 InCo
         .Find("call 0x*")
         .Target()
         .Has("movups xmm0, [rsi]")
+        .Or()
+        .String(TEXT("%s HostUpgradeLevel: %i"))
+        .Start()
+        .Find("xor r9d, r9d; movups [rsp+0x*], xmm0; mov rdx, rax; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Has("movups xmm0, [rsi]")
         .Get();
 
     if (VariantGuidConstructor)
