@@ -2075,6 +2075,11 @@ FFortAthenaLivingWorldDensityGrid* UFortAthenaLivingWorldManager::GetActorDensit
         .Find("lea r8, [r14+0x*]; lea rcx, [r15+0x*]; mov rdx, rdi; call 0x*")
         .Find("lea rcx, [r15+0x*]")
         .Optional()
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("lea r8, [r*+0x*]; lea rcx, [r13+0x*]; mov rdx, rdi; call 0x*")
+        .Find("lea rcx, [r13+0x*]")
+        .Optional()
         .Disp();
 
     return ActorDensityGrid > 0 ? (FFortAthenaLivingWorldDensityGrid*)((uint8*)this + ActorDensityGrid) : nullptr;
@@ -2336,6 +2341,9 @@ int32 UFortAthenaLivingWorldManager::FEventDataRuntime::GetbRequirePointProvider
         .Find("call 0x*")
         .Target()
         .Find("cmp [rbx+0x*], r12b; jz 0x*; lea r*, [r*+0x*]")
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldVolume:SetFiltersTags"))
+        .Find("cmp [rbx+0x*], r12b; jz 0x*; lea r*, [r*+0x*]")
         .Disp();
 
     return bRequirePointProviders;
@@ -2369,6 +2377,10 @@ UFortAthenaLivingWorldManager::FEventDataRuntime& UFortAthenaLivingWorldManager:
 int32 UFortAthenaLivingWorldManager::FEventRequest::GetTypeSize()
 {
     static auto TypeSize = Anchor::Offset(TEXT("sizeof(UFortAthenaLivingWorldManager::FEventRequest)"))
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:HasPendingSpawnRequestForEncounter"))
+        .Find("cmp [r*+0x18], r*; jz 0x*; * r*, 0x*")
+        .Find("* r*, 0x*")
+        .Or()
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:HasPendingSpawnRequestForEncounter"))
         .Find("cmp [r*+0x18], r*; jz 0x*; sub r*, 0x*")
         .Find("sub r*, 0x*")
@@ -2638,7 +2650,12 @@ TMap<const FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldManager::FEventRu
         .Find("call 0x*", 2)
         .Target()
         .Find("add rcx, 0x*")
-        .Imm();
+        .Or()
+        .At(GetQueryEventBudget())
+        .Find("call 0x*", 2)
+        .Target()
+        .Find("sub rcx, 0x*")
+        .Get();
 
     return *(TMap<const FFortAthenaLivingWorldEvent*, FEventRuntime>*)((uint8*)this + EventRuntimes);
 }
@@ -2746,6 +2763,19 @@ void UFortAthenaLivingWorldManager::TickDestroyedActorDensities()
         .Find("call 0x*")
         .Target()
         .Find("lea rcx, [r15+0x*]; or dword ptr [rsp+0x*], 0xffffffff")
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnSpawnedActorDestroy"))
+        .Find("xor r8d, r8d; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea rcx, [r15+0x*]; mov ebx, [rbx]")
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnSpawnedActorDestroy"))
+        .Find("xor r8d, r8d; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("or dword ptr [rsp+0x*], 0xffffffff; lea rcx, [r15+0x*]")
+        .Find("lea rcx, [r15+0x*]")
         .Disp();
 
     auto World = GetWorld();
@@ -3289,6 +3319,13 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Find("call 0x*", 5)
         .Target()
         .Find("mov rcx, r12; mov edx, r15d; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .At(GetDestroyEncounterSpawnedActors())
+        .Find("call 0x*", 5)
+        .Target()
+        .Find("mov edx, r15d; mov rcx, r12; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
@@ -4018,6 +4055,14 @@ int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpaw
         .Find("mov rdx, rbx; mov rcx, r14; call 0x*; test rax, rax")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("mov [rsp+0x28], rcx")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rcx, r14; mov rdx, rbx; call 0x*; test rax, rax")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     static auto OnActorSpawnedSlot = Anchor::Offset(TEXT("UFortAthenaLivingWorldSpawnAction::OnActorSpawned"))
@@ -4037,6 +4082,13 @@ int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpaw
         .Find("lea rcx, [rsi+0x40]; mov r9, rdi; mov [rsp+0x28], rcx")
         .Find("call 0x*")
         .Target()
+        .Find("call [r9+0x*]")
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("mov [rsp+0x28], rcx")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rcx, r14; mov rdx, rbx; call 0x*; test rax, rax")
         .Find("call [r9+0x*]")
         .Disp();
 
@@ -4217,6 +4269,12 @@ void UFortAthenaLivingWorldManager::RemovePreRegistrationFromDensityGrids(FPendi
         .Or()
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("mov rcx, r13; lea rdx, [r14+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("mov r8, [r*+0x18]")
+        .Find("lea rdx, [r*+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
@@ -4859,6 +4917,14 @@ void (*UFortAthenaLivingWorldManager::GetAddWorldPatrolPaths())(UFortAthenaLivin
         .Find("call 0x*", 2)
         .Target()
         .Find("mov byte ptr [r*+0x*], *; mov rcx, r*; call 0x*; mov rcx, r*; call 0x*; mov rcx, [r*+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnCurrentPlaylistLoaded"))
+        .Find("lea rcx, [*+0x*]; mov rdx, *; call 0x*; mov rcx, *; call 0x*")
+        .Find("call 0x*", 2)
+        .Target()
+        .Find("mov [rsi+0x*], r13b; mov rcx, rsi; call 0x*; mov rcx, rsi; call 0x*; mov rcx, [rsi+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
