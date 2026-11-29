@@ -611,6 +611,10 @@ bool AFortPlayerController::CanServerTryAddToQuickBar() const
         .String(TEXT("Failed T7ryAddToQuickBar due to invalid ItemDefinition for Item '%s'"))
         .Start()
         .Has("call 0x*; cmp eax, 0x1; jz 0x*")
+        .Or()
+        .String(TEXT("Failed TryAddToQuickBar due to invalid ItemDefinition for Item '%s'"))
+        .Start()
+        .Has("call 0x*; mov r*d, 0x1; cmp eax, r*d; jz 0x*")
         .Get();
 
     return !bAuthorityCheck && !bResultCheck;
@@ -2946,6 +2950,11 @@ FText AFortPlayerController::GetErrorMessageFromStructuralQuery(EFortStructuralG
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("mov r8d, *; call [*+0x*]; lea rcx, [*]; mov rdx, rax")
+        .Find("call [*+0x*]")
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov r8d, *; mov rax, [*]; lea rdx, [*]; mov rcx, *; call [*+0x*]")
         .Find("call [*+0x*]")
         .Get();
 
