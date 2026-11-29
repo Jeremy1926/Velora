@@ -51,6 +51,12 @@ bool FField::IsClassEncoded()
         .Find("mov eax, [r*+0x*]; bt rax, 0x*")
         .Last("mov r*, [r*+0x*]")
         .Decoded()
+        .Or()
+        .String(TEXT("Attempted to access index {0} from array {1} of length {2}!"))
+        .Start()
+        .Find("call 0x*; ror r*, 0x*; sub r*, 0x*; cmp r*, rax")
+        .Last("mov r*, [r*+0x*]")
+        .Decoded()
         .Get();
 
     return bEncoded;
@@ -77,6 +83,12 @@ FFieldClass* FField::GetClass() const
         .Or()
         .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Length"))
         .Find("mov eax, [r*+0x*]; bt rax, 0x*")
+        .Last("mov r*, [r*+0x*]")
+        .Decoded()
+        .Or()
+        .String(TEXT("Attempted to access index {0} from array {1} of length {2}!"))
+        .Start()
+        .Find("call 0x*; ror r*, 0x*; sub r*, 0x*; cmp r*, rax")
         .Last("mov r*, [r*+0x*]")
         .Decoded()
         .Get();

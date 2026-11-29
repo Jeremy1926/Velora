@@ -1180,6 +1180,11 @@ namespace Anchor
         return bKnown;
     }
 
+    static bool IsCalleeSaved(ZydisRegister Register)
+    {
+        return Register == ZYDIS_REGISTER_RBX || Register == ZYDIS_REGISTER_RBP || Register == ZYDIS_REGISTER_RSI || Register == ZYDIS_REGISTER_RDI || Register == ZYDIS_REGISTER_R12 || Register == ZYDIS_REGISTER_R13 || Register == ZYDIS_REGISTER_R14 || Register == ZYDIS_REGISTER_R15;
+    }
+
     static const uint8_t* FindHalfSwap(const uint8_t* Begin, const uint8_t* Copy, ZydisRegister& Register, uint64_t& Key, std::vector<const uint8_t*>* Path)
     {
         FInstruction Instruction;
@@ -1509,6 +1514,9 @@ namespace Anchor
         for (auto Next = Address + Load.Info.length; Result.Count < (int32_t)std::size(Result.Steps) && Decode(Next, Instruction); Next += Instruction.Info.length)
         {
             auto Category = Instruction.Info.meta.category;
+
+            if (Category == ZYDIS_CATEGORY_CALL && !Result.Count && IsCalleeSaved(Register))
+                continue;
 
             if (Category == ZYDIS_CATEGORY_COND_BR || Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_CALL || Category == ZYDIS_CATEGORY_RET)
                 break;
