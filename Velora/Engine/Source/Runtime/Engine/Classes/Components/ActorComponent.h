@@ -12,6 +12,8 @@ public:
 
     AActor* GetOwner() const;
 
+    void RegisterComponent();
+
     void RegisterComponentTickFunctions(bool bRegister);
 
     void SetComponentTickEnabled(bool bEnabled);

@@ -4,6 +4,7 @@
 #include "Misc/Guid.h"
 
 class UFortItemDefinition;
+struct FGameplayTag;
 enum class EFortItemType : uint8;
 
 class UFortItem : public UObject
@@ -20,4 +21,6 @@ public:
     bool CanBeDropped() const;
 
     int32 GetNumInStack() const;
+
+    float GetCustomItemDataValue(const FGameplayTag& DataTag, bool& bIsValid) const;
 };

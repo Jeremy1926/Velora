@@ -23,6 +23,18 @@ AActor* UActorComponent::GetOwner() const
     return *(AActor**)((uint8_t*)this + OwnerPrivate);
 }
 
+void UActorComponent::RegisterComponent()
+{
+    static auto RegisterComponent = Anchor::Function<void (*)(UActorComponent*)>(TEXT("UActorComponent::RegisterComponent"))
+        .String(TEXT("OffhandComponent"))
+        .Find("test rax, rax; jz *; mov rcx, rax; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    RegisterComponent(this);
+}
+
 void UActorComponent::RegisterComponentTickFunctions(bool bRegister)
 {
     static auto RegisterComponentTickFunctions = Anchor::VirtualFunction<void (*)(UActorComponent*, bool)>(TEXT("UActorComponent::RegisterComponentTickFunctions"))

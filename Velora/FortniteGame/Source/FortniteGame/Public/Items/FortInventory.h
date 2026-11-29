@@ -157,6 +157,8 @@ struct alignas(8) FFortItemEntry : public FFastArraySerializerItem
 
     FGuid& GetItemGuid();
 
+    TPropertyReference<FGuid> GetLinkedItemGuid();
+
     FBoolPropertyReference GetIsReplicatedCopy();
 
     FBoolPropertyReference GetIsDirty();
@@ -172,6 +174,8 @@ struct alignas(8) FFortItemEntry : public FFastArraySerializerItem
     void SetLoadedAmmo(int32 NewLoadedAmmo);
 
     void SetPhantomReserveAmmo(int32 NewPhantomReserveAmmo);
+
+    void SetLinkedItemGuid(const FGuid& NewLinkedItemGuid);
 
     void GiveFullAmmo(UObject* WorldContextObject);
 

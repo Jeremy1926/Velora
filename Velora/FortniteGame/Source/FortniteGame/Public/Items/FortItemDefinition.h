@@ -110,6 +110,8 @@ public:
 
     const uint8* GetItemComponentData(const UScriptStruct* ScriptStruct) const;
 
+    UFortItemDefinition* GetLinkedItemDefinition() const;
+
     int32 GetMinLevel() const;
 
     const FText& GetDisplayName() const;

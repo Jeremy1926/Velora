@@ -685,6 +685,14 @@ FGuid& FFortItemEntry::GetItemGuid()
     return ItemGuid;
 }
 
+TPropertyReference<FGuid> FFortItemEntry::GetLinkedItemGuid()
+{
+    static auto ItemLinkingRuntimeData = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortItemComponentData_ItemLinkingRuntime"));
+    static auto LinkedItemGuid = ItemLinkingRuntimeData->FindPropertyByName(FName(TEXT("LinkedItemGuid")));
+
+    return TPropertyReference<FGuid>(LinkedItemGuid, this, ItemLinkingRuntimeData);
+}
+
 FBoolPropertyReference FFortItemEntry::GetIsReplicatedCopy()
 {
     static auto bIsReplicatedCopy = (UBoolProperty*)StaticStruct()->FindPropertyByName(FName(TEXT("bIsReplicatedCopy")));
@@ -809,6 +817,21 @@ void FFortItemEntry::SetPhantomReserveAmmo(int32 NewPhantomReserveAmmo)
     if (GetPhantomReserveAmmo() != NewPhantomReserveAmmo)
     {
         GetPhantomReserveAmmo() = NewPhantomReserveAmmo;
+
+        if (GetParentInventory().IsValid())
+        {
+            GetParentInventory().Get()->SetItemRequiresUpdate(*this);
+        }
+
+        GetIsDirty() = true;
+    }
+}
+
+void FFortItemEntry::SetLinkedItemGuid(const FGuid& NewLinkedItemGuid)
+{
+    if (GetLinkedItemGuid() != NewLinkedItemGuid)
+    {
+        GetLinkedItemGuid() = NewLinkedItemGuid;
 
         if (GetParentInventory().IsValid())
         {

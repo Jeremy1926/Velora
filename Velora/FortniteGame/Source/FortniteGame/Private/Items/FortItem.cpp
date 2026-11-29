@@ -85,3 +85,13 @@ int32 UFortItem::GetNumInStack() const
 
     return GetNumInStack(this);
 }
+
+float UFortItem::GetCustomItemDataValue(const FGameplayTag& DataTag, bool& bIsValid) const
+{
+    static auto GetCustomItemDataValue = Anchor::VirtualFunction<float (*)(const UFortItem*, const FGameplayTag&, bool&)>(TEXT("UFortItem::GetCustomItemDataValue"))
+        .Exec(TEXT("/Script/FortniteGame.FortItem:GetCustomItemDataValue"))
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return GetCustomItemDataValue(this, DataTag, bIsValid);
+}

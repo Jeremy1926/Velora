@@ -2,6 +2,8 @@
 #include "Items/FortItemDefinition.h"
 #include "UObject/UnrealType.h"
 #include "GameplayTagContainer.h"
+#include "Templates/Casts.h"
+#include "UObject/SoftObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 
@@ -68,6 +70,16 @@ const uint8* UFortItemDefinition::GetItemComponentData(const UScriptStruct* Scri
     FConstStructView DefaultInstance;
 
     return GetDefaultInstance ? GetDefaultInstance(&DefaultInstance, ScriptStruct)->StructMemory : nullptr;
+}
+
+UFortItemDefinition* UFortItemDefinition::GetLinkedItemDefinition() const
+{
+    static auto ItemLinkingData = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortItemComponentData_ItemLinking"));
+    static auto LinkedItemDefinition = ItemLinkingData ? ItemLinkingData->FindPropertyByName(FName(TEXT("LinkedItemDefinition"))) : nullptr;
+
+    auto ItemLinking = LinkedItemDefinition ? GetItemComponentData(ItemLinkingData) : nullptr;
+
+    return ItemLinking ? LinkedItemDefinition->ContainerPtrToValuePtr<TSoftObjectPtr<UFortItemDefinition>>(ItemLinking)->LoadSynchronous() : nullptr;
 }
 
 int32 UFortItemDefinition::GetMinLevel() const
