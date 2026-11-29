@@ -167,6 +167,11 @@ void ABuildingGameplayActorSpawnMachine::HandleOnResurrectTimerComplete()
         .Start()
         .Find("lea rax, [0x*]; mov [rbp-0x*], rax; mov rdx, r*; movaps xmm1, [rbp-0x*]")
         .IsTarget("ret*")
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("lea rax, [0x*]; movaps xmm6, xmm0; mov [rbp-0x*], rax")
+        .IsTarget("ret*")
         .Optional()
         .AtReference());
 

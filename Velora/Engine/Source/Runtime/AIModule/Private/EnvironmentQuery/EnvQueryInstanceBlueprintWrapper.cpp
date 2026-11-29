@@ -280,7 +280,12 @@ void UEnvQueryInstanceBlueprintWrapper::SetNamedParam(FName ParamName, float Val
             .Exec(TEXT("/Script/AIModule.EnvQueryInstanceBlueprintWrapper:SetNamedParam"))
             .Find("setnz *; add r*, r*")
             .Find("add rcx, 0x*")
-            .Imm();
+            .Or()
+            .Exec(TEXT("/Script/AIModule.EnvQueryInstanceBlueprintWrapper:SetNamedParam"))
+            .Find("setnz *")
+            .Find("add [*+0x20], *")
+            .Find("sub rcx, 0x*")
+            .Get();
 
         auto Instance = QueryInstance ? *(uint8**)((uint8*)this + QueryInstance) : nullptr;
 
