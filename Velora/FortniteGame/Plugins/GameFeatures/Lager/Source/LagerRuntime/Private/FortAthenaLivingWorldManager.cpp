@@ -2456,6 +2456,12 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .Find("call 0x*", 2)
         .Target()
         .Is("push rbx; sub rsp, 0x20; add rcx, 0x*; xor r11d, r11d; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]")
+        .Or()
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8)
+        .At(GetQueryEventBudget())
+        .Find("call 0x*", 2)
+        .Target()
+        .Is("push rbx; sub rsp, 0x20; sub rcx, 0x*; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]; xor r11d, r11d")
         .Get();
 
     return bHasEventRuntimes;
