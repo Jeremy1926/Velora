@@ -219,6 +219,9 @@ void IConsoleVariable::Set(const TCHAR* InValue, EConsoleVariableFlags SetBy)
 
     static auto SetByCode = Anchor::Offset(TEXT("ECVF_SetByCode"))
         .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+        .Last("mov r8d, 0x?000000")
+        .Or()
+        .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
         .Last("mov r8d, 0x*")
         .Optional()
         .Imm();
