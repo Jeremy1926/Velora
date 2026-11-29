@@ -59,6 +59,14 @@ TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>& AFortTeamPri
         .Target()
         .Find("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .String(TEXT("Adding %s to team %s"))
+        .Find("test [*+0x*], *; jnz *; mov rdx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov r8, r*; mov rdx, r*; lea rcx, [0x*]")
+        .Find("lea rcx, [0x*]")
+        .Target()
         .Get();
 
     return *NotifyPlayerAdded;
