@@ -127,7 +127,7 @@ const TMap<FGameplayTag, TArray<FGuid>>& UConversationRegistry::GetEntryTagToEnt
         .String(TEXT("UConversationRegistry::BuildDependenciesGraph - Dependencies already built"))
         .Start()
         .Optional()
-        .Find("add r12, 0x*; mov [rbp-0x*], r12")
+        .Find("add r12, 0x???; mov [rbp-0x*], r12")
         .Imm();
 
     static auto EntryTagToEntryList = EntryTagToEntryListAdd > 0 ? EntryTagToEntryListAdd : Anchor::Offset(TEXT("UConversationRegistry::EntryTagToEntryList"))
@@ -140,6 +140,11 @@ const TMap<FGameplayTag, TArray<FGuid>>& UConversationRegistry::GetEntryTagToEnt
         .Start()
         .Find("mov rax, [rbx]; lea r12, [r13+0x*]; movzx edx, ax")
         .Find("lea r12, [r13+0x*]")
+        .Or()
+        .String(TEXT("UConversationRegistry::BuildDependenciesGraph - Dependencies already built"))
+        .Start()
+        .Find("cmp eax, [*+0x34]", 3)
+        .Last("lea *, [*+0x*]; mov eax, [*+0x8]")
         .Or()
         .String(TEXT("UConversationRegistry::BuildDependenciesGraph - Dependencies already built"))
         .Start()
