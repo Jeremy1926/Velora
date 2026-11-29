@@ -147,6 +147,14 @@ void FTimerManager::InternalSetTimer(FTimerHandle& InOutHandle, FTimerUnifiedDel
         .Is("call 0x*; lea rdx, [0x*]; movzx eax, byte ptr [rbp-0x*]; lea rcx, [rbp-0x*]")
         .Origin("lea rcx, [rbp-0x*]")
         .Find("movzx eax, byte ptr [rbp-0x*]")
+        .Or()
+        .String(TEXT("SetTimer passed a bad function (%s) or object (%s)"))
+        .Start()
+        .Find("mov [rsp+0x20], *")
+        .Find("call 0x*")
+        .Is("call 0x*; movzx eax, byte ptr [rbp-0x*]; lea rdx, [0x*]; lea rcx, [rbp-0x*]")
+        .Origin("lea rcx, [rbp-0x*]")
+        .Find("movzx eax, byte ptr [rbp-0x*]")
         .Disp();
 
     if (TypeIndex < (int32)sizeof(FTimerDelegate) || TypeIndex >= (int32)sizeof(FTimerDelegateVariant))
