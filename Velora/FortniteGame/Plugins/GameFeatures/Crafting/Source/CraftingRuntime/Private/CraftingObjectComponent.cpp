@@ -115,6 +115,12 @@ void UCraftingObjectComponent::PickupItemAndStartCrafting(AFortPlayerController*
         .Find("lea r9, [rbp+0x*]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .String("Overcrafted")
+        .Start()
+        .Find("lea r9, [rsp+0x*]")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     static auto CraftingObjectServerStateData = StaticClass()->FindPropertyByName(FName(TEXT("CraftingObjectServerStateData")));
