@@ -161,6 +161,10 @@ void AFortWeapon::OnUnEquip()
         .Or()
         .If(AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("GrantedAbilityRemovalPolicy"))))
         .Event(TEXT("K2_OnUnEquip"))
+        .Is("mov rax, rsp; mov [rax+0x10], rbx; mov [rax+0x18], rsi; mov [rax+0x20], rdi; push rbp; push r12")
+        .Or()
+        .If(AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("GrantedAbilityRemovalPolicy"))))
+        .Event(TEXT("K2_OnUnEquip"))
         .Caller()
         .Inline());
 
