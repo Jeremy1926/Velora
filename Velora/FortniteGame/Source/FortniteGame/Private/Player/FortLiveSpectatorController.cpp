@@ -41,6 +41,11 @@ void AFortLiveSpectatorController::GetRemoteClientInfos(TArray<AFortBroadcastRem
         .Find("call [rax+0x*]")
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortLiveSpectatorController:ServerSetFollowedPlayer"))
+        .Find("add [*+0x20], *")
+        .Find("call [rax+0x*]; test al, al")
+        .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortLiveSpectatorController:ServerSetFollowedPlayer"))
         .Find("call [rax+0x*]")
         .Find("call [rax+0x*]")
         .Get(sizeof(void*));
