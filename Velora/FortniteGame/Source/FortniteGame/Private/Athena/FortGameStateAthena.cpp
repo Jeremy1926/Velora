@@ -512,6 +512,12 @@ void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
         .Or()
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
         .FieldPattern("C6 83 ? ? 00 00 00 C6 83 %o 01 ? 8B BB ? ? 00 00 ? 85 FF 75 ? ? 8B BB ? ? 00 00 ? 85 FF 74 ? ? 8D 54 24 ? ? 8B CB E8 ? ? ? ? ? 8D 8B ? ? 00 00 8B 57 ? ? 8B C0 E8", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
+        .FieldPattern("C6 83 ? ? 00 00 00 C6 83 %o 01 ? 8B BB ? ? 00 00 ? 85 FF 75 ? ? 8B BB ? ? 00 00 ? 85 FF 74 ? ? 8B CB ? 8D 54 24 ? E8 ? ? ? ? 8B 57 ? ? 8D 8B ? ? 00 00 ? 8B C0 E8", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
+        .FieldPattern("C6 83 ? ? 00 00 00 C6 83 %o 01 ? 8B BB ? ? 00 00 ? 85 FF 75 ? ? 8B BB ? ? 00 00 ? 85 FF 74 ? ? 8D 54 24 ? ? 8B CB E8 ? ? ? ? 8B 57 ? ? 8D 8B ? ? 00 00 ? 8B C0 E8", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
         .Get();
 
     if (UFortAthenaLivingWorldManager::GetEventInstancesOffset() > 0 || UFortAthenaLivingWorldManager::HasEventRuntimes())
@@ -724,6 +730,11 @@ void AFortGameStateAthena::NotifyGameMemberAdded(uint8 SquadId, uint8 TeamIndex,
         .Find("jmp 0x*")
         .Target()
         .Has("mov rdx, r9; *; *; call 0x*")
+        .Or()
+        .FieldPattern("? 8A 41 0D ? 8D 49 10 ? 8B C2 8A 51 0C ? 8B 88 %o E9", FGameMemberInfoArray::StaticStruct() ? FGameMemberInfoArray::StaticStruct()->FindPropertyByName(FName(TEXT("OwningGameState"))) : nullptr)
+        .Find("jmp 0x*")
+        .Target()
+        .Has("mov rdx, r9; *; *; *; call 0x*")
         .Get();
 
     if (NotifyGameMemberAdded)
