@@ -146,6 +146,8 @@ public:
 
     bool Listen(FURL& InURL);
 
+    void BeginTearingDown();
+
     bool AreActorsInitialized() const;
 
     FOnActorsInitialized& GetOnActorsInitialized();

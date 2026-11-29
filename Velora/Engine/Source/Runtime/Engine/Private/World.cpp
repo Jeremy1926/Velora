@@ -4,6 +4,10 @@
 #include "Engine/NetDriver.h"
 #include "Engine/Level.h"
 #include "Engine/LevelStreaming.h"
+#include "Engine/GameEngine.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 #include "CoreGlobals.h"
 #include "Logging/LogMacros.h"
 #include "Misc/CommandLine.h"
@@ -943,6 +947,31 @@ bool UWorld::Listen(FURL& InURL)
     SetNextSwitchCountdown(GetNetDriver()->GetServerTravelPause());
 
     return true;
+}
+
+void UWorld::BeginTearingDown()
+{
+    DETOUR(UWorld, BeginTearingDown, Anchor::Hook()
+        .If(::Anchor::String(TEXT("BeginTearingDown for %s")).Start().Get() != ::Anchor::String(TEXT("LoadMap: %s")).Start().Get())
+        .String(TEXT("BeginTearingDown for %s"))
+        .Start()
+        .Optional()
+        .Inline());
+
+    Original();
+
+    auto LocalPlayer = UGameEngine::FrontendPlayer;
+    auto PlayerController = LocalPlayer ? LocalPlayer->GetPlayerController() : nullptr;
+
+    if (!PlayerController || PlayerController->GetWorld() != this)
+        return;
+
+    UGameEngine::FrontendPlayer = nullptr;
+
+    if (auto Pawn = PlayerController->GetPawn())
+        Pawn->Destroy(true);
+
+    PlayerController->Destroy(true);
 }
 
 bool UWorld::AreActorsInitialized() const

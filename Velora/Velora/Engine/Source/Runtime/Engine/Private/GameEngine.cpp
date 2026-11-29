@@ -139,12 +139,18 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
 
         if (auto LocalPlayer = GameInstance->GetFirstGamePlayer())
         {
-            if (auto PlayerController = LocalPlayer->GetPlayerController())
+            auto PlayerController = LocalPlayer->GetPlayerController();
+
+            if (PlayerController && !DETOUR_ORIGINAL(UWorld, BeginTearingDown))
             {
                 if (auto Pawn = PlayerController->GetPawn())
                     Pawn->Destroy(true);
 
                 PlayerController->Destroy(true);
+            }
+            else if (PlayerController)
+            {
+                FrontendPlayer = LocalPlayer;
             }
 
             LocalPlayer->AddToRoot();
