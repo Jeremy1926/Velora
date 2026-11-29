@@ -148,6 +148,14 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("cmp r8d, [rcx]; jnz 0x*; cmp [rcx+0x4], r9b"); })
             .Find("cmp r8d, [rcx]; jnz 0x*; cmp [rcx+0x4], r9b")
             .Last("lea r*, [r*+0x*]")
+            .Or()
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("add rcx, r13; cmp rcx, rdx; jnz 0x*") && Entry.Has("mov [rbp+0x*], eax; mov al, [rsi+0x2c]"); })
+            .Find("mov [rbp+0x*], eax; mov al, [rsi+0x2c]")
+            .Last("lea rcx, [rbx+0x*]")
+            .Or()
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("add rcx, r13; cmp rcx, rdx; jnz 0x*") && Entry.Has("mov [rbp+0x*], eax; lea rcx, [rbx+0x*]; mov al, [rsi+0x2c]"); })
+            .Find("mov [rbp+0x*], eax; lea rcx, [rbx+0x*]; mov al, [rsi+0x2c]")
+            .Find("lea rcx, [rbx+0x*]")
             .Disp();
 
         static auto CreateRuntimeData = Anchor::Optional<UObject* (*)(UFortMovementComp_Character*, const int32*, uint8)>(TEXT("UFortMovementComp_Character::CreateRuntimeDataForLogic"))
@@ -175,6 +183,12 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Start()
             .Or()
             .Pattern("? 8B F2 ? 8A F0 33 DB ? 39 99 ? ? 00 00 ? 8B F9 74 ? E8")
+            .Start()
+            .Or()
+            .Pattern("33 DB ? 39 99 ? ? 00 00 ? 8B F2 ? 8A F0 ? 8B F9 74 ? E8")
+            .Start()
+            .Or()
+            .Pattern("33 DB ? 8B F2 ? 39 99 ? ? 00 00 ? 8A F0 ? 8B F9 74 ? E8")
             .Start()
             .Get();
 
