@@ -1199,6 +1199,8 @@ void AFortPlayerController::DropItemsOnPawnDestruction(AActor* DamageCauser, con
         .Virtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), [](const ::Anchor::FCode& Entry) { return Entry.Is("jmp 0x*") && ::Anchor::At(Entry.Target()).Has("mov r9, *; mov [rsp+0x20], rsi; mov rcx, *; mov r8, *; mov rdx, *; call 0x*"); })
         .Or()
         .Virtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), [](const ::Anchor::FCode& Entry) { return Entry.Is("jmp 0x*") && ::Anchor::At(Entry.Target()).Has("mov r9, *; mov r8, *; mov [rsp+0x20], rsi; mov rcx, *; mov rdx, *; call 0x*"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), [](const ::Anchor::FCode& Entry) { return Entry.Is("jmp 0x*") && ::Anchor::At(Entry.Target()).Has("test byte ptr [r*+0x*], 0x*; jnz 0x*; mov byte ptr [r*], 0x0"); })
         .Optional()
         .Get();
 
