@@ -88,6 +88,11 @@ void UEnvQueryInstanceBlueprintWrapper::RunQuery(EEnvQueryRunMode::Type InRunMod
         .Find("mov rcx, *; mov edx, *; lea r8, [*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("lea r8, [*]; mov edx, *; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     RunQuery(this, (uint8)InRunMode, &QueryRequest);
@@ -193,6 +198,15 @@ void UEnvQueryInstanceBlueprintWrapper::OnQueryFinished(TSharedPtr<FEnvQueryResu
         .Find("call 0x*")
         .Target()
         .Find("mov rcx, *; mov edx, *; lea r8, [*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea *, [0x*]")
+        .Target()
+        .IsCode()
+        .Has("mov *, [rdx+0x8]")
+        .Or()
+        .Native(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("lea r8, [*]; mov edx, *; mov rcx, *; call 0x*")
         .Find("call 0x*")
         .Target()
         .Find("lea *, [0x*]")
