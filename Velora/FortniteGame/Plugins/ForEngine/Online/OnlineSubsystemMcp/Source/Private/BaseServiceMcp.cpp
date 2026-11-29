@@ -21,13 +21,17 @@ FString FBaseServiceMcp::GetEOSAuth(const FUniqueNetId& UserId) const
     if (!GIsServer || !EOSAuth.IsEmpty())
         return EOSAuth;
 
-    static auto GetClientAuthTokenDelegate = Anchor::Function<FString* (*)(const void*, FString*)>(TEXT("GetClientAuthTokenDelegate"))
+    static auto GetClientAuthTokenDelegate = Anchor::Optional<FString* (*)(const void*, FString*)>(TEXT("GetClientAuthTokenDelegate"))
         .String("UE::Online::FTextChatEOSInternal::DeleteConversation::<lambda_2>::operator ()")
         .Start()
         .Find("call 0x*", 2)
         .Target()
         .Has("call [rax+0x58]")
+        .Is("mov [rsp+0x8], rbx; mov [rsp+0x10], rsi; push rdi; *; mov rdi, rdx; call 0x*")
         .Get();
+
+    if (!GetClientAuthTokenDelegate)
+        return EOSAuth;
 
     FString ClientAuthToken;
     GetClientAuthTokenDelegate(nullptr, &ClientAuthToken);
