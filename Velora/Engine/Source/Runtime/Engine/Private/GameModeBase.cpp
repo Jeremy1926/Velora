@@ -21,6 +21,16 @@ UClass* AGameModeBase::GetDefaultPawnClassForController(AController* InControlle
         .Call()
         .Or()
         .String(TEXT("[%s] FortGameModeAthena:: Failed due to no start spot."))
+        .Find("mov rcx, r*; mov rdx, r*; call 0x*; test rax, rax; jnz 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("[%s] FortGameModeAthena:: Failed due to no start spot."))
+        .Find("mov rdx, r*; mov rcx, r*; call 0x*; test rax, rax; jnz 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("[%s] FortGameModeAthena:: Failed due to no start spot."))
         .Call()
         .Get();
 
