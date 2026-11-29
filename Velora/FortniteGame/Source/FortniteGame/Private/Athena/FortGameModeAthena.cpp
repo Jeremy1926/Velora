@@ -1103,6 +1103,12 @@ void AFortGameModeAthena::OnGivenMatchAssignment(const TMap<FString, FString>& M
         .Find("jmp [*+0x*]")
         .Or()
         .FieldVirtualAny(TEXT("/Script/FortniteGame.Default__FortPickup"), ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.Actor")))->FindPropertyByName(FName(TEXT("Role"))),
+            "mov [rsp+0x8], rbx; push rdi; *; mov rbx, rcx; cmp byte ptr [rcx+%x], 0x3; mov dil, r8b; jnz *; test rdx, rdx; jz *; mov dl, 0x5",
+            "mov [rsp+0x8], rbx; push rdi; *; mov rbx, rcx; cmp byte ptr [rcx+%x], 0x3; mov dil, r8b; jnz *; test rdx, rdx; jz *; movss xmm2, *; mov dl, 0x5",
+            "mov [rsp+0x8], rbx; push rdi; *; cmp byte ptr [rcx+%x], 0x3; mov rbx, rcx; mov dil, r8b; jnz *; test rdx, rdx; jz *; mov dl, 0x5",
+            "mov [rsp+0x8], rbx; push rdi; *; cmp byte ptr [rcx+%x], 0x3; mov rbx, rcx; mov dil, r8b; jnz *; test rdx, rdx; jz *; movss xmm2, *; mov dl, 0x5")
+        .Or()
+        .FieldVirtualAny(TEXT("/Script/FortniteGame.Default__FortPickup"), ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.Actor")))->FindPropertyByName(FName(TEXT("Role"))),
             "mov [rsp+0x8], rbx; push rdi; sub rsp, 0x20; cmp byte ptr [rcx+%x], 0x3; mov rbx, rcx; mov dil, r8b; jnz *; test rdx, rdx; jz *")
         .Or()
         .FieldVirtualAny(TEXT("/Script/FortniteGame.Default__FortPickup"), ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.Actor")))->FindPropertyByName(FName(TEXT("Role"))),
