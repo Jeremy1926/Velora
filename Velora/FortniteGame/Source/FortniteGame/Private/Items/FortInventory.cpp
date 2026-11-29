@@ -2,6 +2,7 @@
 #include "Items/FortInventory.h"
 #include "Components/FortControllerComponent_RechargeWeapons.h"
 #include "Items/FortWeaponItemDefinition.h"
+#include "Items/FortWorldItem.h"
 #include "Player/FortPlayerController.h"
 #include "Weapons/FortWeaponModItemDefinition.h"
 #include "GameplayTagContainer.h"
@@ -230,7 +231,34 @@ void AFortInventory::SetItemRequiresUpdate(FFortItemEntry& ItemEntry)
         static auto FortInventoryInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortInventoryInterface"));
 
         if (auto Interface = GetInterfaceAddress(FortInventoryInterface))
-            InterfaceSetItemRequiresUpdate(Interface, ItemEntry);
+        {
+            auto UpdatedEntry = &ItemEntry;
+
+            if (!ItemEntry.GetIsReplicatedCopy())
+            {
+                auto& Inventory = GetInventory();
+
+                for (auto& ReplicatedEntry : Inventory.GetReplicatedEntries())
+                {
+                    if (&ReplicatedEntry != &ItemEntry)
+                        continue;
+
+                    for (auto ItemInstance : Inventory.GetItemInstances())
+                    {
+                        if (ItemInstance && ItemInstance->GetItemEntry().GetItemGuid() == ItemEntry.GetItemGuid())
+                        {
+                            FFortItemEntry::StaticStruct()->CopyScriptStruct(&ItemInstance->GetItemEntry(), &ItemEntry);
+                            UpdatedEntry = &ItemInstance->GetItemEntry();
+                            break;
+                        }
+                    }
+
+                    break;
+                }
+            }
+
+            InterfaceSetItemRequiresUpdate(Interface, *UpdatedEntry);
+        }
 
         return;
     }
