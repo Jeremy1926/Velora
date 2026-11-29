@@ -11,6 +11,12 @@ uint32 UObjectBase::GetUniqueID() const
         .Find("cmp e*, e*; jnl 0x*")
         .Last("mov *, [r*+0x*]")
         .Decoded()
+        .Or()
+        .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
+        .Start()
+        .Find("cmp r*, e*; jnl 0x*")
+        .Last("mov *, [r*+0x*]")
+        .Decoded()
         .Get();
 
     return (uint32)(Index ? Index(this) : InternalIndex);

@@ -21,6 +21,13 @@ FUObjectArray& GUObjectArray = *(FUObjectArray*)(Anchor::Data<uint8_t*>(TEXT("GU
     .Find("mov r*, [0x*]")
     .Decoded()
     .Target()
+    .Or()
+    .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
+    .Start()
+    .Find("cmp r*, e*; jnl 0x*")
+    .Find("mov r*, [0x*]")
+    .Decoded()
+    .Target()
     .Get() - offsetof(FUObjectArray, ObjObjects));
 
 int32 FUObjectArray::GetObjectArrayNum() const
@@ -29,6 +36,12 @@ int32 FUObjectArray::GetObjectArrayNum() const
         .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
         .Start()
         .Find("cmp e*, e*; jnl 0x*")
+        .Last("mov *, [0x*]")
+        .Decoded()
+        .Or()
+        .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
+        .Start()
+        .Find("cmp r*, e*; jnl 0x*")
         .Last("mov *, [0x*]")
         .Decoded()
         .Get(&ObjObjects);
@@ -49,6 +62,12 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
         .Find("cmp e*, e*; jnl 0x*")
         .Find("mov r*, [0x*]")
         .Decoded()
+        .Or()
+        .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
+        .Start()
+        .Find("cmp r*, e*; jnl 0x*")
+        .Find("mov r*, [0x*]")
+        .Decoded()
         .Get(&ObjObjects);
 
     static auto ChunkShift = Anchor::Offset(TEXT("FChunkedFixedUObjectArray::NumElementsPerChunk shift"))
@@ -65,6 +84,12 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
         .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
         .Start()
         .Find("cmp e*, e*; jnl 0x*")
+        .Find("shr r*, 0x*")
+        .Or()
+        .If(!!Objects)
+        .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
+        .Start()
+        .Find("cmp r*, e*; jnl 0x*")
         .Find("shr r*, 0x*")
         .Optional()
         .Imm();
@@ -272,6 +297,8 @@ bool FUObjectItem::IsPendingKill() const
         .Pattern("0F BA ? ? 73 ? 8B ? 0C 85 C0 74 ? 0F BA ? ?")
         .Or()
         .Pattern("0F BA ? ? 73 ? 8B ? 14 85 C0 74 ? 0F BA ? ?")
+        .Or()
+        .Pattern("0F BA ? ? 73 ? 8B ? 04 85 C0 74 ? 0F BA ? ?")
         .Optional()
         .Imm();
 
