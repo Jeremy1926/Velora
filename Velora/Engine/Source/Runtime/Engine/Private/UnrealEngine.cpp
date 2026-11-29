@@ -115,6 +115,12 @@ bool UEngine::CreateNamedNetDriver(UWorld* InWorld, FName NetDriverName, FName N
         .Target()
         .Or()
         .String(TEXT("RecordReplay: failed to create demo net driver!"))
+        .Start()
+        .Find("mov r8d, *; call 0x*; test al, al; jnz *; cmp byte ptr [0x*], 0x3")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("RecordReplay: failed to create demo net driver!"))
         .Last("call 0x*")
         .Target()
         .Get();
