@@ -84,10 +84,10 @@ bool FFortAthenaLivingWorldCategory::IsRequiredByPlaylist(const FGameplayTagCont
         .Find("mov rcx, *; call 0x*; mov rcx, *; call 0x*; mov rcx, [*+0x*]; call 0x*")
         .Find("call 0x*", 2)
         .Target()
-        .Find("lea rdx, [*+0x*]; mov [*+0x*], *; call 0x*")
+        .Find("and qword ptr [rsp+0x*], 0x0; lea rdx, [rsp+0x*]; mov [rsp+0x*], r*; call 0x*")
         .Find("call 0x*")
         .Target()
-        .Is("mov [rsp+0x8], rbx")
+        .Is("mov [rsp+0x8], rbx; mov [rsp+0x10], rsi; mov [rsp+0x18], rdi; push r14")
         .Get();
 
     if (IsCategoryActive)

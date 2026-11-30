@@ -132,7 +132,7 @@ int64 FOutBunch::GetNumBits() const
         .Call()
         .Call()
         .Call()
-        .Find("mov [r*+0x*], rcx; *; mov [r*+0x*], cl")
+        .Find("mov [r*+0x*], rcx; mov edx, ebx; mov [r*+0x*], cl")
         .Disp();
 
     return *(const int64*)((const uint8_t*)this + Num);
