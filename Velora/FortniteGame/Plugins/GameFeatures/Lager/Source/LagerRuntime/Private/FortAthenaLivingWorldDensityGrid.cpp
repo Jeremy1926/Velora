@@ -302,6 +302,12 @@ float FFortAthenaLivingWorldDensityGrid::GetActorDensityValue(AActor* InActor)
         .Find("lea r12, [r*+0x*]; mov rdx, r*; mov rcx, r12; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnSpawnedActorDestroy"))
+        .Find("lea rcx, [rbx+0x8]; xorps xmm1, xmm1; xor r8d, r8d; call 0x*; movaps xmm6, xmm0; lea rbx, [r*+0x*]; mov rdx, r*; mov rcx, rbx; call 0x*")
+        .Find("lea rbx, [r*+0x*]")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return NativeGetActorDensityValue(this, InActor);
