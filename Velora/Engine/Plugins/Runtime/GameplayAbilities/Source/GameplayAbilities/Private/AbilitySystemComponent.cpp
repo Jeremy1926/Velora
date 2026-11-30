@@ -182,6 +182,10 @@ FGameplayEffectSpecHandle UAbilitySystemComponent::MakeOutgoingSpec(TSubclassOf<
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:MakeOutgoingSpec"))
         .Find("add [*+0x20], *")
         .Find("mov [rsp+0x20], *; movaps xmm3, *; lea r8, [*]; lea rdx, [*]; call *")
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:MakeOutgoingSpec"))
+        .Find("add [*+0x20], *")
+        .Find("lea r8, [*]; mov rcx, *; movaps xmm3, *; mov [rsp+0x20], *; lea rdx, [*]; call *")
         .Get();
 
     FGameplayEffectSpecHandle SpecHandle;
@@ -403,6 +407,10 @@ FActiveGameplayEffectHandle UAbilitySystemComponent::BP_ApplyGameplayEffectToSel
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:BP_ApplyGameplayEffectToSelf"))
         .Find("add [*+0x20], *")
         .Find("lea r8, [*]; movaps xmm3, *; mov [rsp+0x20], *; lea rdx, [*]; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:BP_ApplyGameplayEffectToSelf"))
+        .Find("add [*+0x20], *")
+        .Find("movaps xmm3, *; lea r8, [*]; mov [rsp+0x20], *; mov rcx, *; lea rdx, [*]; call 0x*")
         .Get();
 
     FActiveGameplayEffectHandle ActiveGameplayEffectHandle;
