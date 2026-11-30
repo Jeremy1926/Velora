@@ -57,6 +57,12 @@ bool FField::IsClassEncoded()
         .Find("call 0x*; ror r*, 0x*; sub r*, 0x*; cmp r*, rax")
         .Last("mov r*, [r*+0x*]")
         .Decoded()
+        .Or()
+        .String(TEXT("Attempted to access index {0} from array {1} of length {2}!"))
+        .Start()
+        .Find("call 0x*; mov e*, 0x*; ror r*, 0x*; sub r*, r*; cmp r*, rax")
+        .Last("mov r*, [r*+0x*]")
+        .Decoded()
         .Get();
 
     return bEncoded;
@@ -89,6 +95,12 @@ FFieldClass* FField::GetClass() const
         .String(TEXT("Attempted to access index {0} from array {1} of length {2}!"))
         .Start()
         .Find("call 0x*; ror r*, 0x*; sub r*, 0x*; cmp r*, rax")
+        .Last("mov r*, [r*+0x*]")
+        .Decoded()
+        .Or()
+        .String(TEXT("Attempted to access index {0} from array {1} of length {2}!"))
+        .Start()
+        .Find("call 0x*; mov e*, 0x*; ror r*, 0x*; sub r*, r*; cmp r*, rax")
         .Last("mov r*, [r*+0x*]")
         .Decoded()
         .Get();
@@ -198,6 +210,11 @@ int32 UProperty::GetOffset_ForInternal() const
         .Start()
         .Find("movsxd r*, dword ptr [r*+0x*]; mov rax, [r*]; xor r*, 0x*; add r*, r*; call [r*+0x*]")
         .Decoded()
+        .Or()
+        .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
+        .Start()
+        .Find("movsxd r*, dword ptr [r*+0x*]; xor r*, 0x*; mov rax, [r*]; add r*, r*; call [r*+0x*]")
+        .Decoded()
         .Get();
 
     return Offset_Internal ? Offset_Internal(this) : GetProperty()->Offset_Internal;
@@ -225,6 +242,11 @@ int32 UProperty::GetElementSize() const
         .String(TEXT("Attempted to access index %d from array '%s' of length %d in '%s'!"))
         .Start()
         .Find("movsxd r*, dword ptr [r*+0x*]; xor edx, edx; movsxd r*, dword ptr [r*+0x*]; xor r*, 0x*")
+        .Decoded()
+        .Or()
+        .String(TEXT("Attempted to access index %d from array '%s' of length %d in '%s'!"))
+        .Start()
+        .Find("movsxd r*, dword ptr [r*+0x*]; movsxd r*, dword ptr [r*+0x*]; xor edx, edx; mov r*, [r*+0x*]; xor r*, 0x*")
         .Decoded()
         .Get();
 
@@ -256,6 +278,12 @@ int32 UProperty::GetArrayDim() const
         .String(TEXT("Attempted to access index %d from array '%s' of length %d in '%s'!"))
         .Start()
         .Find("movsxd r*, dword ptr [r*+0x*]; xor edx, edx; movsxd r*, dword ptr [r*+0x*]; xor r*, 0x*")
+        .Decoded()
+        .Find("movsxd r*, dword ptr [r*+0x*]")
+        .Or()
+        .String(TEXT("Attempted to access index %d from array '%s' of length %d in '%s'!"))
+        .Start()
+        .Find("movsxd r*, dword ptr [r*+0x*]; movsxd r*, dword ptr [r*+0x*]; xor edx, edx; mov r*, [r*+0x*]; xor r*, 0x*")
         .Decoded()
         .Find("movsxd r*, dword ptr [r*+0x*]")
         .Get();
