@@ -641,6 +641,11 @@ UActorComponent* AActor::AddComponentByClass(TSubclassOf<UActorComponent> Class,
         .Find("mov r8b, r*b; lea rdx, [rbp-0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:AddComponentByClass"))
+        .Find("mov r9, r*; mov r8b, r*b; mov [rsp+0x20], *; lea rdx, [rbp-0x*]; mov rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Get();
 

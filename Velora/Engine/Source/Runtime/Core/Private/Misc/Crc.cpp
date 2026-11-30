@@ -62,6 +62,9 @@ uint32 FCrc::Strihash_DEPRECATED(const TCHAR* Data)
         .Or()
         .Pattern("? 83 EC 08 33 C0 85 C9 ? 8B D2 7E ? ? 89 1C 24 ? 8D 1D ? ? ? ? 0F 1F 44 00 00 ? 8B D9 ? 0F B7 02")
         .Start()
+        .Or()
+        .Pattern("? 83 C4 F8 33 C0 85 C9 ? 8B D2 7E ? ? 89 1C 24 ? 8D 1D ? ? ? ? 0F 1F 44 00 00 ? 8B D9 ? 0F B7 02")
+        .Start()
         .Get();
 
     static auto bLength = Anchor::Exists()

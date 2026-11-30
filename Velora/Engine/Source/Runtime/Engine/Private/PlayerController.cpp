@@ -146,6 +146,13 @@ void APlayerController::Reset()
         .Reference("mov ?dx, *; mov rbx, rcx; call 0x*; mov rdx, rax; mov r9, [rbx]; xor r8d, r8d")
         .Start()
         .SlotIn(TEXT("/Script/Engine.Default__Actor"))
+        .Or()
+        .String(TEXT("K2_OnReset"))
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Reference("mov ?dx, *; call 0x*; mov rcx, rbx; mov r9, [rbx]; xor r8d, r8d")
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__Actor"))
         .Get();
 
     if (Reset)
