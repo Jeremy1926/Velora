@@ -625,6 +625,11 @@ FActiveGameplayEffectHandle UFortKismetLibrary::ApplyGlobalEnvironmentGameplayEf
         .Find("lea r8, [rbp-0x*]; mov [rsp+0x20], *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
+        .Find("lea r8, [rsp+0x*]; mov rdx, *; mov r9d, *; mov [rsp+0x20], *; lea rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     FActiveGameplayEffectHandle ActiveGameplayEffectHandle;

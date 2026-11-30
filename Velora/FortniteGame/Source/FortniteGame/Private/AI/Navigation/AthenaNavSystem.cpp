@@ -25,6 +25,8 @@ void UAthenaNavSystem::ReleaseInitialBuildingLock()
         .Virtual(TEXT("/Script/FortniteGame.Default__AthenaNavSystem"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov al, [rcx+0x*]; *; *; test al, 0xfb; jz 0x*; test byte ptr [rcx+0x*], 0x2"); })
         .Or()
         .Virtual(TEXT("/Script/FortniteGame.Default__AthenaNavSystem"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov rbx, rcx; mov al, [rcx+0x*]; *; test al, 0xfb; jz 0x*; test byte ptr [rcx+0x*], 0x2"); })
+        .Or()
+        .VirtualStartHas(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__AthenaNavSystem")), "mov rdi, rcx; mov al, [rcx+0x*]; *; test al, 0xfb; jz 0x*; test byte ptr [rcx+0x*], 0x2")
         .Optional()
         .InVTable(TEXT("/Script/FortniteGame.Default__AthenaNavSystem")));
 

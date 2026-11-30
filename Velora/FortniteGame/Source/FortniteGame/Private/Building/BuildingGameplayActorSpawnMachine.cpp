@@ -177,6 +177,11 @@ void ABuildingGameplayActorSpawnMachine::HandleOnResurrectTimerComplete()
         .Start()
         .Find("lea rax, [0x*]; lea r8, [rbp-0x*]; mov [rbp-0x*], rax")
         .IsTarget("ret*")
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("lea rax, [0x*]; mov [rbp-0x*], rax; movaps xmm1, [rbp-0x*]; lea r8, [rbp-0x*]")
+        .IsTarget("ret*")
         .Optional()
         .AtReference());
 
@@ -871,6 +876,9 @@ FTimerHandle* ABuildingGameplayActorSpawnMachine::GetResurrectTimerHandle()
         .Or()
         .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
         .Find("lea rdx, [r*+0x*]; mov rcx, rbx; mov dword ptr [rsp+0x*], 0xbf800000; mov r8, rax")
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Find("lea rdx, [r*+0x*]; mov r8, rax; mov [rsp+0x20], rcx; mov rcx, rbx; mov dword ptr [rsp+0x*], 0xbf800000")
         .Get();
 
     return ResurrectTimerHandle ? (FTimerHandle*)((uint8*)this + ResurrectTimerHandle + (bInterfaceThis ? PointerOffset : 0)) : nullptr;

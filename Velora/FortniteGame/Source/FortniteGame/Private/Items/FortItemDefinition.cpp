@@ -194,6 +194,15 @@ int32 UFortItemDefinition::ClampItemLevel(int32 ItemLevel) const
         .Find("mov rcx, [r*+0x10]; mov edx, e*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .String(TEXT("%s HostUpgradeLevel: %i"))
+        .Start()
+        .Find("xor r9d, r9d; mov rdx, rax; call 0x*")
+        .Find("call 0x*")
+        .Call()
+        .Find("mov edx, e*; mov rcx, [r*+0x10]; call 0x*; mov rcx, r*; mov edx, eax")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     if (NonVirtualClampItemLevel)
