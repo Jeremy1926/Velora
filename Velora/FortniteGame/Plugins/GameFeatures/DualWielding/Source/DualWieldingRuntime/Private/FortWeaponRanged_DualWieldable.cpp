@@ -32,6 +32,10 @@ void AFortWeaponRanged_DualWieldable::OnEquip()
         .If(StaticClass() != nullptr)
         .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
         .Find("call [rax+0x*]")
+        .Or()
+        .If(StaticClass() != nullptr)
+        .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
+        .Find("mov r*, [rdx+0x*]; call 0x*; mov rcx, r*; mov rdx, rax; call r*")
         .InVTable(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable")));
 
     Original();
@@ -110,6 +114,13 @@ void AFortWeaponRanged_DualWieldable::OnUnEquip()
         .If(StaticClass() != nullptr)
         .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
         .Find("call [rax+0x*]", 2)
+        .Or()
+        .If(StaticClass() != nullptr)
+        .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
+        .Find("call 0x*; test al, al; jz 0x*; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
+        .Find("call [rdx+0x*]")
         .InVTable(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable")));
 
     auto Pawn = Cast<AFortPawn>(GetInstigator());

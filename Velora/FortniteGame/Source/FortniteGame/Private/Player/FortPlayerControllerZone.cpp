@@ -98,6 +98,11 @@ FSimpleMulticastDelegate& AFortPlayerControllerZone::GetOnPlayerPlaceChanged()
         .Find("jmp 0x*")
         .Target()
         .Find("lea rcx, [*+0x*]; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateAthena:OnRep_Place"))
+        .Find("jmp 0x*")
+        .Target()
+        .Find("sub rbx, *; xor r14b, r14b; inc [rbx+0x14]")
         .Get();
 
     return *(FSimpleMulticastDelegate*)((uint8*)this + OnPlayerPlaceChanged);
