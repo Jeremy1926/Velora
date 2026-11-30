@@ -63,6 +63,13 @@ const FFieldNetCache* FClassNetCache::GetFromField(FFieldVariant Field) const
         .Start()
         .Find("test *, *; mov rcx, [*+0x*]; cmovz *")
         .Find("lea rdx, [*]; lea rcx, [*]; call 0x*; mov rdx, rax; mov rcx, r*; call 0x*")
+        .Find("call 0x*", 2)
+        .Target()
+        .Or()
+        .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
+        .Start()
+        .Find("test *, *; mov rcx, [*+0x*]; cmovz *")
+        .Find("lea rdx, [*]; lea rcx, [*]; call 0x*; mov rdx, rax; mov rcx, r*; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
