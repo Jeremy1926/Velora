@@ -4083,6 +4083,14 @@ int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpaw
         .Find("mov rdx, rbx; mov rcx, r14; call 0x*; test rax, rax; jz 0x*; mov rcx, rax; mov r9, [rax]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("mov r9, rbx; lea rcx, [rdi+0x40]; lea rdx, [rdi+0x20]; mov [rsp+0x28], rcx")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rdx, rbx; mov rcx, r14; call 0x*; test rax, rax; jz 0x*; mov r9, [rax]; mov rcx, rax")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     static auto OnActorSpawnedSlot = Anchor::Offset(TEXT("UFortAthenaLivingWorldSpawnAction::OnActorSpawned"))
@@ -4116,6 +4124,13 @@ int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpaw
         .Find("call 0x*")
         .Target()
         .Find("mov rdx, rbx; mov rcx, r14; call 0x*; test rax, rax; jz 0x*; mov rcx, rax; mov r9, [rax]")
+        .Find("call [r9+0x*]")
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("mov r9, rbx; lea rcx, [rdi+0x40]; lea rdx, [rdi+0x20]; mov [rsp+0x28], rcx")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rdx, rbx; mov rcx, r14; call 0x*; test rax, rax; jz 0x*; mov r9, [rax]; mov rcx, rax")
         .Find("call [r9+0x*]")
         .Disp();
 
