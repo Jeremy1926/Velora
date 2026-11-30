@@ -5,6 +5,7 @@
 #include <bit>
 #include <cstdarg>
 #include <cstdlib>
+#include <emmintrin.h>
 #include <memory>
 #include <span>
 #include <string>
@@ -128,6 +129,31 @@ namespace Anchor
         return false;
     }
 
+    static void SortKeys(std::vector<uint64_t>& Keys)
+    {
+        std::vector<uint64_t> Buffer(Keys.size());
+        std::vector<size_t> Offsets(0x10001);
+
+        for (uint32_t Shift = 0; Shift < 64 && !Keys.empty(); Shift += 16)
+        {
+            std::fill(Offsets.begin(), Offsets.end(), 0);
+
+            for (auto Key : Keys)
+                Offsets[((Key >> Shift) & 0xFFFF) + 1]++;
+
+            if (Offsets[((Keys[0] >> Shift) & 0xFFFF) + 1] == Keys.size())
+                continue;
+
+            for (size_t Index = 1; Index < Offsets.size(); Index++)
+                Offsets[Index] += Offsets[Index - 1];
+
+            for (auto Key : Keys)
+                Buffer[Offsets[(Key >> Shift) & 0xFFFF]++] = Key;
+
+            Keys.swap(Buffer);
+        }
+    }
+
     static const std::array<std::vector<uint64_t>, 4>& References()
     {
         static auto Tables = []
@@ -172,7 +198,7 @@ namespace Anchor
             }
 
             for (auto& Table : Tables)
-                std::sort(Table.begin(), Table.end());
+                SortKeys(Table);
 
             return Tables;
         }();
@@ -356,6 +382,57 @@ namespace Anchor
         return Counts;
     }
 
+    static const uint8_t* FindPair(const uint8_t* Address, const uint8_t* Last, size_t First, uint8_t FirstByte, size_t Second, uint8_t SecondByte)
+    {
+        auto FirstBytes = _mm_set1_epi8((char)FirstByte);
+        auto SecondBytes = _mm_set1_epi8((char)SecondByte);
+
+        for (; Address + 15 <= Last; Address += 16)
+        {
+            auto Hits = (uint32_t)_mm_movemask_epi8(_mm_and_si128(_mm_cmpeq_epi8(_mm_loadu_si128((const __m128i*)(Address + First)), FirstBytes), _mm_cmpeq_epi8(_mm_loadu_si128((const __m128i*)(Address + Second)), SecondBytes)));
+
+            if (Hits)
+                return Address + std::countr_zero(Hits);
+        }
+
+        for (; Address <= Last; Address++)
+        {
+            if (Address[First] == FirstByte && Address[Second] == SecondByte)
+                return Address;
+        }
+
+        return nullptr;
+    }
+
+    static const uint8_t* FindRelative(const uint8_t* Address, const uint8_t* End, const void* Target)
+    {
+        for (; Address + 19 <= End; Address += 16)
+        {
+            auto Expected = _mm_set1_epi32((int32_t)((const uint8_t*)Target - Address - 4));
+            auto Hits = _mm_setzero_si128();
+
+            for (int32_t Shift = 0; Shift < 4; Shift++)
+                Hits = _mm_or_si128(Hits, _mm_cmpeq_epi32(_mm_add_epi32(_mm_loadu_si128((const __m128i*)(Address + Shift)), _mm_setr_epi32(Shift, Shift + 4, Shift + 8, Shift + 12)), Expected));
+
+            if (!_mm_movemask_epi8(Hits))
+                continue;
+
+            for (auto Candidate = Address; Candidate < Address + 16; Candidate++)
+            {
+                if (Candidate + 4 + *(int32_t*)Candidate == Target)
+                    return Candidate;
+            }
+        }
+
+        for (; Address + 4 <= End; Address++)
+        {
+            if (Address + 4 + *(int32_t*)Address == Target)
+                return Address;
+        }
+
+        return nullptr;
+    }
+
     static std::vector<const uint8_t*> FindWideTexts(const wchar_t* Text, size_t Size)
     {
         std::vector<const uint8_t*> Found;
@@ -369,6 +446,14 @@ namespace Anchor
                 Rarest = Index;
         }
 
+        auto Second = Rarest;
+
+        for (size_t Index = 0; Index < Size; Index++)
+        {
+            if (Index != Rarest && (Second == Rarest || Counts[Bytes[Index]] < Counts[Bytes[Second]]))
+                Second = Index;
+        }
+
         for (auto& Section : Sections())
         {
             auto Begin = Base() + Section.VirtualAddress;
@@ -377,12 +462,10 @@ namespace Anchor
             if (Begin + Size > End)
                 continue;
 
-            auto Last = End - Size + Rarest;
+            auto Last = End - Size;
 
-            for (auto Hit = (const uint8_t*)memchr(Begin + Rarest, Bytes[Rarest], Last - (Begin + Rarest) + 1); Hit; Hit = Hit + 1 <= Last ? (const uint8_t*)memchr(Hit + 1, Bytes[Rarest], Last - Hit) : nullptr)
+            for (auto Address = FindPair(Begin, Last, Rarest, Bytes[Rarest], Second, Bytes[Second]); Address; Address = Address < Last ? FindPair(Address + 1, Last, Rarest, Bytes[Rarest], Second, Bytes[Second]) : nullptr)
             {
-                auto Address = Hit - Rarest;
-
                 if (!((Address - Begin) % sizeof(wchar_t)) && !memcmp(Address, Text, Size))
                     Found.push_back(Address);
             }
@@ -675,6 +758,14 @@ namespace Anchor
                 Rarest = Index;
         }
 
+        auto Second = Rarest;
+
+        for (size_t Index = 0; Index < Bytes.size(); Index++)
+        {
+            if (Bytes[Index] != -1 && Index != Rarest && (Second == Rarest || Counts[Bytes[Index]] < Counts[Bytes[Second]]))
+                Second = Index;
+        }
+
         for (auto& Section : Sections())
         {
             if (!(Section.Characteristics & IMAGE_SCN_MEM_EXECUTE))
@@ -694,11 +785,10 @@ namespace Anchor
             if (Begin + Bytes.size() > End)
                 continue;
 
-            auto Last = End - Bytes.size() + Rarest;
+            auto Last = End - Bytes.size();
 
-            for (auto Hit = (const uint8_t*)memchr(Begin + Rarest, Bytes[Rarest], Last - (Begin + Rarest) + 1); Hit; Hit = Hit + 1 <= Last ? (const uint8_t*)memchr(Hit + 1, Bytes[Rarest], Last - Hit) : nullptr)
+            for (auto Address = FindPair(Begin, Last, Rarest, (uint8_t)Bytes[Rarest], Second, (uint8_t)Bytes[Second]); Address; Address = Address < Last ? FindPair(Address + 1, Last, Rarest, (uint8_t)Bytes[Rarest], Second, (uint8_t)Bytes[Second]) : nullptr)
             {
-                auto Address = Hit - Rarest;
                 auto Index = 0ull;
 
                 while (Index < Bytes.size() && (Bytes[Index] == -1 || Address[Index] == Bytes[Index]))
@@ -915,7 +1005,7 @@ namespace Anchor
         return false;
     }
 
-    static bool Matches(const uint8_t* Address, std::string_view Instructions)
+    static bool Matches(const uint8_t* Address, const FInstruction* Decoded, std::string_view Instructions)
     {
         FInstruction Instruction;
 
@@ -923,15 +1013,17 @@ namespace Anchor
         {
             auto Separator = Instructions.find("; ");
             auto Pattern = Instructions.substr(0, Separator);
+            auto& Current = Decoded ? *Decoded : Instruction;
 
-            if (!Decode(Address, Instruction) || (!Match(Instruction.Text, Pattern) && !MatchSwapped(Instruction, Pattern) && !MatchFrameFinish(Address, Instruction, Pattern)))
+            if ((!Decoded && !Decode(Address, Instruction)) || (!Match(Current.Text, Pattern) && !MatchSwapped(Current, Pattern) && !MatchFrameFinish(Address, Current, Pattern)))
                 return false;
 
             if (Separator == std::string_view::npos)
                 return true;
 
-            Address += Instruction.Info.length;
+            Address += Current.Info.length;
             Instructions.remove_prefix(Separator + 2);
+            Decoded = nullptr;
         }
     }
 
@@ -969,7 +1061,7 @@ namespace Anchor
     {
         return FCode(Walk(Address, bEntry, [&](const FInstruction& Instruction)
         {
-            return Matches(Instruction.Address, Instructions) && --Index == 0;
+            return Matches(Instruction.Address, &Instruction, Instructions) && --Index == 0;
         }));
     }
 
@@ -979,7 +1071,7 @@ namespace Anchor
 
         Walk(FindRange(Address).first, true, [&](const FInstruction& Instruction)
         {
-            if (Matches(Instruction.Address, Instructions))
+            if (Matches(Instruction.Address, &Instruction, Instructions))
                 Found = Instruction.Address;
 
             return Instruction.Address + Instruction.Info.length >= Address;
@@ -1671,14 +1763,14 @@ namespace Anchor
 
     bool FCode::Is(std::string_view Instructions) const
     {
-        return Address && Matches(Address, Instructions);
+        return Address && Matches(Address, nullptr, Instructions);
     }
 
     bool FCode::Has(std::string_view Instructions) const
     {
         return Walk(Address, bEntry, [&](const FInstruction& Instruction)
         {
-            return Matches(Instruction.Address, Instructions);
+            return Matches(Instruction.Address, &Instruction, Instructions);
         });
     }
 
@@ -1826,6 +1918,44 @@ namespace Anchor
                 if (!(Section.Characteristics & IMAGE_SCN_MEM_WRITE))
                     Constants.emplace_back(Section.VirtualAddress, Section.VirtualAddress + Section.Misc.VirtualSize);
             }
+
+            Decoded.resize(0x1000);
+
+            for (int32_t Value = 0; Value <= ZYDIS_REGISTER_MAX_VALUE; Value++)
+            {
+                auto Current = (ZydisRegister)Value;
+                auto Largest = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Current);
+                auto Class = ZydisRegisterGetClass(Current);
+                auto Id = ZydisRegisterGetId(Current);
+                auto& Entry = RegisterTable[Value];
+
+                Entry.Width = (uint8_t)(ZydisRegisterGetWidth(ZYDIS_MACHINE_MODE_LONG_64, Current) / 8);
+
+                if (ZydisRegisterGetClass(Largest) == ZYDIS_REGCLASS_GPR64 && Entry.Width && Entry.Width <= 8)
+                {
+                    Entry.Slot = (int8_t)ZydisRegisterGetId(Largest);
+                    Entry.Shift = Current == ZYDIS_REGISTER_AH || Current == ZYDIS_REGISTER_CH || Current == ZYDIS_REGISTER_DH || Current == ZYDIS_REGISTER_BH ? 8 : 0;
+                }
+
+                if (Class == ZYDIS_REGCLASS_XMM && Id >= 0 && Id < 16)
+                    Entry.Vector = (int8_t)Id;
+
+                if ((Class == ZYDIS_REGCLASS_XMM || Class == ZYDIS_REGCLASS_YMM || Class == ZYDIS_REGCLASS_ZMM) && Id >= 0 && Id < 16)
+                    Entry.Lane = (int8_t)Id;
+            }
+        }
+
+        const FOperation* Fetch(const uint8_t* Address)
+        {
+            auto& Entry = Decoded[(uint64_t)Address & 0xFFF];
+
+            if (Entry.Address != Address)
+            {
+                Entry.Address = Address;
+                Entry.bValid = Decode(Address, Entry.Operation);
+            }
+
+            return Entry.bValid ? &Entry.Operation : nullptr;
         }
 
         void Reset()
@@ -2459,6 +2589,13 @@ namespace Anchor
             uint8_t Bytes[0x1000] = {};
         };
 
+        struct FDecoded
+        {
+            const uint8_t* Address = nullptr;
+            bool bValid = false;
+            FOperation Operation;
+        };
+
         struct FUndo
         {
             uint64_t Address;
@@ -2475,47 +2612,17 @@ namespace Anchor
             uint8_t Shift = 0;
         };
 
-        static const FRegister& Describe(ZydisRegister Register)
+        const FRegister& Describe(ZydisRegister Register) const
         {
-            static auto Table = []
-            {
-                std::array<FRegister, ZYDIS_REGISTER_MAX_VALUE + 1> Table{};
-
-                for (int32_t Value = 0; Value <= ZYDIS_REGISTER_MAX_VALUE; Value++)
-                {
-                    auto Current = (ZydisRegister)Value;
-                    auto Largest = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Current);
-                    auto Class = ZydisRegisterGetClass(Current);
-                    auto Id = ZydisRegisterGetId(Current);
-                    auto& Entry = Table[Value];
-
-                    Entry.Width = (uint8_t)(ZydisRegisterGetWidth(ZYDIS_MACHINE_MODE_LONG_64, Current) / 8);
-
-                    if (ZydisRegisterGetClass(Largest) == ZYDIS_REGCLASS_GPR64 && Entry.Width && Entry.Width <= 8)
-                    {
-                        Entry.Slot = (int8_t)ZydisRegisterGetId(Largest);
-                        Entry.Shift = Current == ZYDIS_REGISTER_AH || Current == ZYDIS_REGISTER_CH || Current == ZYDIS_REGISTER_DH || Current == ZYDIS_REGISTER_BH ? 8 : 0;
-                    }
-
-                    if (Class == ZYDIS_REGCLASS_XMM && Id >= 0 && Id < 16)
-                        Entry.Vector = (int8_t)Id;
-
-                    if ((Class == ZYDIS_REGCLASS_XMM || Class == ZYDIS_REGCLASS_YMM || Class == ZYDIS_REGCLASS_ZMM) && Id >= 0 && Id < 16)
-                        Entry.Lane = (int8_t)Id;
-                }
-
-                return Table;
-            }();
-
-            return Table[(uint32_t)Register < Table.size() ? Register : ZYDIS_REGISTER_NONE];
+            return RegisterTable[(uint32_t)Register < RegisterTable.size() ? Register : ZYDIS_REGISTER_NONE];
         }
 
-        static int32_t VectorIndex(ZydisRegister Register)
+        int32_t VectorIndex(ZydisRegister Register) const
         {
             return Describe(Register).Vector;
         }
 
-        static bool IsVector(const ZydisDecodedOperand& Operand)
+        bool IsVector(const ZydisDecodedOperand& Operand) const
         {
             return Operand.type == ZYDIS_OPERAND_TYPE_REGISTER && VectorIndex(Operand.reg.value) >= 0;
         }
@@ -2867,18 +2974,21 @@ namespace Anchor
         std::vector<std::pair<uint64_t, uint64_t>> Constants;
         std::vector<std::unique_ptr<FPage>> Pages;
         FPage* Recent = nullptr;
+        std::vector<FDecoded> Decoded;
+        std::array<FRegister, ZYDIS_REGISTER_MAX_VALUE + 1> RegisterTable{};
     };
 
     static void Call(FMachine& Machine, const uint8_t* Function)
     {
         FMachine::FState Before;
-        FOperation Operation;
+        const FOperation* Found = nullptr;
 
         Machine.Capture(Before);
         Machine.SetStackPointer(Machine.StackPointer() - 8);
 
-        for (int32_t Steps = 0; Function && Steps < 2048 && InCode(Function, 0, ZYDIS_MAX_INSTRUCTION_LENGTH) && Decode(Function, Operation); Steps++)
+        for (int32_t Steps = 0; Function && Steps < 2048 && InCode(Function, 0, ZYDIS_MAX_INSTRUCTION_LENGTH) && (Found = Machine.Fetch(Function)); Steps++)
         {
+            auto& Operation = *Found;
             auto Category = Operation.Info.meta.category;
 
             if (Category == ZYDIS_CATEGORY_RET)
@@ -3011,16 +3121,20 @@ namespace Anchor
 
     static bool Prepare(FMachine& Machine, const uint8_t* Begin, const uint8_t* End)
     {
-        FOperation Operation;
         auto bBody = true;
         int32_t Steps = 0;
 
         for (auto Address = Begin; Address < End; Steps++)
         {
-            if (Steps >= 0x40000 || !Decode(Address, Operation))
+            if (Steps >= 0x40000)
                 return false;
 
-            Address = Step(Machine, Operation, Address, Begin, Steps, bBody);
+            auto Found = Machine.Fetch(Address);
+
+            if (!Found)
+                return false;
+
+            Address = Step(Machine, *Found, Address, Begin, Steps, bBody);
         }
 
         return true;
@@ -3082,6 +3196,7 @@ namespace Anchor
 
         auto Address = Head;
         auto bDone = false;
+        size_t Index = 0;
 
         Machine.Record(true);
 
@@ -3093,12 +3208,17 @@ namespace Anchor
                 break;
             }
 
-            auto Found = std::lower_bound(Body.begin(), Body.end(), Address, [](const auto& Item, const uint8_t* Value) { return Item.first < Value; });
+            if (Index >= Body.size() || Body[Index].first != Address)
+            {
+                auto Found = std::lower_bound(Body.begin(), Body.end(), Address, [](const auto& Item, const uint8_t* Value) { return Item.first < Value; });
 
-            if (Found == Body.end() || Found->first != Address)
-                break;
+                if (Found == Body.end() || Found->first != Address)
+                    break;
 
-            auto& Operation = Found->second;
+                Index = Found - Body.begin();
+            }
+
+            auto& Operation = Body[Index++].second;
             auto Next = Address + Operation.Info.length;
             auto Category = Operation.Info.meta.category;
 
@@ -3237,11 +3357,11 @@ namespace Anchor
 
     static void Sweep(FMachine& Machine, std::vector<std::pair<const uint8_t*, FOperation>>& Body, const uint8_t* Begin, const uint8_t* End, std::vector<std::pair<const uint8_t*, const uint8_t*>>& Loops, std::vector<std::tuple<std::string, uint32_t, uint32_t>>& Table)
     {
-        FOperation Operation;
         ZydisDecodedInstruction Info;
         std::string Text;
         uint32_t Copy = 0;
-        std::unordered_map<const uint8_t*, FMachine::FState> Entries;
+        std::vector<int32_t> Entries(End - Begin, -1);
+        std::vector<FMachine::FState> States;
         std::unordered_set<const uint8_t*> Done;
         auto bBody = true;
         auto bFlow = true;
@@ -3249,12 +3369,20 @@ namespace Anchor
         std::sort(Loops.begin(), Loops.end());
         Machine.Reset();
 
-        for (auto [Address, Steps] = std::pair(Begin, 0); Address < End && Steps < 0x100000; Steps++)
+        size_t Heads = 0;
+
+        for (size_t Index = 0; Index < Loops.size(); Index++)
+        {
+            if (!Index || Loops[Index - 1].first != Loops[Index].first)
+                Heads++;
+        }
+
+        for (auto [Address, Steps] = std::pair(Begin, 0); Address < End && Steps < 0x100000 && Done.size() < Heads; Steps++)
         {
             if (!bFlow)
             {
-                if (auto Entry = Entries.find(Address); Entry != Entries.end())
-                    Machine.Apply(Entry->second);
+                if (auto Entry = Entries[Address - Begin]; Entry >= 0)
+                    Machine.Apply(States[Entry]);
             }
 
             auto Found = std::lower_bound(Loops.begin(), Loops.end(), std::pair(Address, (const uint8_t*)nullptr));
@@ -3277,17 +3405,23 @@ namespace Anchor
                 continue;
             }
 
-            if (!Decode(Address, Operation))
+            auto Fetched = Machine.Fetch(Address);
+
+            if (!Fetched)
                 return;
 
+            auto& Operation = *Fetched;
             auto Category = Operation.Info.meta.category;
 
             if ((Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_COND_BR) && Operation.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE)
             {
                 auto Target = Address + Operation.Info.length + Operation.Operands[0].imm.value.s;
 
-                if (Target > Address && Target < End && !Entries.contains(Target))
-                    Machine.Capture(Entries[Target]);
+                if (Target > Address && Target < End && Entries[Target - Begin] < 0)
+                {
+                    Entries[Target - Begin] = (int32_t)States.size();
+                    Machine.Capture(States.emplace_back());
+                }
             }
 
             if (Category == ZYDIS_CATEGORY_UNCOND_BR && Operation.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE)
@@ -3605,11 +3739,8 @@ namespace Anchor
             auto Begin = Base() + Section.VirtualAddress;
             auto End = Begin + Section.Misc.VirtualSize;
 
-            for (auto Address = Begin + ZYDIS_MAX_INSTRUCTION_LENGTH; Address + 4 <= End; Address++)
+            for (auto Address = FindRelative(Begin + ZYDIS_MAX_INSTRUCTION_LENGTH, End, Target); Address; Address = FindRelative(Address + 1, End, Target))
             {
-                if (Address + 4 + *(int32_t*)Address != Target)
-                    continue;
-
                 if (auto Code = Referenced(Address); Code.Get())
                     return Code;
             }
