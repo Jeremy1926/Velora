@@ -330,6 +330,11 @@ FGameplayTagContainer& UAbilitySystemComponent::GetInternalTryActivateAbilityFai
         .Or()
         .String(TEXT("InternalTryActivateAbility called with invalid Ability"))
         .Start()
+        .Find("call 0x*; sub rax, *; xor edx, edx; lea r*, [r*+0x*]; mov rcx, r*")
+        .Find("lea r*, [r*+0x*]")
+        .Or()
+        .String(TEXT("InternalTryActivateAbility called with invalid Ability"))
+        .Start()
         .Find("xor edx, edx")
         .AdjacentOrLast("lea rcx, [*]", "lea *, [*]")
         .Disp();
