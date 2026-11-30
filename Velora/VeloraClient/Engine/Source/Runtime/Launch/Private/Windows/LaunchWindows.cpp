@@ -7,7 +7,6 @@
 #include "Detour.h"
 #include "MinHook.h"
 
-#pragma comment(linker, "/ENTRY:DllEntry")
 #pragma warning(disable: 4073)
 #pragma init_seg(lib)
 
@@ -55,30 +54,6 @@ BOOL APIENTRY DllMain(HMODULE Module, DWORD Reason, LPVOID Reserved)
         DetourInstall();
         std::thread(Main).detach();
     }
-
-    return TRUE;
-}
-
-extern "C" BOOL WINAPI _DllMainCRTStartup(HINSTANCE Module, DWORD Reason, LPVOID Reserved);
-
-DWORD WINAPI DllStartup(LPVOID Module)
-{
-    return _DllMainCRTStartup((HINSTANCE)Module, DLL_PROCESS_ATTACH, nullptr);
-}
-
-extern "C" BOOL WINAPI DllEntry(HINSTANCE Module, DWORD Reason, LPVOID Reserved)
-{
-    if (Reason != DLL_PROCESS_ATTACH)
-        return _DllMainCRTStartup(Module, Reason, Reserved);
-
-    __security_init_cookie();
-
-    auto Thread = CreateThread(nullptr, 0, DllStartup, Module, 0, nullptr);
-
-    if (!Thread)
-        return FALSE;
-
-    CloseHandle(Thread);
 
     return TRUE;
 }
