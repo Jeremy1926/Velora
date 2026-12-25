@@ -3,8 +3,99 @@
 #include "UObject/AssetPtr.h"
 #include "UObject/Object.h"
 #include "UObject/UObjectGlobals.h"
-#include "Templates/TypeCompatibleBytes.h"
+#include "UObject/UnrealType.h"
 #include "Scanner.h"
+
+FSoftObjectPath::FSoftObjectPath()
+    : AssetPathName(NAME_None)
+    , SubPathString()
+{
+    if (HasInlineSubPath())
+        SubPathString[sizeof(SubPathString) - 1] = sizeof(SubPathString);
+}
+
+FSoftObjectPath::FSoftObjectPath(const FSoftObjectPath& Other)
+    : FSoftObjectPath()
+{
+    *this = Other;
+}
+
+FSoftObjectPath::~FSoftObjectPath()
+{
+    FreeSubPath();
+}
+
+FSoftObjectPath& FSoftObjectPath::operator=(const FSoftObjectPath& Other)
+{
+    if (this == &Other)
+        return *this;
+
+    AssetPathName = Other.AssetPathName;
+
+    if (!HasInlineSubPath())
+    {
+        if (HasUtf8SubPath())
+            *(TArray<uint8>*)SubPathString = *(const TArray<uint8>*)Other.SubPathString;
+        else
+            *(FString*)SubPathString = *(const FString*)Other.SubPathString;
+
+        return *this;
+    }
+
+    FreeSubPath();
+    memcpy(SubPathString, Other.SubPathString, sizeof(SubPathString));
+
+    if (Other.IsSubPathAllocated())
+    {
+        const int32 Num = ((const TArray<uint8>*)Other.SubPathString)->Num();
+        auto Data = Num ? FMemory::Realloc(nullptr, Num) : nullptr;
+
+        if (Data)
+            memcpy(Data, *(void* const*)Other.SubPathString, Num);
+
+        *(void**)SubPathString = Data;
+        *(uint32*)(SubPathString + sizeof(void*) + sizeof(int32)) = (uint32)Num | 0x80000000;
+    }
+
+    return *this;
+}
+
+bool FSoftObjectPath::HasUtf8SubPath()
+{
+    static auto SoftObjectPath = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/CoreUObject.SoftObjectPath"));
+    static auto SubPathStringProperty = SoftObjectPath ? SoftObjectPath->FindPropertyByName(FName(TEXT("SubPathString"))) : nullptr;
+    static auto InString = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.KismetSystemLibrary:PrintString")))->FindPropertyByName(FName(TEXT("InString")));
+    static auto bUtf8SubPath = FField::StaticClass() && SubPathStringProperty && InString && ((const FField*)SubPathStringProperty)->GetClass() != ((const FField*)InString)->GetClass();
+
+    return bUtf8SubPath;
+}
+
+bool FSoftObjectPath::HasInlineSubPath()
+{
+    static auto bInlineSubPath = Anchor::Exists()
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:Conv_ObjectToSoftObjectReference"))
+        .Find("cmp byte ptr [r*+0x1f], 0xbf")
+        .Get();
+
+    return bInlineSubPath;
+}
+
+void FSoftObjectPath::FreeSubPath()
+{
+    if (HasInlineSubPath() ? (SubPathString[sizeof(SubPathString) - 1] & 0xC0) == 0x80 : *(void**)SubPathString != nullptr)
+        FMemory::Free(*(void**)SubPathString);
+}
+
+FString FSoftObjectPath::GetSubPathString() const
+{
+    if (!HasInlineSubPath() && !HasUtf8SubPath())
+        return *(const FString*)SubPathString;
+
+    if (!IsSubPathAllocated())
+        return FString((const ANSICHAR*)SubPathString);
+
+    return ((const TArray<uint8>*)SubPathString)->Num() ? FString(*(const ANSICHAR* const*)SubPathString) : FString();
+}
 
 FString FSoftObjectPath::ToString() const
 {
@@ -12,11 +103,12 @@ FString FSoftObjectPath::ToString() const
         return FString();
 
     FString FullPathString = AssetPathName.ToString();
+    const FString SubPath = GetSubPathString();
 
-    if (!SubPathString.IsEmpty())
+    if (!SubPath.IsEmpty())
     {
         FullPathString += TEXT(":");
-        FullPathString += SubPathString;
+        FullPathString += SubPath;
     }
 
     return FullPathString;
@@ -72,13 +164,15 @@ FSoftObjectPath FSoftObjectPath::GetOrCreateIDForObject(const UObject* Object)
         .Find("call 0x*")
         .Target()
         .Call()
+        .Or()
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:GetSoftObjectPath"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [r*+0x20], r*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
-    TAlignedBytes<sizeof(FSoftObjectPath), alignof(FSoftObjectPath)> ResultBytes;
-    auto NativeResult = Construct((FSoftObjectPath*)&ResultBytes, Object);
-
-    FSoftObjectPath Result = *NativeResult;
-    NativeResult->~FSoftObjectPath();
+    FSoftObjectPath Result;
+    Construct(&Result, Object);
 
     return Result;
 }
@@ -111,6 +205,8 @@ int32 FSoftObjectPath::GetCurrentTag()
 template<>
 bool TPersistentObjectPtr<FSoftObjectPath>::HasTagAtLastTest()
 {
+    static auto Conversion = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.KismetSystemLibrary:Conv_ObjectToSoftObjectReference"));
+    static auto ReturnValue = Conversion ? Conversion->FindPropertyByName(FName(TEXT("ReturnValue"))) : nullptr;
     static auto bTagAtLastTest = !Anchor::Exists()
         .Exec(TEXT("/Script/Engine.KismetSystemLibrary:Conv_ObjectToSoftObjectReference"))
         .Find("add [*+0x20], *; call 0x*; mov rcx, [rax]; lea rdx, [rax+0x8]")
@@ -121,6 +217,9 @@ bool TPersistentObjectPtr<FSoftObjectPath>::HasTagAtLastTest()
         .Exec(TEXT("/Script/Engine.KismetSystemLibrary:Conv_ObjectToSoftObjectReference"))
         .Find("lea rcx, [rsi+0x10]")
         .Find("mov [rsi+0x8], r*")
+        .Or()
+        .If(ReturnValue && ReturnValue->GetSize() < (int32)sizeof(TPersistentObjectPtr))
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:Conv_ObjectToSoftObjectReference"))
         .Get();
 
     return bTagAtLastTest;

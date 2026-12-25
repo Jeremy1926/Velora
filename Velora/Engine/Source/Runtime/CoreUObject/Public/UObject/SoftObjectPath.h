@@ -8,10 +8,20 @@ class UObject;
 struct FSoftObjectPath
 {
 public:
+    FSoftObjectPath();
+
+    FSoftObjectPath(const FSoftObjectPath& Other);
+
+    ~FSoftObjectPath();
+
+    FSoftObjectPath& operator=(const FSoftObjectPath& Other);
+
     FORCEINLINE bool IsValid() const
     {
         return AssetPathName != NAME_None;
     }
+
+    FString GetSubPathString() const;
 
     FString ToString() const;
 
@@ -21,8 +31,7 @@ public:
 
     FORCEINLINE void Reset()
     {
-        AssetPathName = NAME_None;
-        SubPathString = FString();
+        *this = FSoftObjectPath();
     }
 
     static FSoftObjectPath GetOrCreateIDForObject(const UObject* Object);
@@ -30,6 +39,17 @@ public:
     static int32 GetCurrentTag();
 
 private:
+    static bool HasUtf8SubPath();
+
+    static bool HasInlineSubPath();
+
+    FORCEINLINE bool IsSubPathAllocated() const
+    {
+        return !HasInlineSubPath() || SubPathString[sizeof(SubPathString) - 1] >= 0x40;
+    }
+
+    void FreeSubPath();
+
     FName AssetPathName;
-    FString SubPathString;
+    alignas(void*) uint8 SubPathString[sizeof(FString)];
 };
