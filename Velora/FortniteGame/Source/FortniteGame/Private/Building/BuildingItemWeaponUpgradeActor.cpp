@@ -237,6 +237,13 @@ void ABuildingItemWeaponUpgradeActor::GrantOutput(AFortPlayerController* Player,
         .Find("mov rcx, *; lea rdx, [*+0x1a]; mov *, eax; call 0x*")
         .Find("call [*+0x*]")
         .LogSlot(TEXT("ABuildingItemCollectorActor::GrantOutput"))
+        .Or()
+        .If(ABuildingItemWeaponUpgradeActor::StaticClass() && !AreConsumedItemsRemovedByGame())
+        .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
+        .Start()
+        .Find("cmp *, 0xffffffff; jz 0x*; cmp eax, 0xffffffff; jz 0x*")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("ABuildingItemCollectorActor::GrantOutput"))
         .InVTable(TEXT("/Script/FortniteGame.Default__BuildingItemWeaponUpgradeActor")));
 
     auto PlayerController = Cast<AFortPlayerControllerAthena>(Player);
@@ -290,7 +297,7 @@ void ABuildingItemWeaponUpgradeActor::GrantOutput(AFortPlayerController* Player,
 
 FWeaponUpgradeItemRow* ABuildingItemWeaponUpgradeActor::GetItemRow(UFortWeaponItemDefinition* WeaponDefinition, EFortWeaponUpgradeDirection Direction) const
 {
-    static auto StaticGetItemRow = Anchor::Optional<FWeaponUpgradeItemRow* (*)(UFortWeaponItemDefinition*, EFortWeaponUpgradeDirection)>(TEXT("ABuildingItemWeaponUpgradeActor::GetItemRow"))
+    static auto StaticGetItemRow = Anchor::Optional<FWeaponUpgradeItemRow* (*)(UFortWeaponItemDefinition*, EFortWeaponUpgradeDirection, const bool*)>(TEXT("ABuildingItemWeaponUpgradeActor::GetItemRow"))
         .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
         .Start()
         .Find("setz dl; inc dl; call 0x*")
@@ -327,10 +334,17 @@ FWeaponUpgradeItemRow* ABuildingItemWeaponUpgradeActor::GetItemRow(UFortWeaponIt
         .Find("setz dl; *; *; add dl, *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:GetUpgradedWeaponItemFromTable"))
+        .Find("mov word ptr [rsp+0x*], 0x100")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
+    const bool Options[] = { false, true };
+
     if (StaticGetItemRow)
-        return StaticGetItemRow(WeaponDefinition, Direction);
+        return StaticGetItemRow(WeaponDefinition, Direction, Options);
 
     static auto GetItemRow = Anchor::Function<FWeaponUpgradeItemRow* (*)(const ABuildingItemWeaponUpgradeActor*, UFortWeaponItemDefinition*, EFortWeaponUpgradeDirection)>(TEXT("ABuildingItemWeaponUpgradeActor::GetItemRow"))
         .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
@@ -380,6 +394,13 @@ int32 ABuildingItemWeaponUpgradeActor::GetCostForRessource(const uint8* UpgradeC
         .Start()
         .Find("mov rcx, *; lea rdx, [*+0x1a]; mov *, eax; call 0x*")
         .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(ABuildingItemWeaponUpgradeActor::StaticClass() && !AreConsumedItemsRemovedByGame())
+        .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
+        .Start()
+        .Find("cmp *, 0xffffffff; jz 0x*; cmp eax, 0xffffffff; jz 0x*")
+        .Last("call 0x*")
         .Target()
         .Inline());
 
@@ -450,6 +471,12 @@ bool ABuildingItemWeaponUpgradeActor::AreConsumedItemsRemovedByGame()
         .Find("call 0x*")
         .Find("mov rbx, [rcx+0x*]")
         .Find("call rbx")
+        .Or()
+        .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
+        .Start()
+        .Find("cmp *, 0xffffffff; jz 0x*; cmp eax, 0xffffffff; jz 0x*; cmp [0x*], bl")
+        .Find("mov r*, [rcx+0x*]")
+        .Find("call r*")
         .Get();
 
     return bRemovesItems;
