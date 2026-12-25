@@ -903,6 +903,10 @@ UActorComponent* AActor::FindComponentByTag(const TSubclassOf<UActorComponent> C
         .Exec(TEXT("/Script/Engine.Actor:FindComponentByTag"))
         .Find("add [*+0x20], *")
         .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rcx, *; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:FindComponentByTag"))
+        .Find("add [*+0x20], *")
+        .Find("lea rdx, [rsp+0x*]; mov r8d, *; mov rcx, *; call 0x*")
         .Get();
 
     if (bClassByAddress)
