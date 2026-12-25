@@ -121,4 +121,6 @@ public:
     float GetFlyTime() const;
 
     void InitializeDespawnManually(float InDespawnTime, float InStormDespawnTime, bool bRestartSimulation);
+
+    int32 AttemptRemove(const UFortItemDefinition* ItemDefinition, int32 Count);
 };

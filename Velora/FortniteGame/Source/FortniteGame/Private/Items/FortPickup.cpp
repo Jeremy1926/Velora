@@ -1048,3 +1048,13 @@ void AFortPickup::InitializeDespawnManually(float InDespawnTime, float InStormDe
     if (InitializeDespawnManually)
         InitializeDespawnManually(this, InDespawnTime, InStormDespawnTime, bRestartSimulation);
 }
+
+int32 AFortPickup::AttemptRemove(const UFortItemDefinition* ItemDefinition, int32 Count)
+{
+    static auto AttemptRemove = Anchor::Function<int32 (*)(AFortPickup*, const UFortItemDefinition*, int32)>(TEXT("AFortPickup::AttemptRemove"))
+        .String("Destroyed_AttemptRemove")
+        .Start()
+        .Get();
+
+    return AttemptRemove(this, ItemDefinition, Count);
+}

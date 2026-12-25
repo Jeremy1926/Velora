@@ -3,7 +3,10 @@
 #include "Weapons/FortWeaponModItemDefinition.h"
 #include "Weapons/FortWeapon.h"
 #include "Athena/FortPlayerStateAthena.h"
+#include "Items/FortInventory.h"
+#include "Items/FortPickup.h"
 #include "Items/FortWorldItemDefinition.h"
+#include "Pawns/FortPlayerPawn.h"
 #include "Player/FortPlayerController.h"
 #include "FortKismetLibrary.h"
 #include "GameplayEffectTypes.h"
@@ -265,7 +268,32 @@ void UFortPickupInteractOverrideComponent_WeaponMods::ServerApplyWeaponModFromPi
         .Optional()
         .InVTable(TEXT("/Script/WeaponModsCodeRuntime.Default__FortPickupInteractOverrideComponent_WeaponMods")));
 
-    Original(Pickup, WeaponModDef, Weapon);
+    static auto bGameServerApplyWeaponModFromPickup = !Anchor::Exists()
+        .Exec(TEXT("/Script/WeaponModsCodeRuntime.FortPickupInteractOverrideComponent_WeaponMods:ServerApplyWeaponModFromPickup"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/WeaponModsCodeRuntime.Default__FortPickupInteractOverrideComponent_WeaponMods"), "ret*")
+        .Get();
+
+    if (bGameServerApplyWeaponModFromPickup)
+    {
+        Original(Pickup, WeaponModDef, Weapon);
+    }
+    else
+    {
+        auto PlayerController = Cast<AFortPlayerController>(GetOwner());
+        auto ItemDefinition = Pickup ? Cast<UFortWeaponModItemDefinition>(Pickup->GetPrimaryPickupItemEntry().GetItemDefinition()) : nullptr;
+
+        if (!PlayerController || !ItemDefinition || !Weapon || ItemDefinition != WeaponModDef)
+            return;
+
+        auto MyFortPawn = PlayerController->GetMyFortPawn();
+
+        if (MyFortPawn && MyFortPawn->GetCurrentWeapon() == Weapon)
+            Weapon->AddWeaponModSlot(FFortWeaponModSlot{ WeaponModDef, true });
+
+        Pickup->AttemptRemove(ItemDefinition, Pickup->GetPrimaryPickupItemEntry().GetCount());
+    }
 
     if (Weapon)
         Weapon->UpdateCurrentWeaponModSlotsOnWorldItem();
