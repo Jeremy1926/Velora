@@ -59,6 +59,11 @@ bool IFortInventoryOwnerInterface::CreateInventory()
     DETOUR(IFortInventoryOwnerInterface, CreateInventory, Anchor::Hook()
         .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
         .Optional()
+        .Find("cmp *[r*+0x*], *; jnz 0x*; mov rcx, r*; mov rax, [r*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Or()
+        .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
+        .Optional()
         .Find("mov rax, [*]; mov rcx, *; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .Or()
@@ -67,7 +72,7 @@ bool IFortInventoryOwnerInterface::CreateInventory()
         .Find("mov rcx, *; mov rax, [*]; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .LogSlot(TEXT("IFortInventoryOwnerInterface::CreateInventory"))
-        .InInterfaceVTables(AFortAthenaAIBotController::StaticClass(), StaticClass(), "xor al, al; ret*"));
+        .InInterfaceVTables(AFortAthenaAIBotController::StaticClass(), StaticClass(), "xor *, *; ret*"));
 
     static auto DefaultObject = AFortAthenaAIBotController::StaticClass()->GetDefaultObject(false);
     static auto PointerOffset = (uint8*)DefaultObject->GetInterfaceAddress(StaticClass()) - (uint8*)DefaultObject;
@@ -145,6 +150,12 @@ void IFortInventoryOwnerInterface::InitializeInventory(const TArray<FItemAndCoun
         .String(TEXT("[%s] Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)"))
         .Start()
         .Find("mov rax, [r*]; mov rcx, r*; mov rdx, [rsp+0x*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .LogSlot(TEXT("IFortInventoryOwnerInterface::InitializeInventory"))
+        .Or()
+        .String(TEXT("[%s] Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)"))
+        .Start()
+        .Find("mov rcx, r*; mov rax, [r*]; mov rdx, r*; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .LogSlot(TEXT("IFortInventoryOwnerInterface::InitializeInventory"))
         .InInterfaceVTable(TEXT("/Script/FortniteGame.Default__FortAthenaAIBotController"), TEXT("/Script/FortniteGame.FortInventoryOwnerInterface")));
