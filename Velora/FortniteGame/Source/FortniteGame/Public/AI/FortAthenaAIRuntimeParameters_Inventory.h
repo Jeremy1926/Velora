@@ -25,7 +25,7 @@ struct FAILootInfoRowEntry
 
     bool GetbShouldBotPickRandomLootTier() const;
 
-    const TArray<FName>& GetLootTiers() const;
+    TArray<FName> GetLootTiers() const;
 };
 
 struct FFortAthenaAILootInfoDataTableRow

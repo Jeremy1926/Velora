@@ -61,11 +61,17 @@ bool FAILootInfoRowEntry::GetbShouldBotPickRandomLootTier() const
     return bShouldBotPickRandomLootTier->GetPropertyValue_InContainer(this);
 }
 
-const TArray<FName>& FAILootInfoRowEntry::GetLootTiers() const
+TArray<FName> FAILootInfoRowEntry::GetLootTiers() const
 {
     static auto LootTiers = StaticStruct()->FindPropertyByName(FName(TEXT("LootTiers")));
 
-    return *LootTiers->ContainerPtrToValuePtr<TArray<FName>>(this);
+    auto& GameLootTiers = *LootTiers->ContainerPtrToValuePtr<TArray<uint8>>(this);
+    TArray<FName> LootTierNames;
+
+    for (int32 Index = 0; Index < GameLootTiers.Num(); Index++)
+        LootTierNames.Add(TGameLayout<FName>::Load(GameLootTiers.GetData() + Index * TGameLayout<FName>::Size()));
+
+    return LootTierNames;
 }
 
 UScriptStruct* FFortAthenaAILootInfoDataTableRow::StaticStruct()

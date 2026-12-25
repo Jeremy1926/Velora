@@ -766,7 +766,7 @@ void AFortAthenaAIBotController::DropLootInfoOnDeath(AFortPawn* Pawn)
         if (!(bIsDBNO ? Behavior.GetbShouldDropLootOnDBNO() : Behavior.GetbShouldDropLootOnDeath()))
             continue;
 
-        auto& LootTiers = Behavior.GetLootTiers();
+        const auto LootTiers = Behavior.GetLootTiers();
         const int32 RandomLootTier = Behavior.GetbShouldBotPickRandomLootTier() && LootTiers.Num() > 0 ? FMath::RandHelper(LootTiers.Num()) : -1;
 
         for (int32 TierIndex = 0; TierIndex < LootTiers.Num(); TierIndex++)
