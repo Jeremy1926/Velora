@@ -193,6 +193,9 @@ void AActor::K2_AttachToActor(AActor* ParentActor, FName SocketName, EAttachment
         .Exec(TEXT("/Script/Engine.Actor:K2_AttachToActor"))
         .Find("setnz *; add r*, r*")
         .Find("call [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:K2_AttachToActor"))
+        .Find("call [rax+0x*]; test rax, rax; jz 0x*; mov rcx, [*+0x*]; mov r10, [rcx]")
         .Get();
 
     if (bInlined)
@@ -213,7 +216,29 @@ void AActor::K2_AttachToActor(AActor* ParentActor, FName SocketName, EAttachment
             .Exec(TEXT("/Script/Engine.Actor:K2_AttachToActor"))
             .Find("setnz *; add r*, r*")
             .Find("call [*+0x*]")
+            .Or()
+            .Exec(TEXT("/Script/Engine.Actor:K2_AttachToActor"))
+            .Find("call [rax+0x*]; test rax, rax; jz 0x*; mov rcx, [*+0x*]; mov r10, [rcx]")
             .Get();
+
+        static auto VirtualAttachToComponent = Anchor::VirtualFunction<bool (*)(USceneComponent*, USceneComponent*, const FAttachmentTransformRules*, FName)>(TEXT("USceneComponent::AttachToComponent"))
+            .Exec(TEXT("/Script/Engine.Actor:K2_AttachToActor"))
+            .Find("call [rax+0x*]; test rax, rax; jz 0x*; mov rcx, [*+0x*]; mov r10, [rcx]")
+            .Find("call [r10+0x*]")
+            .Optional()
+            .Get();
+
+        if (VirtualAttachToComponent)
+        {
+            const FAttachmentTransformRules AttachmentRules(LocationRule, RotationRule, ScaleRule, bWeldSimulatedBodies);
+            auto RootComponent = GetRootComponent();
+            auto ParentDefaultAttachComponent = RootComponent && ParentActor ? GetDefaultAttachComponent(ParentActor) : nullptr;
+
+            if (ParentDefaultAttachComponent)
+                VirtualAttachToComponent(RootComponent, ParentDefaultAttachComponent, &AttachmentRules, SocketName);
+
+            return;
+        }
 
         static auto AttachToComponent = Anchor::Function<bool (*)(USceneComponent*, USceneComponent*, const FAttachmentTransformRules*, FName)>(TEXT("USceneComponent::AttachToComponent"))
             .Exec(TEXT("/Script/Engine.Actor:K2_AttachToActor"))
@@ -416,6 +441,11 @@ APawn* AActor::GetInstigator() const
 
 bool AActor::IsPendingKillPending() const
 {
+    static auto bActorIsBeingDestroyed = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bActorIsBeingDestroyed")));
+
+    if (bActorIsBeingDestroyed)
+        return bActorIsBeingDestroyed->GetPropertyValue_InContainer(this) || IsPendingKill();
+
     static auto SignedOffset = Anchor::Offset(TEXT("AActor::bActorIsBeingDestroyed"))
         .String(TEXT("Destroying %s, which doesn't have a valid world pointer"))
         .Start()
@@ -691,6 +721,11 @@ UActorComponent* AActor::AddComponentByClass(TSubclassOf<UActorComponent> Class,
         .Find("mov [rsp+0x20], ?il; *; *; *; *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:AddComponentByClass"))
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rcx; test *, *; setnz *; test r*, r*; lea r9, [rsp+0x*]")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Get();
 
@@ -702,6 +737,11 @@ UActorComponent* AActor::AddComponentByClass(TSubclassOf<UActorComponent> Class,
     static auto AddComponentByClassByValue = Anchor::Function<UActorComponent* (*)(AActor*, UClass*, bool, const TGameValue<FTransform>&, bool)>(TEXT("AActor::AddComponentByClass"))
         .Exec(TEXT("/Script/Engine.Actor:AddComponentByClass"))
         .Find("mov r9, rsi; mov rdx, [rbp-0x*]; mov r8b, r12b; setnz al; mov rcx, r14")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:AddComponentByClass"))
+        .Find("mov rdx, [rsp+0x*]; test *, *; setnz *; test r*, r*; lea r9, [rsp+0x*]")
         .Find("call 0x*")
         .Target()
         .Optional()
@@ -779,6 +819,14 @@ UActorComponent* AActor::FindComponentByClass(const TSubclassOf<UActorComponent>
         .Find("call [rax+0x*]")
         .Or()
         .Exec(TEXT("/Script/Engine.Actor:GetComponentByClass"))
+        .Find("mov rax, [r*]; lea rdx, [rsp+0x*]; mov rcx, r*; call [rax+0x*]; mov [r*], rax")
+        .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:GetComponentByClass"))
+        .Find("mov rdx, [rsp+0x*]; mov rax, [r*]; mov rcx, r*; call [rax+0x*]; mov [r*], rax")
+        .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:GetComponentByClass"))
         .Find("setnz *")
         .Find("add [*+0x20], *")
         .Find("call 0x*")
@@ -817,6 +865,9 @@ UActorComponent* AActor::FindComponentByClass(const TSubclassOf<UActorComponent>
         .Exec(TEXT("/Script/Engine.Actor:GetComponentByClass"))
         .Find("add [*+0x20], *")
         .Find("mov rcx, *; lea rdx, [rsp+0x*]; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:GetComponentByClass"))
+        .Find("mov rax, [r*]; lea rdx, [rsp+0x*]; mov rcx, r*; call [rax+0x*]; mov [r*], rax")
         .Get();
 
     if (bClassByAddress)
@@ -830,6 +881,23 @@ UActorComponent* AActor::FindComponentByTag(const TSubclassOf<UActorComponent> C
     static auto FindComponentByTag = Anchor::Function<UActorComponent* (*)(const AActor*, const TSubclassOf<UActorComponent>, FName)>(TEXT("AActor::FindComponentByTag"))
         .Native(TEXT("/Script/Engine.Actor:FindComponentByTag"))
         .Get();
+
+    static auto bClassByAddress = Anchor::Exists()
+        .Exec(TEXT("/Script/Engine.Actor:FindComponentByTag"))
+        .Find("add [*+0x20], *")
+        .Find("lea rdx, [rsp+0x*]; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:FindComponentByTag"))
+        .Find("add [*+0x20], *")
+        .Find("lea rdx, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:FindComponentByTag"))
+        .Find("add [*+0x20], *")
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rcx, *; call 0x*")
+        .Get();
+
+    if (bClassByAddress)
+        return ((UActorComponent* (*)(const AActor*, const TSubclassOf<UActorComponent>*, FName))FindComponentByTag)(this, &ComponentClass, Tag);
 
     return FindComponentByTag(this, ComponentClass, Tag);
 }
@@ -871,9 +939,13 @@ float AActor::GetDistanceTo(const AActor* OtherActor) const
         .Or()
         .Pattern("48 83 EC 58 48 85 D2 0F 84 ? ? ? ? 48 8B 81 98 01 00 00 F2 0F 10 15 ? ? ? ? 0F 10 1D ? ? ? ? 48 85 C0 74 ? 0F 10 80 60 02 00 00")
         .Has("sqrtpd xmm0, xmm4; cvtpd2ps xmm0, xmm0; add rsp, 0x58; ret")
+        .Optional()
         .Get();
 
-    return GetDistanceTo(this, OtherActor);
+    if (GetDistanceTo)
+        return GetDistanceTo(this, OtherActor);
+
+    return OtherActor ? (GetActorLocation() - OtherActor->GetActorLocation()).Size() : 0.f;
 }
 
 void AActor::ForceNetUpdate()
@@ -947,6 +1019,10 @@ UNetConnection* AActor::GetNetConnection() const
         .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
         .Start()
         .Find("mov rcx, r*; mov rax, [r*]; call [rax+0x*]; test rax, rax; jz *; mov edx, [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
+        .Last("mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test rax, rax; jnz 0x*")
         .Find("call [rax+0x*]")
         .Get();
 

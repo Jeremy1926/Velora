@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "HAL/UnrealMemory.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
@@ -131,6 +132,40 @@ FString UKismetSystemLibrary::GetPathName(const UObject* Object)
             .Get();
 
         ObjectGetPathNameInto(Object, nullptr, PathName);
+
+        return PathName;
+    }
+
+    struct FPathNameBuilder
+    {
+        TCHAR* Base = StringBuffer;
+        TCHAR* CurPos = StringBuffer;
+        TCHAR* End = StringBuffer + 256;
+        bool bIsDynamic = false;
+        TCHAR StringBuffer[256];
+    };
+
+    static auto AppendPathName = Anchor::Optional<void (*)(const UObject*, const UObject*, FPathNameBuilder&)>(TEXT("UObjectBaseUtility::GetPathName(FStringBuilderBase&)"))
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:GetPathName"))
+        .Find("mov word ptr [*], 0x0")
+        .Find("xor edx, edx; mov r8, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (AppendPathName)
+    {
+        if (!Object)
+            return FString(TEXT("None"));
+
+        FPathNameBuilder Builder;
+        AppendPathName(Object, nullptr, Builder);
+        *Builder.CurPos = TEXT('\0');
+
+        FString PathName(Builder.Base);
+
+        if (Builder.bIsDynamic)
+            FMemory::Free(Builder.Base);
 
         return PathName;
     }

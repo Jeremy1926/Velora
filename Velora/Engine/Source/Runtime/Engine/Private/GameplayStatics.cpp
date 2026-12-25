@@ -38,6 +38,10 @@ void UGameplayStatics::GetAllActorsOfClass(const UObject* WorldContextObject, TS
         .Exec(TEXT("/Script/Engine.GameplayStatics:GetAllActorsOfClass"))
         .Find("add [*+0x20], *")
         .Find("lea rdx, [*]; mov rcx, *; mov r8, *; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.GameplayStatics:GetAllActorsOfClass"))
+        .Find("add [*+0x20], *")
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rcx, *; call 0x*")
         .Get();
 
     if (bClassByAddress)
@@ -84,6 +88,10 @@ AActor* UGameplayStatics::BeginDeferredActorSpawnFromClass(const UObject* WorldC
         .Exec(TEXT("/Script/Engine.GameplayStatics:BeginDeferredActorSpawnFromClass"))
         .Find("add [*+0x20], *")
         .Find("mov rcx, [rbp-0x*]; mov r8, r*; mov [rsp+0x28], *; lea rdx, [rbp-0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.GameplayStatics:BeginDeferredActorSpawnFromClass"))
+        .Find("add [*+0x20], *")
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rcx; mov rcx, [rsp+0x*]; mov [rsp+0x28], *")
         .Get();
 
     static auto bTakesScaleMethod = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.GameplayStatics:BeginDeferredActorSpawnFromClass")))->FindPropertyByName(FName(TEXT("TransformScaleMethod"))) != nullptr;

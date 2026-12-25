@@ -110,6 +110,10 @@ void UPrimitiveComponent::GetOverlappingActors(TArray<AActor*>& OverlappingActor
         .Exec(TEXT("/Script/Engine.PrimitiveComponent:GetOverlappingActors"))
         .Find("add [*+0x20], *")
         .Find("mov rdx, *; lea r8, [*]; mov rcx, *; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.PrimitiveComponent:GetOverlappingActors"))
+        .Find("add [*+0x20], *")
+        .Find("lea r8, [rsp+0x*]; mov [r8], rax; mov rcx, *; mov rdx, *; call 0x*")
         .Get();
 
     if (bClassByAddress)
@@ -142,7 +146,13 @@ FBodyInstance* UPrimitiveComponent::GetBodyInstance(FName BoneName, bool bGetWel
         .Find("mov r10, [rcx+0x*]")
         .Get();
 
-    return GetBodyInstance(this, BoneName, bGetWelded, INDEX_NONE);
+    static auto PhysicsComponent = Anchor::Offset(TEXT("UPrimitiveComponent::IPhysicsComponent"))
+        .Body(TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts"))
+        .Find("add rax, 0x*; mov r10, [rcx+0x*]; mov rcx, rax; xor edx, edx; mov r8b, 0x1; mov r9d, 0xffffffff; call [r10+0x*]")
+        .Optional()
+        .Get();
+
+    return GetBodyInstance((const UPrimitiveComponent*)((const uint8*)this + PhysicsComponent), BoneName, bGetWelded, INDEX_NONE);
 }
 
 void UPrimitiveComponent::SetCollisionEnabled(ECollisionEnabled::Type NewType)

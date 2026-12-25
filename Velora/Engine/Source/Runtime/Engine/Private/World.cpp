@@ -66,6 +66,9 @@ UObject* UWorld::GetSubsystemBase(UClass* SubsystemClass) const
         .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
         .Find("call 0x*; mov r*, rax; mov [r*], r*")
         .Last("add r*, 0x*")
+        .Or()
+        .Native(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
+        .Find("add r*, 0x*; mov rcx, r*; add rsp, 0x*")
         .Get();
     static auto GetSubsystemInternal = Anchor::Function<UObject* (*)(void*, UClass*)>(TEXT("FSubsystemCollectionBase::GetSubsystemInternal"))
         .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
@@ -98,6 +101,11 @@ UObject* UWorld::GetSubsystemBase(UClass* SubsystemClass) const
         .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
         .Find("call 0x*; mov r*, rax; mov [r*], r*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
+        .Find("add r*, 0x*; mov rcx, r*; add rsp, 0x*")
+        .Find("jmp 0x*")
+        .Target()
         .Get();
 
     return GetSubsystemInternal((uint8*)this + SubsystemCollection, SubsystemClass);
@@ -126,6 +134,9 @@ FTimerManager& UWorld::GetTimerManager() const
         .String(TEXT("SetTimer passed a bad function (%s) or object (%s)"))
         .Start()
         .FieldFind("mov *, [*+%x]; test *, *; jz 0x*; mov *, [*+0x*]; jmp 0x*", GetClass()->FindPropertyByName(FName(TEXT("OwningGameInstance"))))
+        .Or()
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+        .FieldFind("mov *, [*+%x]; test *, *; jz 0x*; add *, 0x*", GetClass()->FindPropertyByName(FName(TEXT("OwningGameInstance"))))
         .Get();
 
     if (bInlined)
@@ -139,7 +150,11 @@ FTimerManager& UWorld::GetTimerManager() const
             .Start()
             .FieldFind("mov *, [*+%x]; test *, *; jz 0x*; mov *, [*+0x*]; jmp 0x*", GetClass()->FindPropertyByName(FName(TEXT("OwningGameInstance"))))
             .Find("mov *, [*+0x*]")
-            .Disp();
+            .Or()
+            .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+            .FieldFind("mov *, [*+%x]; test *, *; jz 0x*; add *, 0x*", GetClass()->FindPropertyByName(FName(TEXT("OwningGameInstance"))))
+            .Find("add *, 0x*")
+            .Get();
         static auto TimerManager = Anchor::Offset(TEXT("UWorld::TimerManager"))
             .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
             .FieldFind("mov *, [*+%x]; test *, *; jz 0x*; mov *, [*+0x*]; jmp 0x*", GetClass()->FindPropertyByName(FName(TEXT("OwningGameInstance"))))
@@ -153,7 +168,13 @@ FTimerManager& UWorld::GetTimerManager() const
             .Find("jz 0x*")
             .Target()
             .Is("mov *, [*+0x*]")
-            .Disp();
+            .Or()
+            .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+            .FieldFind("mov *, [*+%x]; test *, *; jz 0x*; add *, 0x*", GetClass()->FindPropertyByName(FName(TEXT("OwningGameInstance"))))
+            .Find("jz 0x*")
+            .Target()
+            .Is("add *, 0x*")
+            .Get();
 
         auto GameInstance = GetGameInstance();
 
@@ -273,6 +294,9 @@ AWorldSettings* UWorld::GetWorldSettings(bool bCheckStreamingPesistent, bool bCh
     static auto bInlined = Anchor::Exists()
         .Exec(TEXT("/Script/Engine.GameplayStatics:GetGlobalTimeDilation"))
         .Find("setnz *; add r*, r*")
+        .Find("mov rax, [rax+0x*]; test rax, rax; jz 0x*; mov r*, [rax+0x*]; movss xmm0, dword ptr [r*+0x*]")
+        .Or()
+        .Native(TEXT("/Script/Engine.GameplayStatics:GetGlobalTimeDilation"))
         .Find("mov rax, [rax+0x*]; test rax, rax; jz 0x*; mov r*, [rax+0x*]; movss xmm0, dword ptr [r*+0x*]")
         .Get();
 
@@ -502,6 +526,11 @@ ENetMode UWorld::AttemptDeriveFromURL() const
         .Find("mov rcx, rdx; add rsp, 0x*; jmp 0x*")
         .Find("jmp 0x*")
         .Target()
+        .Or()
+        .Pattern("56 48 83 EC 20 BE 03 00 00 00 48 83 79 ? 00 75 ? 48 89 C8 48 8B 89 ? ? 00 00 48 85 C9 74 ? 80 B9 ? ? 00 00 00 75")
+        .Find("mov rcx, rax; add rsp, 0x*; pop rsi; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
         .Optional()
         .Inline());
 
@@ -607,6 +636,10 @@ int32 UWorld::PatchInlinedNetMode()
         .Call()
         .Is("*; mov rdx, rcx; cmp qword ptr [rcx+0x*], *")
         .Find("mov rcx, rdx; add rsp, 0x*; jmp 0x*")
+        .Find("jmp 0x*")
+        .Or()
+        .Pattern("56 48 83 EC 20 BE 03 00 00 00 48 83 79 ? 00 75 ? 48 89 C8 48 8B 89 ? ? 00 00 48 85 C9 74 ? 80 B9 ? ? 00 00 00 75")
+        .Find("mov rcx, rax; add rsp, 0x*; pop rsi; jmp 0x*")
         .Find("jmp 0x*")
         .Optional()
         .Get();
@@ -936,6 +969,11 @@ bool UWorld::Listen(FURL& InURL)
             .Target()
             .Or()
             .String(TEXT("Bringing %s up for play (max tick rate %i) at %s"))
+            .Find("lea rcx, [0x*]; lea rdx, [0x*]; lea r8, [rsp+0x*]; mov r9, r*; call 0x*")
+            .Find("lea rdx, [0x*]")
+            .Target()
+            .Or()
+            .String(TEXT("Bringing %s up for play (max tick rate %i) at %s"))
             .Find("lea rcx, [0x*]")
             .Target()
             .Get();
@@ -1005,6 +1043,8 @@ bool UWorld::AreActorsInitialized() const
         .Target()
         .Or()
         .Pattern("80 B9 ? ? 00 00 00 7D ? 48 8B 41 30 48 85 C0 74 ? 83 B8 ? ? 00 00 00 74 ? B0 01 C3 32 C0 C3")
+        .Or()
+        .Pattern("F6 81 ? ? 00 00 40 74 ? 48 8B 41 38 48 85 C0 74 ? 83 78 48 00 0F 95 C0")
         .Get();
 
     return AreActorsInitialized(this);
@@ -1043,6 +1083,9 @@ UWorld::FOnActorsInitialized& UWorld::GetOnActorsInitialized()
         .Or()
         .String(TEXT("Bringing up level for play took: %f"))
         .Last("lea r*, [r*+0x*]; mov r*b, [*]; mov r*b, r*b; inc [r*+0x14]")
+        .Or()
+        .String(TEXT("Bringing up level for play took: %f"))
+        .Last("lea rcx, [r*+0x*]; mov rdx, r*; call 0x*; lea rcx, [0x*]; mov rdx, r*; call 0x*")
         .Disp();
 
     return *(FOnActorsInitialized*)((uint8*)this + OnActorsInitialized);

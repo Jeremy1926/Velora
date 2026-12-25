@@ -21,6 +21,11 @@ FUniqueNetIdRepl& FUniqueNetIdRepl::operator=(const FUniqueNetIdRepl& Other)
 {
     static auto CopyAssign = Anchor::Function<FUniqueNetIdRepl& (*)(FUniqueNetIdRepl*, const FUniqueNetIdRepl&)>(TEXT("FUniqueNetIdRepl::operator=(const FUniqueNetIdRepl&)"))
         .Exec(TEXT("/Script/FortniteGame.FortPlayerState:GetUniqueID"))
+        .Find("xorps xmm0, xmm0; movups [*], xmm0")
+        .Find("mov rcx, *; mov rdx, *; call 0x*")
+        .Call()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerState:GetUniqueID"))
         .Call(2)
         .Get();
 
