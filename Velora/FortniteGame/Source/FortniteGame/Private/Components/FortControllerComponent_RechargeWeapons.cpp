@@ -97,6 +97,18 @@ void UFortControllerComponent_RechargeWeapons::TickComponent(float DeltaTime, EL
         .Call()
         .Find("mulss xmm1, *")
         .Find("call [*+0x*]")
+        .Or()
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm1, *")
+        .Find("call [*+0x*]")
+        .Or()
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm6, *; mov *, [*+0x*]; mov rax, [*]; mov rax, [rax+0x*]; lea *, [0x*]; cmp rax, *")
+        .Find("mov rax, [rax+0x*]")
+        .Or()
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm6, *; mov rcx, [*+0x*]; mov rax, [rcx]; movaps xmm1, xmm6")
+        .Find("call [*+0x*]")
         .InChildVTablesCounted(StaticClass()));
 
     if (DETOUR_ORIGINAL(UFortControllerComponent_RechargeWeapons, TickComponent))
