@@ -283,6 +283,8 @@ public:
 
     void ServerVehicleEjectForZiplining_Implementation();
 
+    void ServerCancelZipliningAfterVehicleEjection_Implementation();
+
     bool CanReviveFromDBNO(AController* EventInstigator);
 
     void UpdateDBNOInteractCollision();

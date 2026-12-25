@@ -52,3 +52,29 @@ void AFortOctopusVehicle::ServerBreakTowhook_Implementation()
 
     BreakTowhook(this);
 }
+
+void AFortOctopusVehicle::ServerSetTowhookAttachState_Implementation(const FNetTowhookAttachState& InTowhookAttachState)
+{
+    DETOUR(AFortOctopusVehicle, ServerSetTowhookAttachState_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortOctopusVehicle:ServerSetTowhookAttachState"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortOctopusVehicle"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortOctopusVehicle")));
+
+    static auto MakeTowhookAttachState = Anchor::Function<void* (*)(void*, const FNetTowhookAttachState*)>(TEXT("AFortOctopusVehicle::MakeTowhookAttachState"))
+        .Exec(TEXT("/Script/FortniteGame.FortOctopusVehicle:OnRep_ReplicatedAttachState"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto NetTowhookAttachState = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.NetTowhookAttachState"));
+    static auto ReplicatedAttachState = GetClass()->FindPropertyByName(FName(TEXT("ReplicatedAttachState")));
+
+    auto ReplicatedState = ReplicatedAttachState->ContainerPtrToValuePtr<uint8>(this);
+
+    MakeTowhookAttachState(ReplicatedState + NetTowhookAttachState->GetPropertiesSize(), &InTowhookAttachState);
+    NetTowhookAttachState->CopyScriptStruct(ReplicatedState, &InTowhookAttachState);
+}

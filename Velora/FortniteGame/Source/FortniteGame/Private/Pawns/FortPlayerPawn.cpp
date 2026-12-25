@@ -1653,6 +1653,26 @@ void AFortPlayerPawn::ServerVehicleEjectForZiplining_Implementation()
     Vehicle->EjectPlayerPawn(this);
 }
 
+void AFortPlayerPawn::ServerCancelZipliningAfterVehicleEjection_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerCancelZipliningAfterVehicleEjection_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerCancelZipliningAfterVehicleEjection"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (!HasAuthority())
+        return;
+
+    auto& VehicleState = GetZiplineState().GetVehicleState();
+
+    VehicleState.bWantsToGoFromVehicleToZipline = false;
+    VehicleState.Vehicle = nullptr;
+    VehicleState.VehicleInterface = nullptr;
+}
+
 void AFortPlayerPawn::PlayGroupEmote(const UFortMontageItemDefinitionBase* EmoteAsset)
 {
     UE_LOG(LogVelora, Log, TEXT("PlayGroupEmote %s emote %s controller %s"), *GetName(), EmoteAsset ? *EmoteAsset->GetName() : TEXT("None"), GetController() ? *GetController()->GetName() : TEXT("None"));
