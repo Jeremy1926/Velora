@@ -144,6 +144,13 @@ UEnvQueryManager* UEnvQueryManager::GetCurrent(UObject* WorldContextObject)
         .Native(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
         .Has("mov edx, *; mov rcx, *; lea r8, [*]; call 0x*")
         .Call()
+        .Or()
+        .Exec(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("setnz *")
+        .Find("add [*+0x20], *")
+        .Find("mov rcx, [*]; call 0x*; mov r*, rax; test rax, rax; jz 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return GetCurrent(WorldContextObject);

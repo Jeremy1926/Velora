@@ -54,6 +54,11 @@ void UFortNearbyActorsPerceptionComponent::TickComponent(float DeltaTime, ELevel
         .Start()
         .Find("test r*, r*; jz 0x*; lea r*, [r*+0x*]")
         .Find("lea r*, [r*+0x*]")
+        .Or()
+        .String(TEXT("[%s] AIDirector or AffiliationManager are nullptr, are you on the dedicated server side? AIDirector: %s, AffiliationManager: %s"))
+        .Start()
+        .Find("test rax, rax; jz 0x*; mov rcx, r*; call 0x*; lea r*, [r*+0x*]")
+        .Find("lea r*, [r*+0x*]")
         .Disp();
 
     auto AIDirector = CachedAIDirector ? (FWeakObjectPtr*)((uint8*)this + CachedAIDirector) : nullptr;

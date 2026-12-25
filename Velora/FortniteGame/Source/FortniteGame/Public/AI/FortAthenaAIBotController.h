@@ -11,6 +11,7 @@ class UFortAthenaAIBotInventoryItems;
 class UFortAthenaAIRuntimeParameters_Inventory;
 class UFortAthenaAIRuntimeParametersComponent;
 class UFortBotNameSettings;
+class UFortHero;
 class UFortItemDefinition;
 class UFortMontageItemDefinitionBase;
 class AFortWeapon;
@@ -66,6 +67,8 @@ public:
     bool WouldItemFitInBotInventory(UFortWorldItem* Item, int32& OutSlotIndex, bool& bOutIsItemSupported);
 
     void ApplyCharacterCustomization(const FFortAthenaLoadout* InCustomizationLoadout, const UFortBotNameSettings* InBotNameSettings, bool bRequiresUniqueNetId);
+
+    UFortHero* GetOrInitializeHero();
 
     FFortBotInventoryInfo& GetSlotItems(int32 Index);
 

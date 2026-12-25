@@ -75,6 +75,16 @@ UObject* UFortAthenaAIRuntimeParametersComponent::GetOrCreateAIRuntimeParameters
         .Find("mov r9b, *; mov [rsp+0x20], *; mov rcx, *; mov r8d, *; lea rdx, [rsp+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAIFunctionLibrary:GetOrCreateAIRuntimeParameters"))
+        .Find("xor r9d, r9d")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAIFunctionLibrary:GetOrCreateAIRuntimeParameters"))
+        .Find("xor r9d, r9d; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return GetOrCreateAIRuntimeParameters(this, &RuntimeParametersClass, SkillLevel, ConflictBehavior, nullptr);

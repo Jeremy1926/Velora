@@ -405,6 +405,12 @@ bool AFortAthenaAIBotController::WouldItemFitInBotInventory(UFortWorldItem* Item
         .Or()
         .FieldPattern("88 03 ? 39 AF %o 0F 84", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("CachedAIServicePlayerBots"))) : nullptr)
         .Start()
+        .Or()
+        .FieldPattern("88 03 ? 39 AE %o 0F 84", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("CachedAIServicePlayerBots"))) : nullptr)
+        .Start()
+        .Or()
+        .FieldPattern("88 06 ? 83 BF %o 00 0F 84", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("CachedAIServicePlayerBots"))) : nullptr)
+        .Start()
         .Get();
 
     bool bOutSlotEvaluation = false;
@@ -448,6 +454,25 @@ void AFortAthenaAIBotController::ApplyCharacterCustomization(const FFortAthenaLo
 
     if (PlayerState && GetPawn())
         PlayerState->ApplyCharacterCustomization(GetPawn());
+}
+
+UFortHero* AFortAthenaAIBotController::GetOrInitializeHero()
+{
+    DETOUR(AFortAthenaAIBotController, GetOrInitializeHero, Anchor::Hook()
+        .If(!DETOUR_ORIGINAL(AFortAthenaAIBotController, ApplyCharacterCustomization))
+        .String(TEXT("[%s] on %s... there is no Character in the cosmetic loadout! (Component: %s)"))
+        .Last("call [rax+0x20]; mov rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Optional()
+        .AtCall());
+
+    auto Hero = Original();
+    auto PlayerState = Cast<AFortPlayerState>(GetPlayerState());
+
+    if (PlayerState && GetPawn())
+        PlayerState->ApplyCharacterCustomization(GetPawn());
+
+    return Hero;
 }
 
 FFortBotInventoryInfo& AFortAthenaAIBotController::GetSlotItems(int32 Index)
