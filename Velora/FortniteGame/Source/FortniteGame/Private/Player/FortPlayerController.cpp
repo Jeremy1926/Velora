@@ -3960,9 +3960,8 @@ void AFortPlayerController::ServerFinishedLevelStreaming_Implementation(UActorCo
     if (!ComponentStreamingFinishedFor || !FortPlayerState)
         return;
 
-    static auto ReceivedLoadedPlayerStates = ComponentStreamingFinishedFor->GetClass()->FindPropertyByName(FName(TEXT("ReceivedLoadedPlayerStates")));
-
-    ReceivedLoadedPlayerStates->ContainerPtrToValuePtr<TArray<AFortPlayerState*>>(ComponentStreamingFinishedFor)->AddUnique(FortPlayerState);
+    if (auto ReceivedLoadedPlayerStates = ComponentStreamingFinishedFor->GetClass()->FindPropertyByName(FName(TEXT("ReceivedLoadedPlayerStates"))))
+        ReceivedLoadedPlayerStates->ContainerPtrToValuePtr<TArray<AFortPlayerState*>>(ComponentStreamingFinishedFor)->AddUnique(FortPlayerState);
 }
 
 void AFortPlayerController::ServerUpdateSprintToggleable_Implementation(bool bShouldBeToggleable)
