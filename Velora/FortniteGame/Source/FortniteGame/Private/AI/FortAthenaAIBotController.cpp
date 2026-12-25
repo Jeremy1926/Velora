@@ -188,6 +188,11 @@ void AFortAthenaAIBotController::GiveInventory(const TArray<FItemAndCount>& Item
         .Find("add rcx, [rsi+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
+        .Find("add rcx, [r*+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     if (!bFindWeaponTypeForStats && !SetItem)
@@ -337,6 +342,12 @@ AFortWeapon* AFortAthenaAIBotController::EquipBestWeaponAfterStartingItems(bool 
         .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
         .Find("mov dl, 0x1; lea rcx, [r*-0x*]; call 0x*; lea rax, [r*+0x*]; mov *[rax], *")
         .Find("call 0x*")
+        .Or()
+        .If(HasRuntimeInventoryRestrictions())
+        .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
+        .FindCall(Anchor::Address()
+            .Native(TEXT("/Script/FortniteGame.FortAthenaAIBotController:EquipBestWeapon"))
+            .Get())
         .AtCall());
 
     AddStartingItemsToInventory(false);
