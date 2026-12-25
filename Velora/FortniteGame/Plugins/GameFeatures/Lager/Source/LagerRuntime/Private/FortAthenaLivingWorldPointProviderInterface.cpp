@@ -79,7 +79,7 @@ int32 FFortAthenaLivingWorldPointProviderFilterRules::GetFlagsOffset()
 
 bool FFortAthenaLivingWorldPointProviderFilterRules::HasEventRules()
 {
-    static auto bHasEventRules = StaticStruct() && StaticStruct()->GetPropertiesSize() >= (int32)sizeof(Data);
+    static auto bHasEventRules = StaticStruct() && StaticStruct()->GetPropertiesSize() >= 0x30;
 
     return bHasEventRules;
 }

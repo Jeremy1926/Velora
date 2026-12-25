@@ -35,7 +35,7 @@ struct FFortAthenaLivingWorldPointProviderFilterRules
     void SetbCheckForActorDensity(bool bCheckForActorDensity);
 
 private:
-    alignas(void*) uint8 Data[0x30];
+    alignas(void*) uint8 Data[0x38];
 };
 
 struct FFortAthenaLivingWorldPointProviderSpawnLimiter
