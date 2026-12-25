@@ -346,6 +346,68 @@ public:
 
     static bool HasEventRuntimes();
 
+    static bool HasEventRuntimeAnchors();
+
+    static FFortAthenaLivingWorldDensityGrid* (*GetNativeGetTagDensityGrid())(UFortAthenaLivingWorldManager*, const TGameValue<FGameplayTag>*);
+
+    static int32 (*GetNativeGetCategoryActorBudget())(UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldCategory*, FCategoryRuntime*);
+
+    static int32 (*GetNativeGetCategoryEventInstanceBudget())(FFortAthenaLivingWorldCategory*, FCategoryRuntime*);
+
+    static int32 (*GetNativeGetEventActorBudget())(FFortAthenaLivingWorldEvent*, FEventRuntime*, int32);
+
+    static int32 (*GetNativeGetEventInstanceBudget())(FFortAthenaLivingWorldEvent*, FEventRuntime*, int32);
+
+    static FEventRuntime* (*GetNativeFindEventRuntime())(UFortAthenaLivingWorldManager*, const FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldEncounterInstance*);
+
+    static FCategoryRuntime* (*GetNativeFindCategoryRuntime())(UFortAthenaLivingWorldManager*, const FFortAthenaLivingWorldCategory*);
+
+    static void* (*GetConstructConditionContext())(void*);
+
+    static bool (*GetIsConditionTrue())(void*, int32, void*);
+
+    static void (*GetDestroyActor())(UFortAthenaLivingWorldManager*, AActor*);
+
+    static void (*GetOnSpawnedActorDestroy_Internal())(UFortAthenaLivingWorldManager*, AActor*, bool);
+
+    static bool (*GetIsEventInstanceAllocated())(void*, int32);
+
+    static void (*GetReleaseEventInstance())(UFortAthenaLivingWorldManager*, void*);
+
+    static void (*GetRemoveEventInstance())(void*, int32);
+
+    static bool (*GetShouldSkipPhaseValidation())(UFortAthenaLivingWorldManager*);
+
+    static bool (*GetNativeIsEventActive())(FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldManager*, FGameplayTagContainer*);
+
+    static void* (*GetConstructPointProviderFilterRules())(FFortAthenaLivingWorldPointProviderFilterRules*, UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldEvent*, UObject*, int32, float, float);
+
+    static void (*GetComputeEventRuntimeSpawnData())(UFortAthenaLivingWorldManager*, void*, FEventRuntime*, void*, int32, bool, void*, TArray<FEventRuntimeSpawnData*>*, TArray<int32>*, float*);
+
+    static UObject* (*GetNativeGetSpawnAction())(UFortAthenaLivingWorldManager*, void*);
+
+    static void (*GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir())(UFortAthenaLivingWorldManager*, int32*, UFortAthenaLivingWorldEncounterInstance*, void*);
+
+    static int32 GetNextEventGenerationTimeOffset();
+
+    static int32 GetDestroyedActorTagDensitiesOffset();
+
+    static int32 GetPendingReleasesOffset();
+
+    static int32 GetEventInstanceContainerOffset();
+
+    static int32 GetEventInstanceSize();
+
+    static int32 GetbPendingReleaseOffset();
+
+    static int32 GetEnablePointProviderSlot();
+
+    static int32 GetOnEventFinishedSlot();
+
+    static int32 GetFiltersTagsSlot();
+
+    static int32 GetSpawnActionOnActorSpawnedSlot();
+
     static const uint8* GetQueryEventBudget();
 
     static const uint8* GetDestroyEncounterSpawnedActors();

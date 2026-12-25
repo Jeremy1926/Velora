@@ -413,6 +413,10 @@ int32 UFortAthenaLivingWorldManager::GetPendingActorSpawnEventRequestsOffset()
         .If(StaticClass() && StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned")))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea r13, [rcx+0x*]; lea rax, [rsp+0x*]; mov [rsp+0x*], rax; movaps xmm0, *")
+        .Or()
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))))
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("lea r*, [rcx+0x*]")
         .Disp();
 
     return PendingActorSpawnEventRequests;
@@ -2162,7 +2166,7 @@ FFortAthenaLivingWorldDensityGrid* UFortAthenaLivingWorldManager::GetActorDensit
     return ActorDensityGrid > 0 ? (FFortAthenaLivingWorldDensityGrid*)((uint8*)this + ActorDensityGrid) : nullptr;
 }
 
-FFortAthenaLivingWorldDensityGrid* UFortAthenaLivingWorldManager::GetTagDensityGrid(const FGameplayTag& Tag)
+FFortAthenaLivingWorldDensityGrid* (*UFortAthenaLivingWorldManager::GetNativeGetTagDensityGrid())(UFortAthenaLivingWorldManager*, const TGameValue<FGameplayTag>*)
 {
     static auto NativeGetTagDensityGrid = Anchor::Optional<FFortAthenaLivingWorldDensityGrid* (*)(UFortAthenaLivingWorldManager*, const TGameValue<FGameplayTag>*)>(TEXT("UFortAthenaLivingWorldManager::GetTagDensityGrid"))
         .At(GetQueryEventBudget())
@@ -2213,6 +2217,13 @@ FFortAthenaLivingWorldDensityGrid* UFortAthenaLivingWorldManager::GetTagDensityG
         .Find("call 0x*")
         .Target()
         .Get();
+
+    return NativeGetTagDensityGrid;
+}
+
+FFortAthenaLivingWorldDensityGrid* UFortAthenaLivingWorldManager::GetTagDensityGrid(const FGameplayTag& Tag)
+{
+    static auto NativeGetTagDensityGrid = GetNativeGetTagDensityGrid();
 
     if (NativeGetTagDensityGrid)
     {
@@ -2636,7 +2647,85 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .Is("push rbx; sub rsp, 0x20; sub rcx, 0x*; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]; xor r11d, r11d")
         .Get();
 
-    return bHasEventRuntimes && !UE::CompactSet::IsEnabled();
+    static auto bHasAnchors = bHasEventRuntimes && (!StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
+
+    return bHasAnchors && !UE::CompactSet::IsEnabled();
+}
+
+bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
+{
+    auto LivingWorldManager = (UFortAthenaLivingWorldManager*)StaticClass()->GetDefaultObject();
+    FCategoryRuntime CategoryRuntime{};
+
+    const void* Functions[] =
+    {
+        GetQueryEventBudget(),
+        GetDestroyEncounterSpawnedActors(),
+        (const void*)GetNativeGetTagDensityGrid(),
+        (const void*)GetNativeGetCategoryActorBudget(),
+        (const void*)GetNativeGetCategoryEventInstanceBudget(),
+        (const void*)GetNativeGetEventActorBudget(),
+        (const void*)GetNativeGetEventInstanceBudget(),
+        (const void*)GetNativeFindEventRuntime(),
+        (const void*)GetNativeFindCategoryRuntime(),
+        (const void*)GetConstructConditionContext(),
+        (const void*)GetIsConditionTrue(),
+        (const void*)GetDestroyActor(),
+        (const void*)GetOnSpawnedActorDestroy_Internal(),
+        (const void*)GetIsEventInstanceAllocated(),
+        (const void*)GetReleaseEventInstance(),
+        (const void*)GetRemoveEventInstance(),
+        (const void*)GetShouldSkipPhaseValidation(),
+        (const void*)GetNativeIsEventActive(),
+        (const void*)GetConstructPointProviderFilterRules(),
+        (const void*)GetComputeEventRuntimeSpawnData(),
+        (const void*)GetNativeGetSpawnAction(),
+        (const void*)GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir(),
+        (const void*)GetAddWorldPatrolPaths()
+    };
+
+    const int64 Offsets[] =
+    {
+        GetPendingEventRequestsOffset(),
+        GetPendingActorSpawnEventRequestsOffset(),
+        GetOnSpawnedActorFailedSlot(),
+        GetEncounterEventRuntimesOffset(),
+        GetNextEventGenerationTimeOffset(),
+        GetDestroyedActorTagDensitiesOffset(),
+        GetPendingReleasesOffset(),
+        GetEventInstanceContainerOffset(),
+        GetEventInstanceSize(),
+        GetbPendingReleaseOffset(),
+        GetEnablePointProviderSlot(),
+        GetOnEventFinishedSlot(),
+        GetFiltersTagsSlot(),
+        GetSpawnActionOnActorSpawnedSlot(),
+        FEventRequest::GetTypeSize(),
+        FEventDataRuntime::GetTypeSize(),
+        FEventDataRuntime::GetbRequirePointProvidersOffset(),
+        (uint8*)LivingWorldManager->GetActorDensityGrid() - (uint8*)LivingWorldManager,
+        (uint8*)&LivingWorldManager->GetCategoryRuntimes() - (uint8*)LivingWorldManager,
+        (uint8*)&LivingWorldManager->GetEventRuntimes() - (uint8*)LivingWorldManager,
+        (uint8*)&CategoryRuntime.GetGameSpawnedActorCount() - (uint8*)&CategoryRuntime,
+        (uint8*)&CategoryRuntime.GetCurrentSpawnedActorCount() - (uint8*)&CategoryRuntime,
+        (uint8*)&CategoryRuntime.GetGameEventInstanceCount() - (uint8*)&CategoryRuntime,
+        (uint8*)&CategoryRuntime.GetCurrentEventInstanceCount() - (uint8*)&CategoryRuntime,
+        (uint8*)&CategoryRuntime.GetConditionHandle() - (uint8*)&CategoryRuntime
+    };
+
+    for (auto Function : Functions)
+    {
+        if (!Function || Function == (const void*)&Anchor::Private::NullFunction)
+            return false;
+    }
+
+    for (auto Offset : Offsets)
+    {
+        if (Offset <= 0)
+            return false;
+    }
+
+    return true;
 }
 
 const uint8* UFortAthenaLivingWorldManager::GetQueryEventBudget()
@@ -2804,7 +2893,7 @@ bool UFortAthenaLivingWorldManager::HasBudgetResults()
     return bHasBudgetResults;
 }
 
-int32 UFortAthenaLivingWorldManager::GetCategoryActorBudget(FFortAthenaLivingWorldCategory* Category, FCategoryRuntime* CategoryRuntime)
+int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryActorBudget())(UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldCategory*, FCategoryRuntime*)
 {
     static auto NativeGetCategoryActorBudget = Anchor::Function<int32 (*)(UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldCategory*, FCategoryRuntime*)>(TEXT("UFortAthenaLivingWorldManager::GetCategoryActorBudget"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
@@ -2819,6 +2908,13 @@ int32 UFortAthenaLivingWorldManager::GetCategoryActorBudget(FFortAthenaLivingWor
         .Target()
         .Get();
 
+    return NativeGetCategoryActorBudget;
+}
+
+int32 UFortAthenaLivingWorldManager::GetCategoryActorBudget(FFortAthenaLivingWorldCategory* Category, FCategoryRuntime* CategoryRuntime)
+{
+    static auto NativeGetCategoryActorBudget = GetNativeGetCategoryActorBudget();
+
     if (!HasBudgetResults())
         return NativeGetCategoryActorBudget(this, Category, CategoryRuntime);
 
@@ -2829,7 +2925,7 @@ int32 UFortAthenaLivingWorldManager::GetCategoryActorBudget(FFortAthenaLivingWor
     return ActorBudget < 0 ? 0x7FFFFFFF : ActorBudget;
 }
 
-int32 UFortAthenaLivingWorldManager::GetCategoryEventInstanceBudget(FFortAthenaLivingWorldCategory* Category, FCategoryRuntime* CategoryRuntime)
+int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryEventInstanceBudget())(FFortAthenaLivingWorldCategory*, FCategoryRuntime*)
 {
     static auto NativeGetCategoryEventInstanceBudget = Anchor::Function<int32 (*)(FFortAthenaLivingWorldCategory*, FCategoryRuntime*)>(TEXT("FFortAthenaLivingWorldCategory::GetEventInstanceBudget"))
         .If(HasBudgetResults())
@@ -2849,6 +2945,13 @@ int32 UFortAthenaLivingWorldManager::GetCategoryEventInstanceBudget(FFortAthenaL
         .Target()
         .Get();
 
+    return NativeGetCategoryEventInstanceBudget;
+}
+
+int32 UFortAthenaLivingWorldManager::GetCategoryEventInstanceBudget(FFortAthenaLivingWorldCategory* Category, FCategoryRuntime* CategoryRuntime)
+{
+    static auto NativeGetCategoryEventInstanceBudget = GetNativeGetCategoryEventInstanceBudget();
+
     if (!HasBudgetResults())
         return NativeGetCategoryEventInstanceBudget(Category, CategoryRuntime);
 
@@ -2859,7 +2962,7 @@ int32 UFortAthenaLivingWorldManager::GetCategoryEventInstanceBudget(FFortAthenaL
     return EventInstanceBudget;
 }
 
-int32 UFortAthenaLivingWorldManager::GetEventActorBudget(FFortAthenaLivingWorldEvent* Event, FEventRuntime* EventRuntime, int32 SafeZonePhase)
+int32 (*UFortAthenaLivingWorldManager::GetNativeGetEventActorBudget())(FFortAthenaLivingWorldEvent*, FEventRuntime*, int32)
 {
     static auto NativeGetEventActorBudget = Anchor::Function<int32 (*)(FFortAthenaLivingWorldEvent*, FEventRuntime*, int32)>(TEXT("FFortAthenaLivingWorldEvent::GetEventActorBudget"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
@@ -2874,6 +2977,13 @@ int32 UFortAthenaLivingWorldManager::GetEventActorBudget(FFortAthenaLivingWorldE
         .Target()
         .Get();
 
+    return NativeGetEventActorBudget;
+}
+
+int32 UFortAthenaLivingWorldManager::GetEventActorBudget(FFortAthenaLivingWorldEvent* Event, FEventRuntime* EventRuntime, int32 SafeZonePhase)
+{
+    static auto NativeGetEventActorBudget = GetNativeGetEventActorBudget();
+
     if (!HasBudgetResults())
         return NativeGetEventActorBudget(Event, EventRuntime, SafeZonePhase);
 
@@ -2884,7 +2994,7 @@ int32 UFortAthenaLivingWorldManager::GetEventActorBudget(FFortAthenaLivingWorldE
     return ActorBudget < 0 ? 0x7FFFFFFF : ActorBudget;
 }
 
-int32 UFortAthenaLivingWorldManager::GetEventInstanceBudget(FFortAthenaLivingWorldEvent* Event, FEventRuntime* EventRuntime, int32 SafeZonePhase)
+int32 (*UFortAthenaLivingWorldManager::GetNativeGetEventInstanceBudget())(FFortAthenaLivingWorldEvent*, FEventRuntime*, int32)
 {
     static auto NativeGetEventInstanceBudget = Anchor::Function<int32 (*)(FFortAthenaLivingWorldEvent*, FEventRuntime*, int32)>(TEXT("FFortAthenaLivingWorldEvent::GetEventInstanceBudget"))
         .If(HasBudgetResults())
@@ -2903,6 +3013,13 @@ int32 UFortAthenaLivingWorldManager::GetEventInstanceBudget(FFortAthenaLivingWor
         .Find("call 0x*", 13)
         .Target()
         .Get();
+
+    return NativeGetEventInstanceBudget;
+}
+
+int32 UFortAthenaLivingWorldManager::GetEventInstanceBudget(FFortAthenaLivingWorldEvent* Event, FEventRuntime* EventRuntime, int32 SafeZonePhase)
+{
+    static auto NativeGetEventInstanceBudget = GetNativeGetEventInstanceBudget();
 
     if (!HasBudgetResults())
         return NativeGetEventInstanceBudget(Event, EventRuntime, SafeZonePhase);
@@ -2943,7 +3060,7 @@ int32 UFortAthenaLivingWorldManager::GetEncounterEventRuntimesOffset()
     return EncounterEventRuntimes;
 }
 
-UFortAthenaLivingWorldManager::FEventRuntime* UFortAthenaLivingWorldManager::FindEventRuntime(const FFortAthenaLivingWorldEvent* Event, UFortAthenaLivingWorldEncounterInstance* EncounterInstance)
+UFortAthenaLivingWorldManager::FEventRuntime* (*UFortAthenaLivingWorldManager::GetNativeFindEventRuntime())(UFortAthenaLivingWorldManager*, const FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldEncounterInstance*)
 {
     static auto FindEventRuntime = Anchor::Function<FEventRuntime* (*)(UFortAthenaLivingWorldManager*, const FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldEncounterInstance*)>(TEXT("UFortAthenaLivingWorldManager::FindEventRuntime"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
@@ -2958,13 +3075,20 @@ UFortAthenaLivingWorldManager::FEventRuntime* UFortAthenaLivingWorldManager::Fin
         .Target()
         .Get();
 
+    return FindEventRuntime;
+}
+
+UFortAthenaLivingWorldManager::FEventRuntime* UFortAthenaLivingWorldManager::FindEventRuntime(const FFortAthenaLivingWorldEvent* Event, UFortAthenaLivingWorldEncounterInstance* EncounterInstance)
+{
+    static auto FindEventRuntime = GetNativeFindEventRuntime();
+
     if (HasBudgetResults())
         return ((FEventRuntime* (*)(void*, const FFortAthenaLivingWorldEvent**))FindEventRuntime)(EncounterInstance ? (void*)((uint8*)EncounterInstance + GetEncounterEventRuntimesOffset()) : (void*)&GetEventRuntimes(), &Event);
 
     return FindEventRuntime(this, Event, EncounterInstance);
 }
 
-UFortAthenaLivingWorldManager::FCategoryRuntime* UFortAthenaLivingWorldManager::FindCategoryRuntime(const FFortAthenaLivingWorldCategory* Category)
+UFortAthenaLivingWorldManager::FCategoryRuntime* (*UFortAthenaLivingWorldManager::GetNativeFindCategoryRuntime())(UFortAthenaLivingWorldManager*, const FFortAthenaLivingWorldCategory*)
 {
     static auto FindCategoryRuntime = Anchor::Function<FCategoryRuntime* (*)(UFortAthenaLivingWorldManager*, const FFortAthenaLivingWorldCategory*)>(TEXT("UFortAthenaLivingWorldManager::FindCategoryRuntime"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
@@ -2978,6 +3102,13 @@ UFortAthenaLivingWorldManager::FCategoryRuntime* UFortAthenaLivingWorldManager::
         .Find("call 0x*", 4)
         .Target()
         .Get();
+
+    return FindCategoryRuntime;
+}
+
+UFortAthenaLivingWorldManager::FCategoryRuntime* UFortAthenaLivingWorldManager::FindCategoryRuntime(const FFortAthenaLivingWorldCategory* Category)
+{
+    static auto FindCategoryRuntime = GetNativeFindCategoryRuntime();
 
     if (HasBudgetResults())
         return ((FCategoryRuntime* (*)(void*, const FFortAthenaLivingWorldCategory*))FindCategoryRuntime)(&GetCategoryRuntimes(), Category);
@@ -3061,12 +3192,19 @@ int32 UFortAthenaLivingWorldManager::GetTotalActorCount()
     return TotalActorCount;
 }
 
-void UFortAthenaLivingWorldManager::TickEventRuntimes(float DeltaTime)
+int32 UFortAthenaLivingWorldManager::GetNextEventGenerationTimeOffset()
 {
     static auto NextEventGenerationTimeOffset = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::NextEventGenerationTime"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:RequestEventGeneration"))
         .Find("movss [rcx+0x*], xmm0")
         .Disp();
+
+    return NextEventGenerationTimeOffset;
+}
+
+void UFortAthenaLivingWorldManager::TickEventRuntimes(float DeltaTime)
+{
+    static auto NextEventGenerationTimeOffset = GetNextEventGenerationTimeOffset();
 
     auto World = GetWorld();
     auto Config = GetConfig();
@@ -3125,7 +3263,7 @@ void UFortAthenaLivingWorldManager::TickEventRuntimes(float DeltaTime)
     }
 }
 
-void UFortAthenaLivingWorldManager::TickDestroyedActorDensities()
+int32 UFortAthenaLivingWorldManager::GetDestroyedActorTagDensitiesOffset()
 {
     static auto DestroyedActorTagDensities = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::DestroyedActorTagDensities"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnSpawnedActorDestroy"))
@@ -3181,6 +3319,13 @@ void UFortAthenaLivingWorldManager::TickDestroyedActorDensities()
         .Find("jz 0x*; mov ecx, [rbx]; lea rdx, [rbp-0x*]; or dword ptr [rsp+0x*], 0xffffffff; mov [rbp-0x*], ecx; lea rcx, [r1*+0x*]")
         .Find("lea rcx, [r1*+0x*]")
         .Disp();
+
+    return DestroyedActorTagDensities;
+}
+
+void UFortAthenaLivingWorldManager::TickDestroyedActorDensities()
+{
+    static auto DestroyedActorTagDensities = GetDestroyedActorTagDensitiesOffset();
 
     auto World = GetWorld();
 
@@ -3376,7 +3521,7 @@ void UFortAthenaLivingWorldManager::FinishEventRuntimeEQSSpawn(const FEventRunti
         OnActorSpawned(SpawnedActor, RequestID);
 }
 
-void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
+void* (*UFortAthenaLivingWorldManager::GetConstructConditionContext())(void*)
 {
     static auto ConstructConditionContext = Anchor::Function<void* (*)(void*)>(TEXT("FWorldConditionContextData::FWorldConditionContextData"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
@@ -3391,6 +3536,11 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
         .Target()
         .Get();
 
+    return ConstructConditionContext;
+}
+
+bool (*UFortAthenaLivingWorldManager::GetIsConditionTrue())(void*, int32, void*)
+{
     static auto IsConditionTrue = Anchor::Function<bool (*)(void*, int32, void*)>(TEXT("FFortAthenaLivingWorldConditionContainer::IsTrue"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
@@ -3404,6 +3554,13 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
         .Target()
         .Get();
 
+    return IsConditionTrue;
+}
+
+void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
+{
+    static auto ConstructConditionContext = GetConstructConditionContext();
+    static auto IsConditionTrue = GetIsConditionTrue();
     static auto GlobalConditionContainer = StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")));
     static auto CurrentStageMaxActorCount = UFortAthenaLivingWorldEncounterInstance::StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageMaxActorCount"))) ? UFortAthenaLivingWorldEncounterInstance::StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageMaxActorCount"))) : UFortAthenaLivingWorldEncounterInstance::StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageActorMaxCount")));
     static auto MaxSpawnCountPerEventGeneration = FFortAthenaLivingWorldEncounterStage::StaticStruct()->FindPropertyByName(FName(TEXT("MaxSpawnCountPerEventGeneration")));
@@ -3498,7 +3655,7 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
     }
 }
 
-void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
+void (*UFortAthenaLivingWorldManager::GetDestroyActor())(UFortAthenaLivingWorldManager*, AActor*)
 {
     static auto DestroyActor = Anchor::Function<void (*)(UFortAthenaLivingWorldManager*, AActor*)>(TEXT("UFortAthenaLivingWorldManager::DestroyActor"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
@@ -3513,6 +3670,11 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
         .Target()
         .Get();
 
+    return DestroyActor;
+}
+
+void (*UFortAthenaLivingWorldManager::GetOnSpawnedActorDestroy_Internal())(UFortAthenaLivingWorldManager*, AActor*, bool)
+{
     static auto OnSpawnedActorDestroy_Internal = Anchor::Function<void (*)(UFortAthenaLivingWorldManager*, AActor*, bool)>(TEXT("UFortAthenaLivingWorldManager::OnSpawnedActorDestroy_Internal"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnSpawnedActorDestroy"))
         .Find("xor r8d, r8d; *; call 0x*")
@@ -3520,6 +3682,13 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
         .Target()
         .Get();
 
+    return OnSpawnedActorDestroy_Internal;
+}
+
+void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
+{
+    static auto DestroyActor = GetDestroyActor();
+    static auto OnSpawnedActorDestroy_Internal = GetOnSpawnedActorDestroy_Internal();
     static auto ActorUpdateHandler = StaticClass()->FindPropertyByName(FName(TEXT("ActorUpdateHandler")));
     static auto bIsDying = (UBoolProperty*)AFortPawn::StaticClass()->FindPropertyByName(FName(TEXT("bIsDying")));
 
@@ -3639,7 +3808,7 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
     }
 }
 
-void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
+bool (*UFortAthenaLivingWorldManager::GetIsEventInstanceAllocated())(void*, int32)
 {
     static auto IsAllocated = Anchor::Function<bool (*)(void*, int32)>(TEXT("TSparseArray<UFortAthenaLivingWorldManager::FEventInstance>::IsValidIndex"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
@@ -3660,6 +3829,11 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Target()
         .Get();
 
+    return IsAllocated;
+}
+
+void (*UFortAthenaLivingWorldManager::GetReleaseEventInstance())(UFortAthenaLivingWorldManager*, void*)
+{
     static auto ReleaseEventInstance = Anchor::Function<void (*)(UFortAthenaLivingWorldManager*, void*)>(TEXT("UFortAthenaLivingWorldManager::ReleaseEventInstance"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
         .Find("test rbx, rbx; jz 0x*; mov rdx, rbx; mov rcx, rdi; call 0x*; mov rdx, [rbx+0x*]")
@@ -3679,6 +3853,11 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Target()
         .Get();
 
+    return ReleaseEventInstance;
+}
+
+void (*UFortAthenaLivingWorldManager::GetRemoveEventInstance())(void*, int32)
+{
     static auto RemoveEventInstance = Anchor::Function<void (*)(void*, int32)>(TEXT("UFortAthenaLivingWorldManager::FEventInstanceContainer::RemoveEventInstance"))
         .At(GetDestroyEncounterSpawnedActors())
         .Find("call 0x*", 5)
@@ -3712,6 +3891,11 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Target()
         .Get();
 
+    return RemoveEventInstance;
+}
+
+int32 UFortAthenaLivingWorldManager::GetPendingReleasesOffset()
+{
     static auto PendingReleasesOffset = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::FEventInstanceContainer::PendingReleases"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
         .Find("test rbx, rbx; jz 0x*; mov rdx, rbx; mov rcx, rdi; call 0x*; mov rdx, [rbx+0x*]")
@@ -3727,6 +3911,11 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Find("lea rdi, [rcx+0x*]")
         .Disp();
 
+    return PendingReleasesOffset;
+}
+
+int32 UFortAthenaLivingWorldManager::GetEventInstanceContainerOffset()
+{
     static auto EventInstanceContainer = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::EventInstanceContainer"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
         .Find("test rbx, rbx; jz 0x*; mov rdx, rbx; mov rcx, rdi; call 0x*; mov rdx, [rbx+0x*]")
@@ -3742,6 +3931,11 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Find("lea r12, [rcx+0x*]")
         .Disp();
 
+    return EventInstanceContainer;
+}
+
+int32 UFortAthenaLivingWorldManager::GetEventInstanceSize()
+{
     static auto EventInstanceSize = Anchor::Offset(TEXT("sizeof(UFortAthenaLivingWorldManager::FEventInstance)"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
         .Find("test rbx, rbx; jz 0x*; mov rdx, rbx; mov rcx, rdi; call 0x*; mov rdx, [rbx+0x*]")
@@ -3757,6 +3951,11 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Find("imul rdx, r15, 0x*")
         .Imm();
 
+    return EventInstanceSize;
+}
+
+int32 UFortAthenaLivingWorldManager::GetbPendingReleaseOffset()
+{
     static auto bPendingRelease = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::FEventInstance::bPendingRelease"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
         .Find("test rbx, rbx; jz 0x*; mov rdx, rbx; mov rcx, rdi; call 0x*; mov rdx, [rbx+0x*]")
@@ -3771,6 +3970,19 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         .Target()
         .Find("mov byte ptr [rdx+0x*], 0x0")
         .Disp();
+
+    return bPendingRelease;
+}
+
+void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
+{
+    static auto IsAllocated = GetIsEventInstanceAllocated();
+    static auto ReleaseEventInstance = GetReleaseEventInstance();
+    static auto RemoveEventInstance = GetRemoveEventInstance();
+    static auto PendingReleasesOffset = GetPendingReleasesOffset();
+    static auto EventInstanceContainer = GetEventInstanceContainerOffset();
+    static auto EventInstanceSize = GetEventInstanceSize();
+    static auto bPendingRelease = GetbPendingReleaseOffset();
 
     struct FPendingRelease
     {
@@ -3811,18 +4023,7 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
 
 void UFortAthenaLivingWorldManager::GenerateEventsFromRuntimes()
 {
-    static auto ConstructConditionContext = Anchor::Function<void* (*)(void*)>(TEXT("FWorldConditionContextData::FWorldConditionContextData"))
-        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
-        .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
-        .Find("call 0x*")
-        .Target()
-        .Find("call 0x*", 8)
-        .Target()
-        .Or()
-        .At(GetQueryEventBudget())
-        .Find("call 0x*", 8)
-        .Target()
-        .Get();
+    static auto ConstructConditionContext = GetConstructConditionContext();
 
     auto Config = GetConfig();
 
@@ -3853,19 +4054,7 @@ void UFortAthenaLivingWorldManager::GenerateEventsFromRuntimes()
 
 void UFortAthenaLivingWorldManager::ProcessCategory(FFortAthenaLivingWorldCategory* Category, void* ConditionContext)
 {
-    static auto IsConditionTrue = Anchor::Function<bool (*)(void*, int32, void*)>(TEXT("FFortAthenaLivingWorldConditionContainer::IsTrue"))
-        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
-        .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
-        .Find("call 0x*")
-        .Target()
-        .Find("call 0x*", 9)
-        .Target()
-        .Or()
-        .At(GetQueryEventBudget())
-        .Find("call 0x*", 9)
-        .Target()
-        .Get();
-
+    static auto IsConditionTrue = GetIsConditionTrue();
     static auto GlobalConditionContainer = StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")));
 
     if (!Category || !GetConfig())
@@ -3885,7 +4074,7 @@ void UFortAthenaLivingWorldManager::ProcessCategory(FFortAthenaLivingWorldCatego
     GenerateEventRequests(nullptr, Category, CategoryRuntime->Events, ActorBudget, EventInstanceBudget, ConditionContext);
 }
 
-void UFortAthenaLivingWorldManager::ComputeActiveEvents(const TArray<FFortAthenaLivingWorldEvent*>& Events, UFortAthenaLivingWorldEncounterInstance* EncounterInstance, void* ConditionContext, TArray<FFortAthenaLivingWorldEvent*>& OutActiveEvents, float& OutTotalWeight)
+bool (*UFortAthenaLivingWorldManager::GetShouldSkipPhaseValidation())(UFortAthenaLivingWorldManager*)
 {
     static auto ShouldSkipPhaseValidation = Anchor::Optional<bool (*)(UFortAthenaLivingWorldManager*)>(TEXT("UFortAthenaLivingWorldManager::ShouldSkipPhaseValidation"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
@@ -3902,6 +4091,11 @@ void UFortAthenaLivingWorldManager::ComputeActiveEvents(const TArray<FFortAthena
         .Is("sub rsp, 0x28; mov rcx, [rcx+0x*]; call 0x*; mov rcx, rax; xor eax, eax; test rcx, rcx; jz 0x*; call 0x*")
         .Get();
 
+    return ShouldSkipPhaseValidation;
+}
+
+bool (*UFortAthenaLivingWorldManager::GetNativeIsEventActive())(FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldManager*, FGameplayTagContainer*)
+{
     static auto IsEventActive = Anchor::Function<bool (*)(FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldManager*, FGameplayTagContainer*)>(TEXT("FFortAthenaLivingWorldEvent::IsActive"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
@@ -3919,24 +4113,15 @@ void UFortAthenaLivingWorldManager::ComputeActiveEvents(const TArray<FFortAthena
         .Target()
         .Get();
 
-    static auto IsConditionTrue = Anchor::Function<bool (*)(void*, int32, void*)>(TEXT("FFortAthenaLivingWorldConditionContainer::IsTrue"))
-        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
-        .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
-        .Find("call 0x*")
-        .Target()
-        .Find("call 0x*", 9)
-        .Target()
-        .Or()
-        .At(GetQueryEventBudget())
-        .Find("call 0x*", 9)
-        .Target()
-        .Get();
+    return IsEventActive;
+}
 
-    static auto NextEventGenerationTimeOffset = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::NextEventGenerationTime"))
-        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:RequestEventGeneration"))
-        .Find("movss [rcx+0x*], xmm0")
-        .Disp();
-
+void UFortAthenaLivingWorldManager::ComputeActiveEvents(const TArray<FFortAthenaLivingWorldEvent*>& Events, UFortAthenaLivingWorldEncounterInstance* EncounterInstance, void* ConditionContext, TArray<FFortAthenaLivingWorldEvent*>& OutActiveEvents, float& OutTotalWeight)
+{
+    static auto ShouldSkipPhaseValidation = GetShouldSkipPhaseValidation();
+    static auto IsEventActive = GetNativeIsEventActive();
+    static auto IsConditionTrue = GetIsConditionTrue();
+    static auto NextEventGenerationTimeOffset = GetNextEventGenerationTimeOffset();
     static auto GlobalConditionContainer = StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")));
     static auto EncounterConditionContainer = UFortAthenaLivingWorldEncounterInstance::StaticClass()->FindPropertyByName(FName(TEXT("ConditionContainer")));
     static auto ActivationMinDelay = FFortAthenaLivingWorldEvent::StaticStruct()->FindPropertyByName(FName(TEXT("ActivationMinDelay")));
@@ -3998,12 +4183,19 @@ void UFortAthenaLivingWorldManager::ComputeActiveEvents(const TArray<FFortAthena
     }
 }
 
-bool UFortAthenaLivingWorldManager::IsActivePointProvider(const FScriptInterface& PointProvider, const FGameplayTagQuery& TagQuery, const FFortAthenaLivingWorldPointProviderFilterRules& PointFilter)
+int32 UFortAthenaLivingWorldManager::GetEnablePointProviderSlot()
 {
     static auto EnablePointProviderSlot = Anchor::Slot(TEXT("IFortAthenaLivingWorldPointProviderInterface::EnablePointProvider"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:EnablePointProvider"))
         .Find("jmp [rax+0x*]")
         .Get();
+
+    return EnablePointProviderSlot;
+}
+
+bool UFortAthenaLivingWorldManager::IsActivePointProvider(const FScriptInterface& PointProvider, const FGameplayTagQuery& TagQuery, const FFortAthenaLivingWorldPointProviderFilterRules& PointFilter)
+{
+    static auto EnablePointProviderSlot = GetEnablePointProviderSlot();
 
     auto PointProviderInterface = (IFortAthenaLivingWorldPointProviderInterface*)PointProvider.GetInterface();
 
@@ -4077,7 +4269,7 @@ FScriptInterface UFortAthenaLivingWorldManager::GetRandomPointProviderFromEventD
     return GetRandomPointProviderFromTagQuery(EventDataRuntime->PointProviders, *TagQuery, PointFilter, StartIndex);
 }
 
-void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorldEncounterInstance* EncounterInstance, FFortAthenaLivingWorldCategory* Category, const TArray<FFortAthenaLivingWorldEvent*>& Events, int32 ActorBudget, int32 EventInstanceBudget, void* ConditionContext)
+void* (*UFortAthenaLivingWorldManager::GetConstructPointProviderFilterRules())(FFortAthenaLivingWorldPointProviderFilterRules*, UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldEvent*, UObject*, int32, float, float)
 {
     static auto ConstructPointProviderFilterRules = Anchor::Function<void* (*)(FFortAthenaLivingWorldPointProviderFilterRules*, UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldEvent*, UObject*, int32, float, float)>(TEXT("FFortAthenaLivingWorldPointProviderFilterRules::FFortAthenaLivingWorldPointProviderFilterRules"))
         .If(HasBudgetResults())
@@ -4097,6 +4289,11 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
         .Target()
         .Get();
 
+    return ConstructPointProviderFilterRules;
+}
+
+void (*UFortAthenaLivingWorldManager::GetComputeEventRuntimeSpawnData())(UFortAthenaLivingWorldManager*, void*, FEventRuntime*, void*, int32, bool, void*, TArray<FEventRuntimeSpawnData*>*, TArray<int32>*, float*)
+{
     static auto ComputeEventRuntimeSpawnData = Anchor::Function<void (*)(UFortAthenaLivingWorldManager*, void*, FEventRuntime*, void*, int32, bool, void*, TArray<FEventRuntimeSpawnData*>*, TArray<int32>*, float*)>(TEXT("UFortAthenaLivingWorldManager::ComputeEventRuntimeSpawnData"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
@@ -4114,6 +4311,13 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
         .Target()
         .Get();
 
+    return ComputeEventRuntimeSpawnData;
+}
+
+void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorldEncounterInstance* EncounterInstance, FFortAthenaLivingWorldCategory* Category, const TArray<FFortAthenaLivingWorldEvent*>& Events, int32 ActorBudget, int32 EventInstanceBudget, void* ConditionContext)
+{
+    static auto ConstructPointProviderFilterRules = GetConstructPointProviderFilterRules();
+    static auto ComputeEventRuntimeSpawnData = GetComputeEventRuntimeSpawnData();
     static auto NextEventRequestID = 0;
     static TSet<const UObject*> NoProviderEventDatas;
 
@@ -4306,7 +4510,7 @@ void UFortAthenaLivingWorldManager::ReturnSpawnedCountToRuntime(const FEventRequ
     }
 }
 
-void UFortAthenaLivingWorldManager::CancelEventRequest(const FEventRequest& EventRequest)
+int32 UFortAthenaLivingWorldManager::GetOnEventFinishedSlot()
 {
     static auto OnEventFinishedSlot = Anchor::Slot(TEXT("IFortAthenaLivingWorldPointProviderInterface::OnEventFinished"))
         .At(GetDestroyEncounterSpawnedActors())
@@ -4318,6 +4522,13 @@ void UFortAthenaLivingWorldManager::CancelEventRequest(const FEventRequest& Even
         .Find("cmp [rdi+0x20], rbx; jz 0x*; mov rbx, [rdi+0x28]")
         .Find("call [rax+0x*]")
         .Get();
+
+    return OnEventFinishedSlot;
+}
+
+void UFortAthenaLivingWorldManager::CancelEventRequest(const FEventRequest& EventRequest)
+{
+    static auto OnEventFinishedSlot = GetOnEventFinishedSlot();
 
     auto PointProviderInterface = EventRequest.PointProvider.GetObject() ? EventRequest.PointProvider.GetInterface() : nullptr;
 
@@ -4379,7 +4590,7 @@ bool UFortAthenaLivingWorldManager::SelectDataToSpawn(FEventRuntimeSpawnData::FA
     return true;
 }
 
-int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpawner* AISpawner, const FVector& Location, const FRotator& Rotation, UClass* SpawnerDataClass, UClass* ActorClass, UObject* EventData, AActor*& OutSpawnedActor, bool& bOutCompleted)
+UObject* (*UFortAthenaLivingWorldManager::GetNativeGetSpawnAction())(UFortAthenaLivingWorldManager*, void*)
 {
     static auto GetSpawnAction = Anchor::Function<UObject* (*)(UFortAthenaLivingWorldManager*, void*)>(TEXT("UFortAthenaLivingWorldManager::GetSpawnAction"))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
@@ -4444,6 +4655,11 @@ int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpaw
         .Target()
         .Get();
 
+    return GetSpawnAction;
+}
+
+int32 UFortAthenaLivingWorldManager::GetSpawnActionOnActorSpawnedSlot()
+{
     static auto OnActorSpawnedSlot = Anchor::Offset(TEXT("UFortAthenaLivingWorldSpawnAction::OnActorSpawned"))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea rdx, [rsi+0x*]; mov [rsp+0x20], r15; mov r9, rdi; mov rcx, r14; call 0x*")
@@ -4506,6 +4722,13 @@ int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpaw
         .Find("call [r9+0x*]")
         .Disp();
 
+    return OnActorSpawnedSlot;
+}
+
+int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpawner* AISpawner, const FVector& Location, const FRotator& Rotation, UClass* SpawnerDataClass, UClass* ActorClass, UObject* EventData, AActor*& OutSpawnedActor, bool& bOutCompleted)
+{
+    static auto GetSpawnAction = GetNativeGetSpawnAction();
+    static auto OnActorSpawnedSlot = GetSpawnActionOnActorSpawnedSlot();
     static auto SpawnActions = UFortAthenaLivingWorldEventData::StaticClass()->FindPropertyByName(FName(TEXT("SpawnActions")));
     static auto ObjectVTable = *(void***)StaticFindObject(nullptr, nullptr, TEXT("/Script/CoreUObject.Default__Object"));
     static auto NextActorRequestID = -2;
@@ -4668,7 +4891,7 @@ int32 UFortAthenaLivingWorldManager::PreRegisterInDensityGrids(const FVector& Lo
     return ActorDensityGrid ? ActorDensityGrid->PreRegisterActor(Location, DensityRange, DensityValue) : INDEX_NONE;
 }
 
-void UFortAthenaLivingWorldManager::RemovePreRegistrationFromDensityGrids(FPendingActorSpawnEventRequest::FActorInfo& ActorInfo, UFortAthenaLivingWorldEncounterInstance* EncounterInstance)
+void (*UFortAthenaLivingWorldManager::GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir())(UFortAthenaLivingWorldManager*, int32*, UFortAthenaLivingWorldEncounterInstance*, void*)
 {
     static auto RemovePreRegistrationFromDensityGridAndUpdateDensityReservoir = Anchor::Function<void (*)(UFortAthenaLivingWorldManager*, int32*, UFortAthenaLivingWorldEncounterInstance*, void*)>(TEXT("UFortAthenaLivingWorldManager::RemovePreRegistrationFromDensityGridAndUpdateDensityReservoir"))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
@@ -4708,29 +4931,18 @@ void UFortAthenaLivingWorldManager::RemovePreRegistrationFromDensityGrids(FPendi
         .Target()
         .Get();
 
+    return RemovePreRegistrationFromDensityGridAndUpdateDensityReservoir;
+}
+
+void UFortAthenaLivingWorldManager::RemovePreRegistrationFromDensityGrids(FPendingActorSpawnEventRequest::FActorInfo& ActorInfo, UFortAthenaLivingWorldEncounterInstance* EncounterInstance)
+{
+    static auto RemovePreRegistrationFromDensityGridAndUpdateDensityReservoir = GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir();
+
     RemovePreRegistrationFromDensityGridAndUpdateDensityReservoir(this, &ActorInfo.PreRegistrationHandle, EncounterInstance, &ActorInfo.TagPreRegistrationHandles);
 }
 
-void UFortAthenaLivingWorldManager::ProcessEventRequest(FEventRequest& EventRequest)
+int32 UFortAthenaLivingWorldManager::GetFiltersTagsSlot()
 {
-    static auto ConstructPointProviderFilterRules = Anchor::Function<void* (*)(FFortAthenaLivingWorldPointProviderFilterRules*, UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldEvent*, UObject*, int32, float, float)>(TEXT("FFortAthenaLivingWorldPointProviderFilterRules::FFortAthenaLivingWorldPointProviderFilterRules"))
-        .If(HasBudgetResults())
-        .At(GetQueryEventBudget())
-        .Find("call 0x*", 21)
-        .Target()
-        .Or()
-        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
-        .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
-        .Find("call 0x*")
-        .Target()
-        .Find("call 0x*", 15)
-        .Target()
-        .Or()
-        .At(GetQueryEventBudget())
-        .Find("call 0x*", 15)
-        .Target()
-        .Get();
-
     static auto GetFiltersTagsSlot = Anchor::Slot(TEXT("IFortAthenaLivingWorldPointProviderInterface::GetFiltersTags"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:GetFiltersTags"))
         .Find("setnz *; add r*, r*")
@@ -4739,6 +4951,14 @@ void UFortAthenaLivingWorldManager::ProcessEventRequest(FEventRequest& EventRequ
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:GetFiltersTags"))
         .Find("call [rax+0x*]")
         .Get();
+
+    return GetFiltersTagsSlot;
+}
+
+void UFortAthenaLivingWorldManager::ProcessEventRequest(FEventRequest& EventRequest)
+{
+    static auto ConstructPointProviderFilterRules = GetConstructPointProviderFilterRules();
+    static auto GetFiltersTagsSlot = UFortAthenaLivingWorldManager::GetFiltersTagsSlot();
 
     auto SpawnData = EventRequest.SpawnData;
     auto Event = EventRequest.Event;
