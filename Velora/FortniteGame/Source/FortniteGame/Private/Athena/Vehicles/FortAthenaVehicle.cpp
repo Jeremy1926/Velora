@@ -157,9 +157,11 @@ void AFortAthenaVehicle::ServerUpdatePhysicsParams_Implementation(const FReplica
     static auto bEncodedRotation = bEncodedContext || FReplicatedAthenaVehiclePhysicsState::StaticStruct()->FindPropertyByName(FName(TEXT("SyncKey"))) != nullptr;
 
     static auto EncodedRotationX = Anchor::Address()
+        .If(!UE::LWC::IsEnabled())
         .Pattern("F3 0F 58 2D ? ? ? ? F3 0F 58 0D")
         .Target()
         .Or()
+        .If(!UE::LWC::IsEnabled())
         .Pattern("F3 0F 58 2D ? ? ? ? E9")
         .Target()
         .Or()
