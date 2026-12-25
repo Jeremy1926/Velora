@@ -26,6 +26,16 @@ void AFortPawn::SetCustomTimeDilation(float InCustomTimeDilation)
         .Find("movaps xmm1, xmm0; mov rcx, rbx; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Body(TEXT("/Script/FortniteGame.FortMovementSet:OnRep_SpeedMultiplier"))
+        .Find("movss xmm1, dword ptr [r*+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Body(TEXT("/Script/FortniteGame.FortMovementSet:OnRep_SpeedMultiplier"))
+        .Find("movss xmm1, dword ptr [r*+0x*]; mov rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     SetCustomTimeDilation(this, InCustomTimeDilation);
