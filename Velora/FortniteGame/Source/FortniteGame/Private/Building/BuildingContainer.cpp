@@ -22,6 +22,7 @@
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/WeakObjectPtr.h"
 #include "Scanner.h"
 #include "Detour.h"
 
@@ -272,6 +273,18 @@ bool ABuildingContainer::AthenaPostApplyPlaylistDataTables(bool bApplyRandomUpgr
         .Find("cmp byte ptr [*+0x*], 0x0; jnl 0x*; *; *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .If(GetClass()->FindPropertyByName(FName(TEXT("PotentialRandomUpgrades"))))
+        .Native(TEXT("/Script/FortniteGame.BuildingContainer:SetSearchLootTierGroup"))
+        .Find("mov dl, 0x1; mov r9d, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(GetClass()->FindPropertyByName(FName(TEXT("PotentialRandomUpgrades"))))
+        .Native(TEXT("/Script/FortniteGame.BuildingContainer:SetSearchLootTierGroup"))
+        .Find("mov dl, 0x1; xor r8d, r8d; mov r9d, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Get();
 
@@ -388,7 +401,9 @@ void FFortSearchBounceData::SetSearchingPawn(AFortPlayerPawn* InSearchingPawn)
 {
     static auto SearchingPawn = StaticStruct()->FindPropertyByName(FName(TEXT("SearchingPawn")));
 
-    if (SearchingPawn)
+    if (SearchingPawn && SearchingPawn->IsWeakObjectProperty())
+        *SearchingPawn->ContainerPtrToValuePtr<TWeakObjectPtr<AFortPlayerPawn>>(this) = InSearchingPawn;
+    else if (SearchingPawn)
         *SearchingPawn->ContainerPtrToValuePtr<AFortPlayerPawn*>(this) = InSearchingPawn;
 }
 

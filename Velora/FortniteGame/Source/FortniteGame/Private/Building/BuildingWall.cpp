@@ -5,6 +5,7 @@
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/WeakObjectPtrTemplates.h"
 #include "Scanner.h"
 #include "Detour.h"
 
@@ -77,6 +78,21 @@ void ABuildingWall::Open_Implementation(AController* ControllerInstigator)
         .Find("mov rcx, rax; mov r8b, *; mov r9, [rax]; mov rdx, *; call [r9+0x*]")
         .Find("call [r9+0x*]")
         .LogSlot(TEXT("IOpenableInterface::Open_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:OpenActor"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:OpenActor"))
+        .Call(3)
+        .Find("jmp [r*+0x*]")
+        .LogSlot(TEXT("IOpenableInterface::Open_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:OpenActor"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:OpenActor"))
+        .Call(3)
+        .Find("mov rax, [rax]; mov r*, [rax+0x*]; mov rcx, [rsp+0x*]")
+        .Find("mov r*, [rax+0x*]")
+        .LogSlot(TEXT("IOpenableInterface::Open_Implementation"))
         .InInterfaceVTable(TEXT("/Script/FortniteGame.Default__BuildingWall"), TEXT("/Script/FortniteGame.OpenableInterface")));
 
     static auto DefaultObject = StaticClass()->GetDefaultObject(false);
@@ -126,6 +142,21 @@ void ABuildingWall::Close_Implementation(AController* ControllerInstigator)
         .Find("add [*+0x20], *")
         .Find("mov rcx, rax; mov r8, [rax]; mov rdx, *; call [r8+0x*]")
         .Find("call [r8+0x*]")
+        .LogSlot(TEXT("IOpenableInterface::Close_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:CloseActor"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:CloseActor"))
+        .Call(3)
+        .Find("jmp [r*+0x*]")
+        .LogSlot(TEXT("IOpenableInterface::Close_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:CloseActor"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:CloseActor"))
+        .Call(3)
+        .Find("mov rax, [rax]; mov r*, [rax+0x*]; mov rcx, [rsp+0x*]")
+        .Find("mov r*, [rax+0x*]")
         .LogSlot(TEXT("IOpenableInterface::Close_Implementation"))
         .InInterfaceVTable(TEXT("/Script/FortniteGame.Default__BuildingWall"), TEXT("/Script/FortniteGame.OpenableInterface")));
 
@@ -193,7 +224,36 @@ void ABuildingWall::SetIsDoorOpen(EDoorOpenStyle InDoorOpenStyle, AFortPawn* Int
         .Find("mov r8, *; mov rcx, *; mov dl, 0x1; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
+        .Find("mov rcx, *; mov dl, 0x1; mov r8, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
+
+    static auto bWeakInteractingPawn = Anchor::Exists()
+        .Native(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
+        .Find("call 0x*; mov dl, 0x1; mov r8, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
+        .Find("mov [rsp+0x*], e*; mov dl, 0x1; mov r8, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
+        .Find("mov r8, [r*]; mov rcx, *; mov dl, 0x1; call 0x*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
+        .Find("shl rax, 0x20; or r*, rax; mov rcx, *; mov dl, 0x1; mov r8, *; call 0x*")
+        .Get();
+
+    if (bWeakInteractingPawn)
+    {
+        const TWeakObjectPtr<AFortPawn> WeakInteractingPawn(InteractingPawn);
+
+        ((void (*)(ABuildingWall*, EDoorOpenStyle, uint64))SetIsDoorOpen)(this, InDoorOpenStyle, *(const uint64*)&WeakInteractingPawn);
+        return;
+    }
 
     SetIsDoorOpen(this, InDoorOpenStyle, InteractingPawn);
 }

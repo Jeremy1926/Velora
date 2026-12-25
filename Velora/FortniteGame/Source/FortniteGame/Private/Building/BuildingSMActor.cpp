@@ -318,7 +318,15 @@ UObject* ABuildingSMActor::GetEditModePatternData() const
 {
     static auto EditModePatternData = GetClass()->FindPropertyByName(FName(TEXT("EditModePatternData")));
 
-    return *EditModePatternData->ContainerPtrToValuePtr<UObject*>(this);
+    if (EditModePatternData)
+        return *EditModePatternData->ContainerPtrToValuePtr<UObject*>(this);
+
+    static auto ClassDataStruct = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorClassData"));
+    static auto ClassEditModePatternData = ClassDataStruct ? ClassDataStruct->FindPropertyByName(FName(TEXT("EditModePatternData"))) : nullptr;
+
+    auto ClassData = ClassEditModePatternData ? GetBuildingSMActorClassData() : nullptr;
+
+    return ClassData ? *ClassEditModePatternData->ContainerPtrToValuePtr<UObject*>(ClassData) : nullptr;
 }
 
 void ABuildingSMActor::AttemptSpawnResources(AFortPawn* InstigatorPawn, float Damage, bool bJustHitWeakspot)
@@ -606,9 +614,19 @@ void* ABuildingSMActor::GetBuildingSMActorClassData() const
         .Native(TEXT("/Script/FortniteGame.BuildingSMActor:GetDestructionLootTierGroup"))
         .Find("mov dl, 0x1; call 0x*")
         .Call()
+        .Optional()
         .Get();
 
-    return GetSparseClassData(GetClass(), 1);
+    if (GetSparseClassData)
+        return GetSparseClassData(GetClass(), 1);
+
+    static auto GetBuildingSMActorClassData = Anchor::Function<void* (*)(const ABuildingSMActor*)>(TEXT("ABuildingSMActor::GetBuildingSMActorClassData"))
+        .Native(TEXT("/Script/FortniteGame.BuildingSMActor:GetDestructionLootTierGroup"))
+        .Find("call 0x*; test rax, rax")
+        .Call()
+        .Get();
+
+    return GetBuildingSMActorClassData(this);
 }
 
 FCurveTableRowHandle ABuildingSMActor::GetBuildingResourceAmountOverride() const

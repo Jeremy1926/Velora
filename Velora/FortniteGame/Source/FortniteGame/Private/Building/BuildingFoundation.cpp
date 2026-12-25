@@ -83,6 +83,14 @@ void ABuildingFoundation::SetDynamicFoundationTransform(const TGameValue<FTransf
         .Log(TEXT("ABuildingFoundation::SelectAndStreamInLevel"))
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Last("test byte ptr [*+0x*], 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Caller()
+        .Find("cmp byte ptr [*+0x*], 0x0; js 0x*")
         .DispValue();
 
     static auto bSignBit = Anchor::Exists()
@@ -113,6 +121,14 @@ void ABuildingFoundation::SetDynamicFoundationTransform(const TGameValue<FTransf
         .Caller()
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Last("test byte ptr [*+0x*], 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Caller()
+        .Find("cmp byte ptr [*+0x*], 0x0; js 0x*")
         .Value();
 
     static auto DynamicFoundationRepData = GetClass()->FindPropertyByName(FName(TEXT("DynamicFoundationRepData")));
@@ -123,7 +139,7 @@ void ABuildingFoundation::SetDynamicFoundationTransform(const TGameValue<FTransf
     FlushNetDormancy();
 
     DynamicFoundationTransform->SetPropertyValue_InContainer<FTransform>(this, NewTransform);
-    *((uint8_t*)this + Offset) |= Mask;
+    *((uint8_t*)this + Offset) |= Offset && !Mask ? 0x80 : Mask;
 
     if (!DynamicFoundationRepData)
     {
@@ -173,6 +189,15 @@ void ABuildingFoundation::PostUpdate(EFortBuildingPersistentState PersistentStat
         .Log(TEXT("ABuildingFoundation::SelectAndStreamInLevel"))
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Start()
+        .Or()
+        .If(DETOUR_ORIGINAL(ABuildingFoundation, SetDynamicFoundationTransform) || DETOUR_ORIGINAL(ABuildingFoundation, execSetDynamicFoundationTransform))
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Log(TEXT("ABuildingFoundation::SelectAndStreamInLevel"))
+        .Caller()
         .Inline());
 
     if (!TransformIsSet())
@@ -205,6 +230,14 @@ void ABuildingFoundation::SetDynamicFoundationEnabled(bool bEnabled)
         .Log(TEXT("ABuildingFoundation::SelectAndStreamInLevel"))
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Find("or byte ptr [*+0x*], 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Caller()
+        .Find("test byte ptr [rcx+0x*], 0x*")
         .Disp();
 
     static auto Mask = (uint8_t)Anchor::Offset(TEXT("ABuildingFoundation::bPostUpdateCalled"))
@@ -218,6 +251,14 @@ void ABuildingFoundation::SetDynamicFoundationEnabled(bool bEnabled)
         .Caller()
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Find("or byte ptr [*+0x*], 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Caller()
+        .Find("test byte ptr [rcx+0x*], 0x*")
         .Value();
 
     FlushNetDormancy();
@@ -265,6 +306,14 @@ void ABuildingFoundation::SetDynamicFoundationEnabled(bool bEnabled)
 void ABuildingFoundation::HandleFoundationEnabledChanged()
 {
     DETOUR(ABuildingFoundation, HandleFoundationEnabledChanged, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("jmp 0x*")
+        .Target()
+        .Find("mov rcx, r*; call 0x*; mov r*, [rsp+0x*]; xor r*, rsp")
+        .Find("call 0x*")
+        .Target()
+        .Or()
         .If(FEngineVersion::Current().GetMajor() > 4)
         .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
         .Find("jmp 0x*")
@@ -361,6 +410,12 @@ void ABuildingFoundation::SelectAndStreamInLevel(const FReservedRandomValues* Re
         .Caller()
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
         .Get();
 
     SelectAndStreamInLevel(this, ReservedRandomValues);
@@ -475,6 +530,14 @@ bool ABuildingFoundation::TransformIsSet() const
         .Log(TEXT("ABuildingFoundation::SelectAndStreamInLevel"))
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Last("test byte ptr [*+0x*], 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Caller()
+        .Find("cmp byte ptr [*+0x*], 0x0; js 0x*")
         .Disp();
 
     static auto bSignBit = Anchor::Exists()
@@ -505,12 +568,20 @@ bool ABuildingFoundation::TransformIsSet() const
         .Caller()
         .Reference("call 0x*; or byte ptr [*+0x*], 0x*")
         .Last("test byte ptr [*+0x*], 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingFoundation:OnRep_DynamicFoundationRepData"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Caller()
+        .Find("cmp byte ptr [*+0x*], 0x0; js 0x*")
         .Value();
 
     static auto FoundationEnabledState = GetClass()->FindPropertyByName(FName(TEXT("FoundationEnabledState")));
 
     if (!FoundationEnabledState)
-        return GetDynamicFoundationType() == EDynamicFoundationType::Static || (*((uint8_t*)this + Offset) & Mask);
+        return GetDynamicFoundationType() == EDynamicFoundationType::Static || (*((uint8_t*)this + Offset) & (Offset && !Mask ? 0x80 : Mask));
 
     switch (GetDynamicFoundationType())
     {
@@ -518,7 +589,7 @@ bool ABuildingFoundation::TransformIsSet() const
     case EDynamicFoundationType::StartEnabled_Stationary:
         return true;
     case EDynamicFoundationType::StartEnabled_Dynamic:
-        return (*((uint8_t*)this + Offset) & Mask) != 0;
+        return (*((uint8_t*)this + Offset) & (Offset && !Mask ? 0x80 : Mask)) != 0;
     case EDynamicFoundationType::StartDisabled:
         return *FoundationEnabledState->ContainerPtrToValuePtr<EDynamicFoundationEnabledState>(this) == EDynamicFoundationEnabledState::Enabled;
     }
