@@ -350,7 +350,9 @@ FMulticastScriptDelegate& AFortPlayerPawn::GetOnEnteredAircraft()
 
 AFortAthenaVehicle* AFortPlayerPawn::GetVehicle() const
 {
-    return Cast<AFortAthenaVehicle>(GetVehicleStateLocal().GetVehicle());
+    static auto VehicleStateLocal = StaticClass()->FindPropertyByName(FName(TEXT("VehicleStateLocal")));
+
+    return Cast<AFortAthenaVehicle>(VehicleStateLocal ? GetVehicleStateLocal().GetVehicle() : GetCurrentVehicle());
 }
 
 AActor* AFortPlayerPawn::GetCurrentVehicle() const
@@ -370,6 +372,11 @@ IFortVehicleInterface* AFortPlayerPawn::GetVehicleInterface() const
         .FieldVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "push rbx; *; mov rbx, [rcx+%x]; xor eax, eax; test rbx, rbx", StaticClass()->FindPropertyByName(FName(TEXT("CurrentVehicle"))))
         .Or()
         .FieldVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "push rbx; *; xor eax, eax; mov rbx, [rcx+%x]; test rbx, rbx", StaticClass()->FindPropertyByName(FName(TEXT("CurrentVehicle"))))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:GetVehicleOverrideExit"))
+        .CallUntil("mov rax, [rcx]; call [rax+0x*]; *; *; *; *")
+        .Find("mov rax, [rcx]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Optional()
         .Get();
 
@@ -393,12 +400,21 @@ void AFortPlayerPawn::SetHeldObject(AActor* InHeldObject)
 AFortAthenaVehicle* AFortPlayerPawn::ServerOnExitVehicle(ETryExitVehicleBehavior ExitForceBehavior)
 {
     static auto bExitForceBehavior = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:ServerOnExitVehicle")))->FindPropertyByName(FName(TEXT("ExitForceBehavior"))) != nullptr;
+    static auto bVehicleExitData = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:ServerOnExitVehicle")))->FindPropertyByName(FName(TEXT("VehicleExitData"))) != nullptr;
     static auto ServerOnExitVehicle = Anchor::Function<const void*>(TEXT("AFortPlayerPawn::ServerOnExitVehicle"))
         .Native(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerOnExitVehicle"))
         .Get();
 
     if (bExitForceBehavior)
         return ((AFortAthenaVehicle* (*)(AFortPlayerPawn*, ETryExitVehicleBehavior))ServerOnExitVehicle)(this, ExitForceBehavior);
+
+    if (bVehicleExitData)
+    {
+        FVehicleExitData VehicleExitData;
+        VehicleExitData.ExitForceBehavior = ExitForceBehavior;
+
+        return ((AFortAthenaVehicle* (*)(AFortPlayerPawn*, const FVehicleExitData&))ServerOnExitVehicle)(this, VehicleExitData);
+    }
 
     return ((AFortAthenaVehicle* (*)(AFortPlayerPawn*))ServerOnExitVehicle)(this);
 }
@@ -1506,9 +1522,16 @@ void AFortPlayerPawn::execPushGliderOverride(FFrame& Stack, void* const Z_Param_
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortPlayerPawn:PushGliderOverride")));
 
+    static auto bHasPopOverrideOnLand = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:PushGliderOverride")))->FindPropertyByName(FName(TEXT("bPopOverrideOnLand"))) != nullptr;
+
     UAthenaGliderItemDefinition* InGliderOverride = nullptr;
+    uint32 bPopOverrideOnLand = 0;
 
     Stack.StepCompiledIn(&InGliderOverride);
+
+    if (bHasPopOverrideOnLand)
+        Stack.StepCompiledIn(&bPopOverrideOnLand);
+
     Stack.Code += !!Stack.Code;
 
     PushGliderOverride(InGliderOverride);

@@ -33,6 +33,19 @@ enum class ETryExitVehicleBehavior : uint8
     ForceAlways,
 };
 
+struct FVehicleExitLocationSelectionData
+{
+    uint8 SelectionBehavior = 0;
+    TGameValue<FVector> Location;
+};
+
+struct FVehicleExitData
+{
+    ETryExitVehicleBehavior ExitForceBehavior = ETryExitVehicleBehavior::ForceOnBlocking;
+    bool bDestroyVehicleWhenForced = true;
+    FVehicleExitLocationSelectionData ExitSelectionData;
+};
+
 enum class EFortDBNOCarryEvent : uint8
 {
     PickedUp,

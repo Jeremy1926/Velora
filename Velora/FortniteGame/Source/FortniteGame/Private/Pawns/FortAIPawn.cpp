@@ -157,9 +157,16 @@ void AFortAIPawn::execDropAllItems(FFrame& Stack, void* const Z_Param__Result)
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortAIPawn:DropAllItems")));
 
+    static auto bHasInstigatorActor = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAIPawn:DropAllItems")))->FindPropertyByName(FName(TEXT("InstigatorActor"))) != nullptr;
+
     uint32 bSpawnPickups = 0;
+    AActor* InstigatorActor = nullptr;
 
     Stack.StepCompiledIn(&bSpawnPickups);
+
+    if (bHasInstigatorActor)
+        Stack.StepCompiledIn(&InstigatorActor);
+
     Stack.Code += !!Stack.Code;
 
     DropAllItems(!!bSpawnPickups);
