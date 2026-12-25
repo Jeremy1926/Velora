@@ -2127,6 +2127,18 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_SetExecutionStatus.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotDigestedSkillSet.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotEvaluator.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotWarmupDigestedSkillSet.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Warmup.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\AIController.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes</Filter>
     </ClInclude>
@@ -3360,6 +3372,18 @@
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_SetExecutionStatus.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotDigestedSkillSet.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotEvaluator.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotWarmupDigestedSkillSet.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Warmup.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\AIController.cpp">

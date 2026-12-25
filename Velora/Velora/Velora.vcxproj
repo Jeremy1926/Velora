@@ -548,6 +548,10 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Athena\Abilities\FortGameplayAbilityAthena_PeriodicItemGrant.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Athena\FortServerBotManagerAthena.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\AIController.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Warmup.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotWarmupDigestedSkillSet.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotEvaluator.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotDigestedSkillSet.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_SetExecutionStatus.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_AIEvaluator.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\AI\FortBT\FortBTDecorator_ExecutionStatus.h" />
@@ -998,6 +1002,10 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\AI\FortAthenaAIBotController.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Athena\AI\FortAthenaAIBotInventoryItems.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\AIController.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Warmup.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotWarmupDigestedSkillSet.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotEvaluator.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotDigestedSkillSet.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_SetExecutionStatus.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_AIEvaluator.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\AI\FortBT\FortBTDecorator_ExecutionStatus.cpp" />
