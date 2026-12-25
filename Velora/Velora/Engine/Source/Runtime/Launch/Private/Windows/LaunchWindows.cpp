@@ -1,5 +1,6 @@
 #include "pch.h"
 #include <ctime>
+#include "Containers/Set.h"
 #include "Math/UnrealMathUtility.h"
 #include "Misc/EngineVersion.h"
 #include "Misc/OutputDeviceFile.h"
@@ -18,6 +19,7 @@
 static auto bGameLayoutDecided = []
 {
     UE::LWC::IsEnabled();
+    UE::CompactSet::IsEnabled();
     FName::IsOutlineNumber();
 
     return true;
