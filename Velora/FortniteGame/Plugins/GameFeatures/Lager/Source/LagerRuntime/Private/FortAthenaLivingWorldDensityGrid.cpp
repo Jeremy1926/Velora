@@ -210,6 +210,11 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Find("call 0x*")
         .Target()
         .Has("movss xmm0, dword ptr [r*+0x24]")
+        .Or()
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("call 0x*")
+        .Target()
+        .Is("mov eax, [rdx]; mov edx, 0xffffffff; xorps xmm0, xmm0; cmp rax, rdx; jz 0x*; test byte ptr [rcx+0x*], 0x1")
         .Get();
 
     static auto GetPreRegistrationDensityRange = Anchor::Optional<float (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetPreRegistrationDensityRange"))
@@ -217,6 +222,11 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Find("call 0x*", 2)
         .Target()
         .Has("movss xmm0, dword ptr [r*+0x28]")
+        .Or()
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("call 0x*", 2)
+        .Target()
+        .Is("mov eax, [rdx]; mov edx, 0xffffffff; xorps xmm0, xmm0; cmp rax, rdx; jz 0x*; test byte ptr [rcx+0x*], 0x1")
         .Get();
 
     static auto RemoveRegistration = Anchor::Optional<void (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::RemoveRegistration"))
