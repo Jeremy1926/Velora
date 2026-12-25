@@ -4,6 +4,8 @@
 #include "Athena/FortGameStateAthena.h"
 #include "Athena/FortPlayerPawnAthena.h"
 #include "Athena/FortPlayerStateAthena.h"
+#include "Athena/Cosmetics/AthenaPickaxeItemDefinition.h"
+#include "FortKismetLibrary.h"
 #include "Items/FortWorldItemDefinition.h"
 #include "Components/FortControllerComponent_Aircraft.h"
 #include "Components/FortControllerComponent_InventoryService.h"
@@ -62,6 +64,16 @@ UAthenaPickaxeItemDefinition*& FFortAthenaLoadout::GetPickaxe()
     static auto Pickaxe = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaLoadout")))->FindPropertyByName(FName(TEXT("Pickaxe")));
 
     return *Pickaxe->ContainerPtrToValuePtr<UAthenaPickaxeItemDefinition*>(this);
+}
+
+FCosmeticLoadoutActiveArchetype::FCosmeticLoadoutActiveArchetype(const FCosmeticLoadoutActiveArchetype& Other)
+{
+    memcpy(this, &Other, GetTypeSize());
+}
+
+int32 FCosmeticLoadoutActiveArchetype::GetTypeSize()
+{
+    return FGameplayTag::GetTypeSize() * 2;
 }
 
 UClass* AFortPlayerControllerAthena::StaticClass()
@@ -388,6 +400,50 @@ UAthenaPickaxeItemDefinition* AFortPlayerControllerAthena::GetCustomizationPicka
         return Pickaxe;
 
     return GetItemDefinitionFromLoadoutWithController ? GetItemDefinitionFromLoadoutWithController(this, FGameplayTag::RequestGameplayTag(FName(TEXT("LoadoutSlot.Pickaxe")), false)) : nullptr;
+}
+
+void AFortPlayerControllerAthena::ServerSetMultiProductCosmeticLoadout_Implementation(const FCosmeticLoadout& Loadout, const TArray<FCosmeticLoadoutActiveArchetype>& Archetypes, uint32 ShuffleValue)
+{
+    DETOUR(AFortPlayerControllerAthena, ServerSetMultiProductCosmeticLoadout_Implementation, Anchor::Hook()
+        .If(::Anchor::Exists().String("Resolution went async - publish deferred until the load completes").Get())
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerSetMultiProductCosmeticLoadout"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto SetCosmeticLoadout = Anchor::Function<void (*)(UActorComponent*, const FCosmeticLoadout&)>(TEXT("UFortControllerComponent_CosmeticLoadout::SetCosmeticLoadout"))
+        .String("Resolution went async - publish deferred until the load completes")
+        .Start()
+        .Get();
+
+    static auto CosmeticLoadoutComponent = GetClass()->FindPropertyByName(FName(TEXT("CosmeticLoadoutComponent")));
+
+    auto LoadoutComponent = *CosmeticLoadoutComponent->ContainerPtrToValuePtr<UActorComponent*>(this);
+
+    if (!LoadoutComponent)
+        return;
+
+    static auto ActiveArchetypes = LoadoutComponent->GetClass()->FindPropertyByName(FName(TEXT("ActiveArchetypes")));
+    static auto AuthCachedShuffleValue = LoadoutComponent->GetClass()->FindPropertyByName(FName(TEXT("AuthCachedShuffleValue")));
+
+    SetCosmeticLoadout(LoadoutComponent, Loadout);
+
+    *ActiveArchetypes->ContainerPtrToValuePtr<TArray<FCosmeticLoadoutActiveArchetype>>(LoadoutComponent) = Archetypes;
+    *AuthCachedShuffleValue->ContainerPtrToValuePtr<uint32>(LoadoutComponent) = ShuffleValue;
+
+    auto Pawn = GetMyFortPawn();
+    auto FortPlayerState = Cast<AFortPlayerState>(GetPlayerState());
+    auto Pickaxe = Pawn && FortPlayerState ? GetCustomizationPickaxe() : nullptr;
+
+    if (!Pickaxe)
+        return;
+
+    FortPlayerState->ApplyCharacterCustomization(Pawn);
+
+    if (!K2_FindExistingItemForDefinition(Pickaxe->GetWeaponDefinition(), false))
+        UFortKismetLibrary::K2_GiveItemToPlayer(this, Pickaxe->GetWeaponDefinition(), 1);
 }
 
 void AFortPlayerControllerAthena::ClientEquipItem(const FGuid& ItemGuid, bool bForceExecution)

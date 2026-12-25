@@ -30,6 +30,20 @@ struct FFortAthenaLoadout
     UAthenaPickaxeItemDefinition*& GetPickaxe();
 };
 
+struct FCosmeticLoadout;
+
+struct FCosmeticLoadoutActiveArchetype
+{
+    FCosmeticLoadoutActiveArchetype(const FCosmeticLoadoutActiveArchetype& Other);
+
+    static int32 GetTypeSize();
+};
+
+template<>
+class TArray<FCosmeticLoadoutActiveArchetype, FDefaultAllocator> : public TRuntimeSizedArray<FCosmeticLoadoutActiveArchetype>
+{
+};
+
 struct FQuickBarEquippedItemGuids
 {
     static UScriptStruct* StaticStruct();
@@ -61,6 +75,8 @@ public:
     FFortAthenaLoadout* GetCustomizationLoadout();
 
     UAthenaPickaxeItemDefinition* GetCustomizationPickaxe();
+
+    void ServerSetMultiProductCosmeticLoadout_Implementation(const FCosmeticLoadout& Loadout, const TArray<FCosmeticLoadoutActiveArchetype>& Archetypes, uint32 ShuffleValue);
 
     void ClientEquipItem(const FGuid& ItemGuid, bool bForceExecution);
 
