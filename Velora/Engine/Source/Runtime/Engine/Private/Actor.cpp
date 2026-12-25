@@ -1046,6 +1046,10 @@ UNetConnection* AActor::GetNetConnection() const
         .Start()
         .Find("mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test rax, rax; jz 0x*; mov r*, [r*+0x*]; mov edx, [rax+0x*]")
         .Find("call [rax+0x*]")
+        .Or()
+        .FieldVirtual(TEXT("/Script/Engine.Default__Actor"), "mov rax, [rcx+%x]; ret", GetClass()->FindPropertyByName(FName(TEXT("Owner"))))
+        .SlotShift(TEXT("/Script/Engine.Default__Actor"), 0x18)
+        .IsVirtual(TEXT("/Script/Engine.Default__Actor"), "mov rcx, [rcx+0x*]; xor eax, eax; test rcx, rcx; jnz 0x*; ret; mov rax, [rcx]; jmp [rax+0x*]")
         .Get();
 
     return GetNetConnection(this);
