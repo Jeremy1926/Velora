@@ -4,6 +4,9 @@
 #include "Scanner.h"
 
 FUObjectArray& GUObjectArray = *(FUObjectArray*)(Anchor::Data<uint8_t*>(TEXT("GUObjectArray.ObjObjects"))
+    .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+    .Start()
+    .Has("mov r*, 0x3fff00000000")
     .String(TEXT("UObject serial numbers overflowed (trying to allocate serial number %d)."))
     .Start()
     .Has("lock xadd [rcx+0x*], e*")
@@ -158,6 +161,9 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
 int32 FUObjectArray::AllocateSerialNumber(int32 Index)
 {
     static auto AllocateSerialNumber = Anchor::Optional<int32 (*)(void*, int32)>(TEXT("FUObjectArray::AllocateSerialNumber"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
         .String(TEXT("UObject serial numbers overflowed (trying to allocate serial number %d)."))
         .Start()
         .Has("lock xadd [rcx+0x*], e*")
