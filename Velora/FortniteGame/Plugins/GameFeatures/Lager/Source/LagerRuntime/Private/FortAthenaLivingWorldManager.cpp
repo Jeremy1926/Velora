@@ -4560,7 +4560,9 @@ void UFortAthenaLivingWorldManager::GenerateEventsFromRuntimes()
     if (!Config)
         return;
 
-    if ((int32)Config->GetMaxActorCount().GetValueAtLevel(0.0f) - GetTotalActorCount() <= 0)
+    const int32 MaxActorCount = (int32)Config->GetMaxActorCount().GetValueAtLevel(0.0f);
+
+    if ((MaxActorCount >= 0 || !HasBudgetResults()) && MaxActorCount - GetTotalActorCount() <= 0)
         return;
 
     TArray<FFortAthenaLivingWorldCategory*> Categories;
@@ -4882,6 +4884,9 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
     static auto ComputeEventRuntimeSpawnData = GetComputeEventRuntimeSpawnData();
     static auto NextEventRequestID = 0;
     static TSet<const UObject*> NoProviderEventDatas;
+
+    if (HasBudgetResults() && ActorBudget == 0x7FFFFFFF)
+        ActorBudget = FMath::Max(0, (int32)GetConfig()->GetMaxActorCount().GetValueAtLevel(0.0f) - GetTotalActorCount());
 
     if (ActorBudget == 0 || EventInstanceBudget == 0 || !Category)
         return;
