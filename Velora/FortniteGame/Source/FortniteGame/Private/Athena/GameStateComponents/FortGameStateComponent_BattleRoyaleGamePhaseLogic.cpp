@@ -508,9 +508,9 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::OnAircraftExitedDropZon
         if (!AircraftComponent || !AircraftComponent->IsInAircraft())
             continue;
 
-        AircraftComponent->GetIsAttemptingAircraftJump() = true;
+        AircraftComponent->SetIsAttemptingAircraftJump(true);
         GameMode->RestartPlayer(PlayerController);
-        AircraftComponent->GetIsAttemptingAircraftJump() = false;
+        AircraftComponent->SetIsAttemptingAircraftJump(false);
     }
 
     if (++GetNumAircraftsExitedDropZone() < GetAircrafts_GameState().Num())

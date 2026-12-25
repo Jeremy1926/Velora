@@ -12,5 +12,7 @@ public:
 
     bool& GetIsAttemptingAircraftJump();
 
+    void SetIsAttemptingAircraftJump(bool bIsAttemptingAircraftJump);
+
     void ServerAttemptAircraftJump_Implementation(TGameValue<FRotator> GameClientRotation);
 };

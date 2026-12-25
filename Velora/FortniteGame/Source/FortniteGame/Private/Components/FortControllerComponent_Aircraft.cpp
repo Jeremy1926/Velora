@@ -58,6 +58,34 @@ bool& UFortControllerComponent_Aircraft::GetIsAttemptingAircraftJump()
     return *(bool*)((uint8_t*)this + bIsAttemptingAircraftJump);
 }
 
+void UFortControllerComponent_Aircraft::SetIsAttemptingAircraftJump(bool bIsAttemptingAircraftJump)
+{
+    static auto AttemptingAircraftJumpFlags = Anchor::Offset(TEXT("UFortControllerComponent_Aircraft::AttemptingAircraftJumpFlags"))
+        .String(TEXT("FortGameModeAthena::FinishRestartPlayer -- Found potential teleport spot. Retrying."))
+        .Start()
+        .Find("call [rax+0x*]; test rax, rax; jz 0x*; xor *, *; test byte ptr [rax+0x*], 0x*")
+        .Find("test byte ptr [rax+0x*], 0x*")
+        .Optional()
+        .Disp();
+
+    static auto AttemptingAircraftJumpMask = (uint8)Anchor::Offset(TEXT("UFortControllerComponent_Aircraft::AttemptingAircraftJumpMask"))
+        .String(TEXT("FortGameModeAthena::FinishRestartPlayer -- Found potential teleport spot. Retrying."))
+        .Start()
+        .Find("call [rax+0x*]; test rax, rax; jz 0x*; xor *, *; test byte ptr [rax+0x*], 0x*")
+        .Find("test byte ptr [rax+0x*], 0x*")
+        .Optional()
+        .Imm();
+
+    if (AttemptingAircraftJumpFlags <= 0)
+    {
+        GetIsAttemptingAircraftJump() = bIsAttemptingAircraftJump;
+        return;
+    }
+
+    auto& Flags = *((uint8*)this + AttemptingAircraftJumpFlags);
+    Flags = bIsAttemptingAircraftJump ? Flags | AttemptingAircraftJumpMask : Flags & ~AttemptingAircraftJumpMask;
+}
+
 void UFortControllerComponent_Aircraft::ServerAttemptAircraftJump_Implementation(TGameValue<FRotator> GameClientRotation)
 {
     DETOUR(UFortControllerComponent_Aircraft, ServerAttemptAircraftJump_Implementation, Anchor::Hook()
@@ -88,7 +116,7 @@ void UFortControllerComponent_Aircraft::ServerAttemptAircraftJump_Implementation
     if (!PlayerController)
         return;
 
-    GetIsAttemptingAircraftJump() = true;
+    SetIsAttemptingAircraftJump(true);
 
     if (IsInAircraft())
     {
@@ -98,7 +126,7 @@ void UFortControllerComponent_Aircraft::ServerAttemptAircraftJump_Implementation
         PlayerController->SetControlRotation(ClientRotation);
     }
 
-    GetIsAttemptingAircraftJump() = false;
+    SetIsAttemptingAircraftJump(false);
 
     auto PlayerControllerAthena = Cast<AFortPlayerControllerAthena>(PlayerController);
     auto PlayerState = PlayerControllerAthena ? Cast<AFortPlayerStateAthena>(PlayerControllerAthena->GetPlayerState()) : nullptr;
