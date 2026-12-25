@@ -1640,10 +1640,13 @@ namespace Anchor
                 return true;
             }
 
-            if (Instruction.Info.mnemonic == ZYDIS_MNEMONIC_SUB && FindConstant(Begin, Instruction.Address, ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value), Key))
+            if (Instruction.Info.mnemonic == ZYDIS_MNEMONIC_SUB)
             {
                 bMerged = true;
-                Registers[Slot] = Commit(Commit(Whole(), FDecoder::EOperation::Neg, Width, 0), FDecoder::EOperation::Add, Width, Key);
+                Registers[Slot] = Commit(Whole(), FDecoder::EOperation::Neg, Width, 0);
+
+                if (FindConstant(Begin, Instruction.Address, ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value), Key))
+                    Registers[Slot] = Commit(Registers[Slot], FDecoder::EOperation::Add, Width, Key);
 
                 return true;
             }
@@ -1962,12 +1965,12 @@ namespace Anchor
 
         bool IsAlone(uint8_t Size, const FRegister& Input) const
         {
-            return Size == Width && Input.Terms == Whole().Terms && std::count_if(std::begin(Registers), std::end(Registers), [](auto& Register) { return Register.State == EState::Value; }) == 1;
+            return Size == Width && !Input.Constant && Input.Terms == Whole().Terms && std::count_if(std::begin(Registers), std::end(Registers), [](auto& Register) { return Register.State == EState::Value; }) == 1;
         }
 
         FRegister Shift(ZydisMnemonic Mnemonic, uint8_t Size, const FRegister& Input, uint32_t Amount)
         {
-            if (Input.State != EState::Value)
+            if (Input.State != EState::Value || Input.Constant)
                 return FRegister();
 
             if ((Mnemonic == ZYDIS_MNEMONIC_ROL || Mnemonic == ZYDIS_MNEMONIC_ROR) && IsAlone(Size, Input))
@@ -1992,7 +1995,7 @@ namespace Anchor
 
         FRegister Swap(uint8_t Size, const FRegister& Input)
         {
-            if (Input.State != EState::Value)
+            if (Input.State != EState::Value || Input.Constant)
                 return FRegister();
 
             if (IsAlone(Size, Input))
@@ -2029,10 +2032,11 @@ namespace Anchor
                 if (Left.Terms.size() == 1 && Right.Terms.size() == 1 && !Left.Terms[0].first && Right.Terms[0].first && Right.Terms[0].second == Left.Terms[0].second << Right.Terms[0].first && (Mnemonic == ZYDIS_MNEMONIC_ADD || Mnemonic == ZYDIS_MNEMONIC_SUB))
                     return Commit(Left, FDecoder::EOperation::Mul, Size, Mnemonic == ZYDIS_MNEMONIC_ADD ? 1 + (1ull << Right.Terms[0].first) : 1 - (1ull << Right.Terms[0].first));
 
-                if ((Covered & Added) || (Mnemonic != ZYDIS_MNEMONIC_OR && Mnemonic != ZYDIS_MNEMONIC_XOR && Mnemonic != ZYDIS_MNEMONIC_ADD))
+                if ((Covered & Added) || ((Left.Constant || Right.Constant) && (Mnemonic != ZYDIS_MNEMONIC_ADD || Size != 64)) || (Mnemonic != ZYDIS_MNEMONIC_OR && Mnemonic != ZYDIS_MNEMONIC_XOR && Mnemonic != ZYDIS_MNEMONIC_ADD))
                     return FRegister();
 
                 Left.Terms.insert(Left.Terms.end(), Right.Terms.begin(), Right.Terms.end());
+                Left.Constant += Right.Constant;
 
                 return Truncate(Left, Size);
             }
@@ -2049,6 +2053,9 @@ namespace Anchor
             switch (Mnemonic)
             {
             case ZYDIS_MNEMONIC_AND:
+                if (Left.Constant)
+                    return FRegister();
+
                 for (auto& Term : Left.Terms)
                     Term.second &= Right.Constant;
 
@@ -2056,6 +2063,13 @@ namespace Anchor
             case ZYDIS_MNEMONIC_XOR:
                 return Commit(Left, FDecoder::EOperation::Xor, Size, Right.Constant);
             case ZYDIS_MNEMONIC_ADD:
+                if (Size == 64 && Left.Terms != Whole().Terms && std::count_if(std::begin(Registers), std::end(Registers), [](auto& Register) { return Register.State == EState::Value; }) > 1)
+                {
+                    Left.Constant += Right.Constant;
+
+                    return Left;
+                }
+
                 return Commit(Left, FDecoder::EOperation::Add, Size, Right.Constant);
             case ZYDIS_MNEMONIC_SUB:
                 return Commit(Left, FDecoder::EOperation::Sub, Size, Right.Constant);
@@ -2078,11 +2092,14 @@ namespace Anchor
         {
             auto Mask = std::min<uint8_t>(Size, Width) == 64 ? ~0ull : 0xFFFFFFFFull;
 
-            if (Input.Terms.size() == 1 && !Input.Terms[0].first && (Input.Terms[0].second & Mask) == Mask)
-                return;
+            if (Input.Terms.size() != 1 || Input.Terms[0].first || (Input.Terms[0].second & Mask) != Mask)
+            {
+                for (auto [Rotation, Part] : Input.Terms)
+                    Push(FDecoder::EOperation::Gather, (uint8_t)Rotation, Part);
+            }
 
-            for (auto [Rotation, Part] : Input.Terms)
-                Push(FDecoder::EOperation::Gather, (uint8_t)Rotation, Part);
+            if (Input.Constant)
+                Push(FDecoder::EOperation::Add, 64, Input.Constant);
         }
 
         FRegister Commit(const FRegister& Input, FDecoder::EOperation Operation, uint8_t Size, uint64_t Value)
