@@ -29,7 +29,13 @@ public:
 
     FSimpleMulticastDelegate& GetOnRequestEvaluation();
 
+    void UpdateExecutionStatus(UBlackboardComponent* BlackboardComp, EExecutionStatus ExecutionStatus);
+
+    uint16 GetOwnExecutionStatusKeyID() const;
+
     uint16 GetExecutionStatusKeyID(UBehaviorTreeComponent& OwnerComp, const FName& KeyName) const;
+
+    uint16 GetLocationKeyID(UBehaviorTreeComponent& OwnerComp, const FName& KeyName) const;
 
     static EExecutionStatus GetExecutionStatus(const UBlackboardComponent* BlackboardComp, uint16 KeyID);
 

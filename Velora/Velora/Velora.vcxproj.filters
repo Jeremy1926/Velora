@@ -2255,6 +2255,12 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_PerceptionCheck.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
@@ -3581,6 +3587,12 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_PerceptionCheck.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>

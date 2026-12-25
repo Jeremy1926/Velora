@@ -70,6 +70,45 @@ uint16 UFortAthenaAIEvaluator::GetExecutionStatusKeyID(UBehaviorTreeComponent& O
     return *GetExecutionStatusKeyID(this, &KeyID, OwnerComp, KeyName, false);
 }
 
+uint16 UFortAthenaAIEvaluator::GetLocationKeyID(UBehaviorTreeComponent& OwnerComp, const FName& KeyName) const
+{
+    static auto GetLocationKeyID = Anchor::Function<uint16* (*)(const UFortAthenaAIEvaluator*, uint16*, UBehaviorTreeComponent&, const FName&, uint8)>(TEXT("UFortAthenaAIEvaluator::GetLocationKeyID"))
+        .Virtual(TEXT("/Script/FortniteAIServer.Default__FortAthenaBTService_AIEvaluator"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov r8b, 0x1; mov r9b, 0x1; add rsp, 0x20"); })
+        .FindEither("jmp [r*+0x*]", "mov r10, [r*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteAI.Default__FortAthenaAIBotEvaluator_Loot"), -0x10)
+        .Find("mov byte ptr [rsp+0x20], 0x0")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    uint16 KeyID = 0xFFFF;
+
+    return *GetLocationKeyID(this, &KeyID, OwnerComp, KeyName, 1);
+}
+
+void UFortAthenaAIEvaluator::UpdateExecutionStatus(UBlackboardComponent* BlackboardComp, EExecutionStatus ExecutionStatus)
+{
+    static auto UpdateExecutionStatus = Anchor::VirtualFunction<void (*)(UFortAthenaAIEvaluator*, UBlackboardComponent*, EExecutionStatus)>(TEXT("UFortAthenaAIEvaluator::UpdateExecutionStatus"))
+        .Virtual(TEXT("/Script/FortniteAIServer.Default__FortAthenaBTService_AIEvaluator"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov r8b, 0x1; mov r9b, 0x1; add rsp, 0x20"); })
+        .FindEither("jmp [r*+0x*]", "mov r10, [r*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteAI.Default__FortAthenaAIEvaluator"), 0x20)
+        .Get();
+
+    UpdateExecutionStatus(this, BlackboardComp, ExecutionStatus);
+}
+
+uint16 UFortAthenaAIEvaluator::GetOwnExecutionStatusKeyID() const
+{
+    static auto ExecutionStatusKeyID = Anchor::Offset(TEXT("UFortAthenaAIEvaluator::ExecutionStatusKeyID"))
+        .Virtual(TEXT("/Script/FortniteAIServer.Default__FortAthenaBTService_AIEvaluator"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov r8b, 0x1; mov r9b, 0x1; add rsp, 0x20"); })
+        .FindEither("jmp [r*+0x*]", "mov r10, [r*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteAI.Default__FortAthenaAIEvaluator"), -0x10)
+        .Find("cmp word ptr [r*+0x*], 0xffff")
+        .Disp();
+
+    return *(const uint16*)((const uint8*)this + ExecutionStatusKeyID);
+}
+
 EExecutionStatus UFortAthenaAIEvaluator::GetExecutionStatus(const UBlackboardComponent* BlackboardComp, uint16 KeyID)
 {
     return KeyID == 0xFFFF ? EExecutionStatus::ExecutionError : (EExecutionStatus)BlackboardComp->GetValue<UBlackboardKeyType_Enum>(KeyID);

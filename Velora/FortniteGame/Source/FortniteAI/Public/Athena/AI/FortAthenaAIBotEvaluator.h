@@ -12,4 +12,6 @@ public:
     void OnInit(UBehaviorTreeComponent& OwnerComp);
 
     AFortAthenaAIBotController* GetCachedBotController() const;
+
+    UBlackboardComponent* GetBotBlackboardComponent() const;
 };

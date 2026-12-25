@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Athena/AI/FortAthenaAIBotEvaluator.h"
+#include "AI/FortAthenaAIBotController.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
@@ -28,4 +29,13 @@ AFortAthenaAIBotController* UFortAthenaAIBotEvaluator::GetCachedBotController() 
     static auto CachedBotController = StaticClass()->FindPropertyByName(FName(TEXT("CachedBotController")));
 
     return *CachedBotController->ContainerPtrToValuePtr<AFortAthenaAIBotController*>(this);
+}
+
+UBlackboardComponent* UFortAthenaAIBotEvaluator::GetBotBlackboardComponent() const
+{
+    static auto Blackboard = AAIController::StaticClass()->FindPropertyByName(FName(TEXT("Blackboard")));
+
+    auto BotController = GetCachedBotController();
+
+    return BotController ? *Blackboard->ContainerPtrToValuePtr<UBlackboardComponent*>(BotController) : nullptr;
 }
