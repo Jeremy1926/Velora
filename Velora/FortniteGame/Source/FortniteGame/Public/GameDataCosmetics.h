@@ -3,6 +3,8 @@
 #include "Engine/DataAsset.h"
 #include "UObject/AssetPtr.h"
 
+class UAthenaPickaxeItemDefinition;
+
 class UGameDataCosmetics : public UPrimaryDataAsset
 {
 public:
@@ -11,4 +13,6 @@ public:
     const TAssetPtr<UClass>& GetEmoteGameplayAbility() const;
 
     const TAssetPtr<UClass>* GetSprayGameplayAbility() const;
+
+    static UAthenaPickaxeItemDefinition* GetFallbackPickaxe();
 };

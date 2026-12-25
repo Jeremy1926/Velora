@@ -6,6 +6,8 @@
 #include "Athena/FortPlayerStateAthena.h"
 #include "Athena/Cosmetics/AthenaPickaxeItemDefinition.h"
 #include "FortKismetLibrary.h"
+#include "FortniteGame.h"
+#include "GameDataCosmetics.h"
 #include "Items/FortItem.h"
 #include "Items/FortWorldItemDefinition.h"
 #include "Components/FortControllerComponent_Aircraft.h"
@@ -440,10 +442,21 @@ UAthenaPickaxeItemDefinition* AFortPlayerControllerAthena::GetCustomizationPicka
 
 void AFortPlayerControllerAthena::GivePickaxe()
 {
-    auto Pickaxe = GetCustomizationPickaxe();
+    auto FallbackPickaxe = UGameDataCosmetics::GetFallbackPickaxe();
+    auto CustomizationPickaxe = GetCustomizationPickaxe();
+    auto Pickaxe = CustomizationPickaxe ? CustomizationPickaxe : FallbackPickaxe;
 
     if (Pickaxe && !K2_FindExistingItemForDefinition(Pickaxe->GetWeaponDefinition(), false))
+    {
+        if (!CustomizationPickaxe)
+        {
+            UE_LOG(LogVelora, Log, TEXT("No pickaxe in the loadout of %s, giving the default pickaxe"), *GetName());
+        }
+
         UFortKismetLibrary::K2_GiveItemToPlayer(this, Pickaxe->GetWeaponDefinition(), 1);
+    }
+
+    RemoveReplacedPickaxe(FallbackPickaxe);
 }
 
 void AFortPlayerControllerAthena::RemoveReplacedPickaxe(UAthenaPickaxeItemDefinition* Pickaxe)
