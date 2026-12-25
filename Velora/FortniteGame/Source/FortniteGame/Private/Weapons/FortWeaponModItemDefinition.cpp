@@ -71,6 +71,8 @@ bool UFortWeaponModItemDefinition::CanBeUsedByWeaponDefinition(const UFortWeapon
         .Find("test rcx, rcx; jz 0x*; call 0x*; mov *, al")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:ModAllowedOnWeaponDefinition"))
         .Get();
 
     return CanBeUsedByWeaponDefinition(this, WeaponDefinition);

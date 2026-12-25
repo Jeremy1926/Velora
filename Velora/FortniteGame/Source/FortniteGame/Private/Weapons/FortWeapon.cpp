@@ -76,6 +76,10 @@ void AFortWeapon::PlayWeaponFireFX(bool bPersistentFire)
         .Start()
         .Log(TEXT("AFortWeapon::PlayWeaponFireFX"))
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortWeapon"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:PlayWeaponFireFX"))
+        .Find("setnz *")
+        .Find("call [rax+0x*]")
         .Get();
 
     PlayWeaponFireFX(this, bPersistentFire);
@@ -459,6 +463,8 @@ const TArray<FFortWeaponModSlot>& AFortWeapon::GetWeaponModSlots() const
 bool AFortWeapon::CanAddWeaponMod(const UFortWeaponModItemDefinition* WeaponMod) const
 {
     static auto CanAddWeaponMod = Anchor::Function<bool (*)(const AFortWeapon*, const UFortWeaponModItemDefinition*)>(TEXT("AFortWeapon::CanAddWeaponMod"))
+        .Native(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:CanApplyModToWeapon"))
+        .Or()
         .Exec(TEXT("/Script/WeaponModsCodeRuntime.FortWeaponModStationComponent:ServerPurchaseWeaponModForWeapon"))
         .Find("add [*+0x20], *")
         .Find("call [rax+0x*]")
@@ -472,6 +478,16 @@ bool AFortWeapon::CanAddWeaponMod(const UFortWeaponModItemDefinition* WeaponMod)
 
 bool AFortWeapon::AddWeaponModSlot(const FFortWeaponModSlot& WeaponModSlot)
 {
+    static auto VirtualAddWeaponModSlot = Anchor::VirtualFunction<bool (*)(AFortWeapon*, const FFortWeaponModSlot&, bool)>(TEXT("AFortWeapon::AddWeaponModSlot"))
+        .Native(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryAddPreviewWeaponMod"))
+        .Find("mov r8b, 0x1; call [rax+0x*]; test al, al")
+        .Find("call [rax+0x*]")
+        .Optional()
+        .Get();
+
+    if (VirtualAddWeaponModSlot)
+        return VirtualAddWeaponModSlot(this, WeaponModSlot, true);
+
     static auto AddWeaponModSlot = Anchor::Function<bool (*)(AFortWeapon*, const FFortWeaponModSlot&)>(TEXT("AFortWeapon::AddWeaponModSlot"))
         .Exec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryAddPreviewWeaponMod"))
         .Find("mov byte ptr [rbp-0x*], 0x1; call 0x*; test al, al")
@@ -497,6 +513,11 @@ bool AFortWeapon::AddWeaponModSlot(const FFortWeaponModSlot& WeaponModSlot)
         .Find("mov byte ptr [rsp+0x*], 0x1; call 0x*; test al, al")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryAddPreviewWeaponMod"))
+        .Find("mov byte ptr [rdx+0x8], 0x1; mov rcx, *; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return AddWeaponModSlot(this, WeaponModSlot);
@@ -504,6 +525,16 @@ bool AFortWeapon::AddWeaponModSlot(const FFortWeaponModSlot& WeaponModSlot)
 
 bool AFortWeapon::RemoveWeaponModSlot(int32 SlotIndex)
 {
+    static auto VirtualRemoveWeaponModSlot = Anchor::VirtualFunction<bool (*)(AFortWeapon*, int32, bool)>(TEXT("AFortWeapon::RemoveWeaponModSlot"))
+        .Native(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryRemovePreviewWeaponMod"))
+        .Find("mov r8b, 0x1; jmp [r9+0x*]")
+        .Find("jmp [r9+0x*]")
+        .Optional()
+        .Get();
+
+    if (VirtualRemoveWeaponModSlot)
+        return VirtualRemoveWeaponModSlot(this, SlotIndex, true);
+
     static auto RemoveWeaponModSlot = Anchor::Function<bool (*)(AFortWeapon*, int32)>(TEXT("AFortWeapon::RemoveWeaponModSlot"))
         .Exec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryRemovePreviewWeaponMod"))
         .Find("jns 0x*; jmp 0x*; call 0x*; mov *, al")
@@ -518,6 +549,16 @@ bool AFortWeapon::RemoveWeaponModSlot(int32 SlotIndex)
         .Exec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryRemovePreviewWeaponMod"))
         .Find("setz al; test al, al; jz 0x*; mov rcx, r8; call 0x*; mov *, al")
         .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryRemovePreviewWeaponMod"))
+        .Find("mov rcx, *; add rsp, 0x*; pop *; pop *; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:TryRemovePreviewWeaponMod"))
+        .Find("mov rcx, rdx; mov edx, eax; jmp 0x*")
+        .Find("jmp 0x*")
         .Target()
         .Get();
 
