@@ -1100,6 +1100,62 @@ void AFortPlayerController::ServerSetAutoEquipBetterItems_Implementation(bool bA
     bAutoEquipBetterItems->SetPropertyValue_InContainer(this, bAutoEquip);
 }
 
+void AFortPlayerController::ServerEnqueuePhysicsImpulse_Implementation(AActor* PhysicActor, const TGameValue<FVector>& ImpulseValue, const TGameValue<FVector>& ImpulsePoint, int32 ServerFrame)
+{
+    DETOUR(AFortPlayerController, ServerEnqueuePhysicsImpulse_Implementation, Anchor::Hook()
+        .If(::Anchor::Exists().Event(TEXT("ServerEnqueuePhysicsImpulse")).Caller().Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; movups xmm0, [r*]").Get())
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEnqueuePhysicsImpulse"))
+        .Find("call [r10+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto SetNetDormancy = Anchor::Function<void (*)(AActor*, ENetDormancy)>(TEXT("AActor::SetNetDormancy"))
+        .Native(TEXT("/Script/Engine.Actor:SetNetDormancy"))
+        .Get();
+
+    static auto PhysicsScene = Anchor::Offset(TEXT("UWorld::PhysicsScene"))
+        .Event(TEXT("ServerEnqueuePhysicsImpulse"))
+        .Caller()
+        .Find("mov r*, [rax+0x*]; test r*, r*; jz 0x*; lea rdx, [*]; mov rcx, *; call 0x*; mov rcx, [r*+0x*]; test rcx, rcx")
+        .Disp();
+
+    static auto PhysicsImpulses = Anchor::Offset(TEXT("FPhysScene::PhysicsImpulses"))
+        .Event(TEXT("ServerEnqueuePhysicsImpulse"))
+        .Caller()
+        .Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; movups xmm0, [r*]")
+        .Disp();
+
+    static auto EnqueuePhysicsImpulse = Anchor::Function<void (*)(void*, int32, const void*)>(TEXT("AFortPlayerController::EnqueuePhysicsImpulse"))
+        .Event(TEXT("ServerEnqueuePhysicsImpulse"))
+        .Caller()
+        .Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; movups xmm0, [r*]")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (!PhysicActor)
+        return;
+
+    SetNetDormancy(PhysicActor, DORM_Awake);
+
+    auto World = (uint8*)GetWorld();
+    auto Scene = World && PhysicsScene ? *(uint8**)(World + PhysicsScene) : nullptr;
+    auto Impulses = Scene && PhysicsImpulses ? *(void**)(Scene + PhysicsImpulses) : nullptr;
+
+    if (!Impulses)
+        return;
+
+    struct
+    {
+        AActor* PhysicActor;
+        TGameValue<FVector> ImpulseValue;
+        TGameValue<FVector> ImpulsePoint;
+    } const Impulse{ PhysicActor, ImpulseValue, ImpulsePoint };
+
+    EnqueuePhysicsImpulse(Impulses, ServerFrame, &Impulse);
+}
+
 void AFortPlayerController::ServerSetWeaponAutoPickups_Implementation(bool bEnablePickups)
 {
     DETOUR(AFortPlayerController, ServerSetWeaponAutoPickups_Implementation, Anchor::Hook()

@@ -177,6 +177,8 @@ public:
 
     void ServerSetAutoEquipBetterItems_Implementation(bool bAutoEquip);
 
+    void ServerEnqueuePhysicsImpulse_Implementation(AActor* PhysicActor, const TGameValue<FVector>& ImpulseValue, const TGameValue<FVector>& ImpulsePoint, int32 ServerFrame);
+
     void ServerSetWeaponAutoPickups_Implementation(bool bEnablePickups);
 
     void ServerSetAutoPickUpEnabled_Implementation(bool bInAutoPickUpEnabled);
