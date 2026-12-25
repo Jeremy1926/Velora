@@ -116,6 +116,9 @@ UObject* StaticFindObject(UClass* ObjectClass, UObject* InObjectPackage, const T
 UObject* StaticLoadObject(UClass* Class, UObject* InOuter, const TCHAR* Name, const TCHAR* Filename, uint32 LoadFlags, UPackageMap* Sandbox, bool bAllowObjectReconciliation, FUObjectSerializeContext* InSerializeContext)
 {
     static auto StaticLoadObject = Anchor::Function<UObject* (*)(UClass*, UObject*, const TCHAR*, const TCHAR*, uint32, UPackageMap*, bool, FUObjectSerializeContext*)>(TEXT("StaticLoadObject"))
+        .Pattern("41 0F 10 01 ? 89 ? 24 38 ? 8D ? 24 50 41 0F 10 08 C6 44 24 30 01")
+        .Start()
+        .Or()
         .String(TEXT("Failed to find object '{ClassName} {OuterName}.{ObjectName}'"))
         .Start()
         .Or()
@@ -126,6 +129,9 @@ UObject* StaticLoadObject(UClass* Class, UObject* InOuter, const TCHAR* Name, co
     static auto bNameView = Anchor::Exists()
         .At((const void*)StaticLoadObject)
         .Find("movups xmm0, [r9]; lea r9, [rsp+0x*]; movaps [r9], xmm0")
+        .Or()
+        .At((const void*)StaticLoadObject)
+        .Find("movups xmm0, [r9]; *; lea r9, [*]; movups xmm1, [r8]")
         .Get();
 
     if (bNameView)
