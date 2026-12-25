@@ -127,6 +127,9 @@ AFortPickup* AFortPickup::CreateFromData(UWorld* World, const FFortItemEntry& It
         .Or()
         .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
         .Find("lea r8d, [r*+0x1]; call 0x*; lea rcx, [*]; mov [*], *; mov r*, rax; call 0x*; mov rdx, r*; lea rcx, [*]; call 0x*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov rcx, r*; mov rdx, r*; mov r8, r*; mov r9, r*; call 0x*; mov rcx, r*; call 0x*; mov rcx, r*; call 0x*; mov r*, rax; test rax, rax; jz 0x*")
         .Get();
 
     static auto bWeakOwners = Anchor::Exists()
@@ -214,6 +217,13 @@ AFortPickup* AFortPickup::CreateFromData(UWorld* World, const FFortItemEntry& It
         .Find("call 0x*; test al, al; jz 0x*")
         .Call()
         .Has("call 0x*; test rax, rax; jnz 0x*; lea rcx, [*]; call 0x*; test rax, rax; jz 0x*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov rcx, r*; mov rdx, r*; mov r8, r*; mov r9, r*; call 0x*; mov rcx, r*; call 0x*; mov rcx, r*; call 0x*; mov r*, rax; test rax, rax; jz 0x*")
+        .Call(3)
+        .Find("call 0x*; test al, al; jz 0x*")
+        .Call()
+        .Has("call 0x*; test rax, rax; jnz 0x*; lea rcx, [*]; call 0x*; test rax, rax; jz 0x*")
         .Get();
 
     static auto CreateFromData = Anchor::Function<const void*>(TEXT("AFortPickup::CreateFromData"))
@@ -256,6 +266,11 @@ AFortPickup* AFortPickup::CreateFromData(UWorld* World, const FFortItemEntry& It
         .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
         .Find("lea r8d, [r9+0x1]")
         .Call(2)
+        .Or()
+        .If(!bArguments && bItemEntryByValue)
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov rcx, r*; mov rdx, r*; mov r8, r*; mov r9, r*; call 0x*; mov rcx, r*; call 0x*; mov rcx, r*; call 0x*; mov r*, rax; test rax, rax; jz 0x*")
+        .Call(3)
         .Get();
     static auto bSpawnTransform = Anchor::Exists()
         .At(CreateFromData)
@@ -941,6 +956,11 @@ void AFortPickup::SetPickupTarget(AFortPawn* InPickupTarget, float InFlyTime, co
         .Is("call r*")
         .Last("mov r*, [rcx+0x*]")
         .Optional()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov rax, [*]; mov byte ptr [rsp+0x20], 0x1")
+        .Find("call [rax+0x*]")
+        .Optional()
         .Get();
 
     if (VirtualSetPickupTarget)
@@ -995,6 +1015,16 @@ float AFortPickup::GetFlyTime() const
         .Last("mov r*, [rcx+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortPickup"))
         .Find("comiss *")
+        .Call()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov rax, [*]; mov byte ptr [rsp+0x20], 0x1")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPickup"))
+        .Find("ucomiss *; jnb 0x*")
+        .Find("jnb 0x*")
+        .Target()
+        .Is("mov rcx, r*; call 0x*")
         .Call()
         .Get();
 
