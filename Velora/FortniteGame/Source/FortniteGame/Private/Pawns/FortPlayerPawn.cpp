@@ -1124,6 +1124,14 @@ void AFortPlayerPawn::OnBlueprintPlace()
         .Target()
         .Find("mov rcx, [*+0x*]; test rcx, rcx; jz *; call 0x*")
         .Call()
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov [rsp+0x20], al; lea r8, [rsp+0x*]; lea rdx, [rsp+0x*]; mov rcx, *; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rcx, [*+0x*]; test rcx, rcx; jz *; call 0x*")
+        .Call()
         .Get();
 
     OnBlueprintPlace(this);
