@@ -3789,7 +3789,9 @@ void AFortPlayerController::ServerRetryLocalPlaceBuildableClass_Implementation()
         .Optional()
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
 
-    ProcessEvent(FindFunctionChecked(FName(TEXT("ClientRetryLocalPlaceBuildableClass"))), nullptr);
+    static auto ClientRetryLocalPlaceBuildableClass = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerController:ClientRetryLocalPlaceBuildableClass"));
+
+    CallRemoteFunction(ClientRetryLocalPlaceBuildableClass, nullptr, nullptr, nullptr);
 }
 
 void AFortPlayerController::ServerSuicide_Implementation()
