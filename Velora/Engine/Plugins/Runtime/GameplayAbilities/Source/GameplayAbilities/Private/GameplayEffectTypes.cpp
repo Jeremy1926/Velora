@@ -85,6 +85,13 @@ void FGameplayEffectContext::AddInstigator(AActor* InInstigator, AActor* InEffec
         .Entry(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"))
         .Find("mov r9, [rcx]; mov rdx, rax; mov r8, r*; call [r9+0x*]")
         .Find("call [r9+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:MakeEffectContext"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"))
+        .Find("mov rcx, [rsi+0x*]; test rcx, rcx; jz 0x*; mov rax, [rcx]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Get();
 
     AddInstigator(this, InInstigator, InEffectCauser);

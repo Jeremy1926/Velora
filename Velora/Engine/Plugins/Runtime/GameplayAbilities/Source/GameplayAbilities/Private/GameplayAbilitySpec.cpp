@@ -239,6 +239,13 @@ void FGameplayAbilitySpecHandle::GenerateNewHandle()
         .Start()
         .Find("mov edx, [0x*]")
         .Target()
+        .Or()
+        .String(TEXT("FGameplayAbilitySpec::FGameplayAbilitySpec for %s from %s"))
+        .Start()
+        .Find("call 0x*; mov eax, [rsi+0xc]")
+        .Call()
+        .Is("mov eax, [0x*]; lea edx, [rax+0x1]; mov [0x*], edx; mov [rcx], eax")
+        .Target()
         .Get();
 
     *(int32*)Data = GHandle++;
