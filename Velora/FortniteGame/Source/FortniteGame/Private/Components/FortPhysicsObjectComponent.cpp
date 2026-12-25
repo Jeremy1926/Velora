@@ -15,6 +15,16 @@ TMulticastDelegate<void, UFortPhysicsObjectComponent*>& UFortPhysicsObjectCompon
         .String(TEXT("STAT_FortPhysicsObjectComponent_Activate"))
         .Find("lea rcx, [0x*]; mov rdx, *; call 0x*; or byte ptr [*+0x*], 0x10")
         .Target()
+        .Or()
+        .String(TEXT("STAT_FortPhysicsObjectComponent_Activate"))
+        .Find("j* 0x*; xor edx, edx; lea rcx, [0x*]; call 0x*")
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Or()
+        .String(TEXT("STAT_FortPhysicsObjectComponent_Activate"))
+        .Find("j* 0x*; lea rcx, [0x*]; xor edx, edx; call 0x*")
+        .Find("lea rcx, [0x*]")
+        .Target()
         .Get();
 
     return *NotifyPhysicsObjectComponentActivated;
