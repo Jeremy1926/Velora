@@ -186,5 +186,18 @@ double AFortGameState::GetServerWorldRealTimeSeconds() const
         .Target()
         .Get();
 
+    static auto RealTimeSeconds = Anchor::Offset(TEXT("UWorld::RealTimeSeconds"))
+        .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortGameState:GetServerWorldRealTimeSeconds")).Find("cmp byte ptr [0x*], *").Get())
+        .Exec(TEXT("/Script/FortniteGame.FortGameState:GetServerWorldRealTimeSeconds"))
+        .Find("test rax, rax; jz 0x*; movsd xmm0, qword ptr [rax+0x*]; addsd xmm0, [*+0x*]")
+        .Find("movsd xmm0, qword ptr [rax+0x*]")
+        .Optional()
+        .Disp();
+
+    static auto ServerWorldRealTimeSecondsDelta = StaticClass()->FindPropertyByName(FName(TEXT("ServerWorldRealTimeSecondsDelta")));
+
+    if (auto World = RealTimeSeconds > 0 && ServerWorldRealTimeSecondsDelta ? GetWorld() : nullptr)
+        return *(const double*)((const uint8*)World + RealTimeSeconds) + *ServerWorldRealTimeSecondsDelta->ContainerPtrToValuePtr<double>(this);
+
     return GetServerWorldRealTimeSeconds ? GetServerWorldRealTimeSeconds(this) : GetServerWorldTimeSeconds();
 }
