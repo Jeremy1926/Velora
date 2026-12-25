@@ -2481,6 +2481,12 @@ int32 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::
         .Find("call 0x*")
         .Target()
         .Find("imul rcx, r*, 0x*")
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov r8d, [r*+0x34]; mov rcx, r*; xor edx, edx; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("imul rcx, r*, 0x*")
         .Optional()
         .Imm();
 
@@ -2501,6 +2507,12 @@ int32 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov edx, [r*+0x34]; mov rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("movss xmm8, dword ptr [rax+rcx*1+0x*]")
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov r8d, [r*+0x34]; mov rcx, r*; xor edx, edx; call 0x*")
         .Find("call 0x*")
         .Target()
         .Find("movss xmm8, dword ptr [rax+rcx*1+0x*]")
@@ -2587,7 +2599,7 @@ int32 UFortAthenaLivingWorldManager::FEventDataRuntime::GetTypeSize()
         .Find("mov r13d, 0x*")
         .Imm();
 
-    static auto EventDataRuntime = HasPairLookups() ? (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEventDataRuntime")) : nullptr;
+    static auto EventDataRuntime = HasPairLookups() || HasValueLookups() ? (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEventDataRuntime")) : nullptr;
 
     if (EventDataRuntime)
         return EventDataRuntime->GetPropertiesSize();
@@ -2617,7 +2629,7 @@ int32 UFortAthenaLivingWorldManager::FEventDataRuntime::GetbRequirePointProvider
         .Target()
         .Find("cmp [rbx+0x*], r12b; jz 0x*; lea r*, [r*+0x*]")
         .Or()
-        .If(HasPairLookups())
+        .If(HasPairLookups() || HasValueLookups())
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldVolume:SetFiltersTags"))
         .Find("cmp byte ptr [r*+0x*], 0x1")
         .Find("mov rdx, r*; call 0x*")
@@ -2631,7 +2643,7 @@ int32 UFortAthenaLivingWorldManager::FEventDataRuntime::GetbRequirePointProvider
         .Target()
         .Find("cmp byte ptr [r*+r**1+0x*], 0x1")
         .Or()
-        .If(HasPairLookups())
+        .If(HasPairLookups() || HasValueLookups())
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldVolume:SetFiltersTags"))
         .Find("cmp byte ptr [r*+0x*], 0x1")
         .Find("mov rdx, r*; call 0x*")
