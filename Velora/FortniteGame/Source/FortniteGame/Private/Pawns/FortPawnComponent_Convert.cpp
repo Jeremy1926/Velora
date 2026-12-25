@@ -90,7 +90,23 @@ void UFortPawnComponent_Convert::ReleaseAllConvertedPawns(EConvertedType Specifi
         .Target()
         .Get();
 
-    ReleaseAllConvertedPawns(this, SpecificConvertedType, UnconvertReason);
+    static auto bReleasesEveryType = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.FortPawnComponent_Convert:HandlePlayerDisconnecting"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("mov rcx, *; mov dl, 0x1; call 0x*")
+        .Get();
+
+    if (!bReleasesEveryType)
+        return ReleaseAllConvertedPawns(this, SpecificConvertedType, UnconvertReason);
+
+    if (SpecificConvertedType == EConvertedType::All)
+        return ((void (*)(UFortPawnComponent_Convert*, EUnconvertReason))ReleaseAllConvertedPawns)(this, UnconvertReason);
+
+    for (auto ConvertedPawn : GetConvertedPawns(SpecificConvertedType))
+    {
+        if (auto ConvertedPawnConvertComponent = ConvertedPawn ? ConvertedPawn->FindComponentByClass<UFortPawnComponent_Convert>() : nullptr)
+            ReleaseConvertedPawn(ConvertedPawnConvertComponent, UnconvertReason);
+    }
 }
 
 void UFortPawnComponent_Convert::ServerRequestReleaseAllConvertedPawns_Implementation(EConvertedType SpecificConvertedType, EUnconvertReason UnconvertReason)
