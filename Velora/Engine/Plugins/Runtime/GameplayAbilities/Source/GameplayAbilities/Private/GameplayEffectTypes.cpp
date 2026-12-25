@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "GameplayEffectTypes.h"
-#include "Building/BuildingSMActor.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UnrealType.h"
@@ -155,7 +154,6 @@ bool FScalableFloat::AsBool(float Level) const
 bool FGameplayTagCountContainer::UpdateTagMap_Internal(const FGameplayTag& Tag, int32 CountDelta, bool bDeferParentTagsOnRemove)
 {
     static auto UpdateTagMap_Internal = Anchor::Function<bool (*)(FGameplayTagCountContainer*, const FGameplayTag&, int32, bool)>(TEXT("FGameplayTagCountContainer::UpdateTagMap_Internal"))
-        .If(ABuildingSMActor::StaticClass()->FindPropertyByName(FName(TEXT("CachedMaxResourcesToSpawn"))))
         .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
         .Find("or r8d, 0xffffffff")
         .Find("call 0x*")
@@ -164,8 +162,9 @@ bool FGameplayTagCountContainer::UpdateTagMap_Internal(const FGameplayTag& Tag, 
         .Target()
         .Has("xor r9d, r9d")
         .Has("lea r9, [rsp+0x20]")
+        .FindCallToString(TEXT("Attempted to remove tag: %s from tag count container, but it is not explicitly in the container!"))
+        .Start()
         .Or()
-        .If(ABuildingSMActor::StaticClass()->FindPropertyByName(FName(TEXT("CachedMaxResourcesToSpawn"))))
         .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
         .Find("or r8d, 0xffffffff")
         .Find("call 0x*")
@@ -174,8 +173,9 @@ bool FGameplayTagCountContainer::UpdateTagMap_Internal(const FGameplayTag& Tag, 
         .Target()
         .Has("xor r9d, r9d")
         .Has("lea r9, [rsp+0x20]")
+        .FindCallToString(TEXT("Attempted to remove tag: %s from tag count container, but it is not explicitly in the container!"))
+        .Start()
         .Or()
-        .If(ABuildingSMActor::StaticClass()->FindPropertyByName(FName(TEXT("CachedMaxResourcesToSpawn"))))
         .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
         .Find("or r8d, 0xffffffff")
         .Find("call 0x*")
@@ -185,6 +185,8 @@ bool FGameplayTagCountContainer::UpdateTagMap_Internal(const FGameplayTag& Tag, 
         .Call(2)
         .Has("xor r9d, r9d")
         .Has("lea r9, [rsp+0x20]")
+        .FindCallToString(TEXT("Attempted to remove tag: %s from tag count container, but it is not explicitly in the container!"))
+        .Start()
         .Or()
         .String(TEXT("Attempted to remove tag: %s from tag count container, but it is not explicitly in the container!"))
         .Start()
