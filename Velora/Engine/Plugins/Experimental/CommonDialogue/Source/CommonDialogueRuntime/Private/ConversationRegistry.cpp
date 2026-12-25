@@ -182,6 +182,15 @@ const TMap<FGameplayTag, TArray<FGuid>>& UConversationRegistry::GetEntryTagToEnt
         .Start()
         .Find("lea *, [*+0x*]; mov rcx, *; call 0x*; lea *, [*+0x*]; mov rcx, *; call 0x*; lea *, [*+0x*]; mov rcx, *; call 0x*; cmp byte ptr [0x*], 0x6")
         .Find("lea *, [*+0x*]")
+        .Or()
+        .String(TEXT("UConversationRegistry::BuildDependenciesGraph - Dependencies already built"))
+        .Start()
+        .Find("lea *, [*+0x*]; mov eax, [*+0x*]; cmp eax, [*+0x*]; jnz 0x*; lea *, [*+0x*]; mov eax, [*+0x*]; cmp eax, [*+0x*]; jnz 0x*; lea *, [*+0x*]; mov eax, [*+0x*]")
+        .Find("lea *, [*+0x*]")
+        .Or()
+        .String(TEXT("UConversationRegistry::BuildDependenciesGraph - Dependencies already built"))
+        .Start()
+        .Find("lea *, [*+0x*]; mov eax, [*+0x*]; sub eax, [*+0x*]; mov [rsp+0x*], r*; jz 0x*", 2)
         .Disp();
 
     return *(const TMap<FGameplayTag, TArray<FGuid>>*)((const uint8*)this + EntryTagToEntryList);
