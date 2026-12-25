@@ -4,7 +4,7 @@
 
 uint32 FCrc::Strihash_DEPRECATED(const TCHAR* Data)
 {
-    static auto Strihash_DEPRECATED = Anchor::Function<const void*>(TEXT("FCrc::Strihash_DEPRECATED"))
+    static auto Strihash_DEPRECATED = Anchor::Optional<const void*>(TEXT("FCrc::Strihash_DEPRECATED"))
         .String(TEXT("match.option.warmupRequiredPlayerCount"))
         .Call(2)
         .Call()
@@ -70,6 +70,28 @@ uint32 FCrc::Strihash_DEPRECATED(const TCHAR* Data)
         .Start()
         .Get();
 
+    if (!Strihash_DEPRECATED)
+    {
+        uint32 Hash = 0;
+
+        for (; *Data; Data++)
+        {
+            const TCHAR Char = *Data >= TEXT('a') && *Data <= TEXT('z') ? *Data - 0x20 : *Data;
+
+            for (uint32 Byte : { (uint32)Char & 0xFF, (uint32)Char >> 8 })
+            {
+                uint32 Entry = ((Hash ^ Byte) & 0xFF) << 24;
+
+                for (int32 Bit = 0; Bit < 8; Bit++)
+                    Entry = (Entry << 1) ^ (Entry & 0x80000000 ? 0x04c11db7 : 0);
+
+                Hash = (Hash >> 8) ^ Entry;
+            }
+        }
+
+        return Hash;
+    }
+
     static auto bLength = Anchor::Exists()
         .At(Strihash_DEPRECATED)
         .Has("test ecx, ecx; j*le 0x*")
@@ -86,7 +108,7 @@ uint32 FCrc::Strihash_DEPRECATED(const TCHAR* Data)
 
 uint32 FCrc::MemCrc32(const void* Data, int32 Length, uint32 CRC)
 {
-    static auto MemCrc32 = Anchor::Function<uint32 (*)(const void*, int32, uint32)>(TEXT("FCrc::MemCrc32"))
+    static auto MemCrc32 = Anchor::Optional<uint32 (*)(const void*, int32, uint32)>(TEXT("FCrc::MemCrc32"))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("movaps xmm2, xmm0; lea rdx, [rsp+0x*]; mov rcx, *; call 0x*")
         .Find("call 0x*")
@@ -115,6 +137,21 @@ uint32 FCrc::MemCrc32(const void* Data, int32 Length, uint32 CRC)
         .Find("call 0x*")
         .Target()
         .Get();
+
+    if (!MemCrc32)
+    {
+        CRC = ~CRC;
+
+        for (int32 Index = 0; Index < Length; Index++)
+        {
+            CRC ^= (uint32)((const uint8*)Data)[Index] << 24;
+
+            for (int32 Bit = 0; Bit < 8; Bit++)
+                CRC = (CRC << 1) ^ (CRC & 0x80000000 ? 0x04c11db7 : 0);
+        }
+
+        return ~CRC;
+    }
 
     return MemCrc32(Data, Length, CRC);
 }
