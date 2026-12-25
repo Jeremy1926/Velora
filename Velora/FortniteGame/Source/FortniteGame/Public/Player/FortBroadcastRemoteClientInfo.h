@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 
 class UObject;
+struct FScreenSpaceHitLocation;
 
 class AFortBroadcastRemoteClientInfo : public AActor
 {
@@ -29,4 +30,8 @@ public:
     void ServerSetPlayerEventScore_Implementation(int32 EventScore);
 
     void ServerSetPlayerAugments_Implementation(const TArray<UObject*>& InAugments);
+
+    void ClientRemotePlayerHitMarkers(const TArray<FScreenSpaceHitLocation>& ScreenSpaceHitLocations);
+
+    void ServerSetPlayerHitMarkers_Implementation(const TArray<FScreenSpaceHitLocation>& ScreenSpaceHitLocations);
 };

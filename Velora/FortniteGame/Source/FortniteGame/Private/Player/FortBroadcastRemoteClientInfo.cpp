@@ -173,3 +173,32 @@ void AFortBroadcastRemoteClientInfo::ServerSetPlayerAugments_Implementation(cons
 
     *RemoteAugments->ContainerPtrToValuePtr<TArray<UObject*>>(this) = InAugments;
 }
+
+void AFortBroadcastRemoteClientInfo::ClientRemotePlayerHitMarkers(const TArray<FScreenSpaceHitLocation>& ScreenSpaceHitLocations)
+{
+    static auto ClientRemotePlayerHitMarkers = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortBroadcastRemoteClientInfo:ClientRemotePlayerHitMarkers"));
+    static auto ClientRemotePlayerHitMarkers_Implementation = Anchor::VirtualFunction<void (*)(AFortBroadcastRemoteClientInfo*, const TArray<FScreenSpaceHitLocation>&)>(TEXT("AFortBroadcastRemoteClientInfo::ClientRemotePlayerHitMarkers_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortBroadcastRemoteClientInfo:ClientRemotePlayerHitMarkers"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    CallRemoteFunction(ClientRemotePlayerHitMarkers, (void*)&ScreenSpaceHitLocations, nullptr, nullptr);
+    ClientRemotePlayerHitMarkers_Implementation(this, ScreenSpaceHitLocations);
+}
+
+void AFortBroadcastRemoteClientInfo::ServerSetPlayerHitMarkers_Implementation(const TArray<FScreenSpaceHitLocation>& ScreenSpaceHitLocations)
+{
+    DETOUR(AFortBroadcastRemoteClientInfo, ServerSetPlayerHitMarkers_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortBroadcastRemoteClientInfo:ServerSetPlayerHitMarkers"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortBroadcastRemoteClientInfo"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bActive = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bActive")));
+
+    if (HasAuthority() && bActive->GetPropertyValue_InContainer(this))
+        ClientRemotePlayerHitMarkers(ScreenSpaceHitLocations);
+}
