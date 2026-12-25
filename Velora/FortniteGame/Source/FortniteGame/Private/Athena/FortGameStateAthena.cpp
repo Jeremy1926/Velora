@@ -312,7 +312,7 @@ const void* AFortGameStateAthena::GetGamePhaseLogicSafeZoneInterface() const
 
     auto GamePhaseLogic = UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Get(this);
 
-    return GamePhaseLogic ? (const uint8*)GamePhaseLogic + 0xA0 : nullptr;
+    return GamePhaseLogic ? (const uint8*)GamePhaseLogic + UActorComponent::StaticClass()->GetPropertiesSize() : nullptr;
 }
 
 const void* AFortGameStateAthena::GetSafeZoneInterface() const
