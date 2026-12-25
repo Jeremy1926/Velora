@@ -98,6 +98,15 @@ UFortAthenaAISpawnerDataComponentList* UFortAthenaAISpawnerData::CreateComponent
         .Native(TEXT("/Script/FortniteGame.FortAthenaAISpawnerData:CreateComponentListFromClass"))
         .Get();
 
+    static auto bClassByAddress = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaAISpawnerData:CreateComponentListFromClass"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("lea rcx, [rsp+0x*]; mov [rcx], rax; call 0x*")
+        .Get();
+
+    if (bClassByAddress)
+        return ((UFortAthenaAISpawnerDataComponentList* (*)(UClass* const*, UObject*))CreateComponentListFromClass)(&AISpawnerDataClass, OuterObject);
+
     return CreateComponentListFromClass(AISpawnerDataClass, OuterObject);
 }
 

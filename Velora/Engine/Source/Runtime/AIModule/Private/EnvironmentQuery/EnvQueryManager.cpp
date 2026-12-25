@@ -52,6 +52,17 @@ int32 FEnvQueryRequest::Execute(EEnvQueryRunMode::Type RunMode, const FQueryFini
         .Or()
         .String(TEXT("Unknown owner of request: %s"))
         .Start()
+        .Or()
+        .Native(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("movzx edx, *")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rcx, r8; mov r8, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rcx, *; mov edx, *; mov r8, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return Execute(this, RunMode, &FinishDelegate);
@@ -197,6 +208,24 @@ UEnvQueryInstanceBlueprintWrapper* UEnvQueryManager::RunEQSQuery(UObject* WorldC
     static auto RunEQSQuery = Anchor::Function<UEnvQueryInstanceBlueprintWrapper* (*)(UObject*, UEnvQuery*, UObject*, TEnumAsByte<EEnvQueryRunMode::Type>, TSubclassOf<UEnvQueryInstanceBlueprintWrapper>)>(TEXT("UEnvQueryManager::RunEQSQuery"))
         .Native(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
         .Get();
+
+    static auto bRunModeByValue = Anchor::Exists()
+        .Exec(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("mov r9b, *")
+        .Get();
+
+    static auto bClassByAddress = Anchor::Exists()
+        .Exec(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("lea *, [rsp+0x*]; mov [*], rax; mov r9b, *")
+        .Get();
+
+    if (bClassByAddress)
+        return ((UEnvQueryInstanceBlueprintWrapper* (*)(UObject*, UEnvQuery*, UObject*, EEnvQueryRunMode::Type, const TSubclassOf<UEnvQueryInstanceBlueprintWrapper>*))RunEQSQuery)(WorldContextObject, QueryTemplate, Querier, RunMode, &WrapperClass);
+
+    if (bRunModeByValue)
+        return ((UEnvQueryInstanceBlueprintWrapper* (*)(UObject*, UEnvQuery*, UObject*, EEnvQueryRunMode::Type, TSubclassOf<UEnvQueryInstanceBlueprintWrapper>))RunEQSQuery)(WorldContextObject, QueryTemplate, Querier, RunMode, WrapperClass);
 
     return RunEQSQuery(WorldContextObject, QueryTemplate, Querier, RunMode, WrapperClass);
 }

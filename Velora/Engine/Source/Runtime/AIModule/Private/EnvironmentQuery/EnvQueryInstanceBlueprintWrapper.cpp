@@ -213,6 +213,15 @@ void UEnvQueryInstanceBlueprintWrapper::OnQueryFinished(TSharedPtr<FEnvQueryResu
         .Target()
         .IsCode()
         .Has("mov *, [rdx+0x8]")
+        .Or()
+        .Native(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("movzx edx, *")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea *, [0x*]")
+        .Target()
+        .IsCode()
+        .Has("mov *, [rdx+0x8]")
         .Inline());
 
     Original(Result);
@@ -256,6 +265,10 @@ void UEnvQueryInstanceBlueprintWrapper::SetNamedParam(FName ParamName, float Val
         .Exec(TEXT("/Script/AIModule.EnvQueryInstanceBlueprintWrapper:SetNamedParam"))
         .Find("setnz *; add r*, r*")
         .Find("add rcx, 0x*")
+        .Or()
+        .Exec(TEXT("/Script/AIModule.EnvQueryInstanceBlueprintWrapper:SetNamedParam"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("mov rcx, [*+0x*]; test rcx, rcx; jz 0x*; add rcx, 0x*")
         .Get();
 
     if (bInlined)

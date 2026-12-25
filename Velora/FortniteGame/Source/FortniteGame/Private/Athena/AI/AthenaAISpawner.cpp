@@ -46,11 +46,23 @@ int32 UAthenaAISpawner::RequestSpawn(UFortAthenaAISpawnerDataComponentList* AISp
         .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.AthenaAISpawner:RequestSpawn")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *").Get())
         .Exec(TEXT("/Script/FortniteGame.AthenaAISpawner:RequestSpawn"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.AthenaAISpawner:RequestSpawn"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("mov eax, [rsp+0x*]; mov rdx, [rsp+0x*]; mov [rsp+0x20], eax")
         .Get();
 
     if (bInlined)
     {
-        static auto RequestSpawnWithCallback = Anchor::Function<int32 (*)(UAthenaAISpawner*, UFortAthenaAISpawnerDataComponentList*, const TGameValue<FTransform>*, const TDelegate<void(AActor*, int32)>*, void*, bool)>(TEXT("UAthenaAISpawner::RequestSpawn spawned callback"))
+        static auto RequestSpawnWithCallback = Anchor::Function<int32 (*)(UAthenaAISpawner*, UFortAthenaAISpawnerDataComponentList*, const TGameValue<FTransform>*, const TDelegate<void(AActor*, int32)>*, void*, bool, int32, bool)>(TEXT("UAthenaAISpawner::RequestSpawn spawned callback"))
+            .Exec(TEXT("/Script/FortniteGame.AthenaAISpawner:RequestSpawn"))
+            .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+            .Find("mov eax, [rsp+0x*]; mov rdx, [rsp+0x*]; mov [rsp+0x20], eax")
+            .Find("call 0x*")
+            .Target()
+            .Find("call 0x*")
+            .Target()
+            .Or()
             .Exec(TEXT("/Script/FortniteGame.AthenaAISpawner:RequestSpawn"))
             .Find("setnz *")
             .Find("add [*+0x20], *")
@@ -68,7 +80,7 @@ int32 UAthenaAISpawner::RequestSpawn(UFortAthenaAISpawnerDataComponentList* AISp
 
         const TGameValue<FTransform> GameSpawnTransform(SpawnTransform);
 
-        return RequestSpawnWithCallback(this, AISpawnerComponentList, &GameSpawnTransform, &SpawnedCallback, nullptr, false);
+        return RequestSpawnWithCallback(this, AISpawnerComponentList, &GameSpawnTransform, &SpawnedCallback, nullptr, false, INDEX_NONE, false);
     }
 
     static auto RequestSpawn = Anchor::Function<int32 (*)(UAthenaAISpawner*, UFortAthenaAISpawnerDataComponentList*, const TGameValue<FTransform>&)>(TEXT("UAthenaAISpawner::RequestSpawn"))

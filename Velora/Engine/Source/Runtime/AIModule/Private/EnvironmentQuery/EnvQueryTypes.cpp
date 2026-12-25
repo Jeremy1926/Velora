@@ -12,6 +12,12 @@ FVector FEnvQueryResult::GetItemAsLocation(int32 Index) const
         .Find("cmp dword ptr [*+0x*], 0x3; jz 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/AIModule.EnvQueryInstanceBlueprintWrapper:GetResultsAsLocations"))
+        .Find("cmp dword ptr [*+0x*], 0x3; jnz 0x*")
+        .Find("lea rdx, [*]; xor r8d, r8d; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     TGameValue<FVector> Location;
@@ -49,6 +55,25 @@ void FEnvQueryRequest::AddNamedParam(TMap<FName, float>& NamedParams, FName Para
         FSetElementId ElementId;
 
         Emplace(&NamedParams, &ElementId, &Initializer, nullptr);
+
+        return;
+    }
+
+    static auto EmplaceInPlace = Anchor::Optional<void* (*)(TMap<FName, float>*, TPair<FSetElementId, bool>*, int32, const TPairInitializer<const FName&, const float&>*)>(TEXT("TSet<TTuple<FName, float>>::Emplace in place"))
+        .Exec(TEXT("/Script/AIModule.EnvQueryInstanceBlueprintWrapper:SetNamedParam"))
+        .Find("setnz *")
+        .Find("add [*+0x20], *")
+        .Find("mov [r9+0x8], rax; lea rdx, [*]; xor r8d, r8d; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (EmplaceInPlace)
+    {
+        const TPairInitializer<const FName&, const float&> Initializer(ParamName, Value);
+        TPair<FSetElementId, bool> Element;
+
+        EmplaceInPlace(&NamedParams, &Element, 0, &Initializer);
 
         return;
     }
