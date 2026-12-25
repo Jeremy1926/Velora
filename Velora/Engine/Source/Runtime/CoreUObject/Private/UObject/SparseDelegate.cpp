@@ -244,6 +244,17 @@ bool FSparseDelegateStorage::RemoveAll(const UObject* DelegateOwner, const FName
         .Find("mov r8, *; call 0x*; mov [rbx], al")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.AutoDestroySubsystem:OnActorEndPlay"))
+        .Find("ret")
+        .Last("call 0x*")
+        .Target()
+        .Find("mov rcx, *; mov rdx, *; call 0x*; mov al, 0x1")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov edx, [*]; mov r8, *; call 0x*; mov [*], al")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return RemoveAll(DelegateOwner, DelegateName, UserObject);
