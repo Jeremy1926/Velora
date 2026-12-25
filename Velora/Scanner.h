@@ -124,6 +124,19 @@ namespace Scanner
                     while (Finish.Is("cmp *") && Body.Is("call *; jmp 0x*") && Body.Find("jmp 0x*").Target() >= Chunk.Get() && Body.Find("jmp 0x*").Target() < Finish.Get())
                         Body = Body.Find("call 0x*");
 
+                    for (auto Barrier = Finish; Finish.Is("cmp *") && Body.Get() && Barrier.Get(); )
+                    {
+                        Barrier = Body.Last("setnz *; and *, *; cmp *, 0x1; jnz 0x*; call 0x*");
+
+                        if (Barrier.Find("call 0x*").Get() != Body.Get())
+                            Barrier = Body.Last("setnz *; and *, *; cmp *, 0x1; jnz 0x*; mov rcx, r*; call 0x*");
+
+                        if (Barrier.Find("call 0x*").Get() != Body.Get())
+                            break;
+
+                        Body = Body.Find("call 0x*");
+                    }
+
                     if (Finish.Is("cmp *") && Body.Get())
                     {
                         for (auto Jump = Finish.Find("jmp 0x*"); Jump.Get() && Jump.Get() < Body.Get(); Jump = Jump.Find("jmp 0x*"))
