@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Player/FortPlayerControllerPvP.h"
+#include "UObject/PrimaryAssetId.h"
 
 class AController;
 class AFortBroadcastRemoteClientInfo;
@@ -30,7 +31,26 @@ struct FFortAthenaLoadout
     UAthenaPickaxeItemDefinition*& GetPickaxe();
 };
 
-struct FCosmeticLoadout;
+struct FCosmeticLoadoutSlot
+{
+    static UScriptStruct* StaticStruct();
+
+    static int32 GetTypeSize();
+
+    FPrimaryAssetId GetPendingEquippedItemDefinitionId() const;
+};
+
+template<>
+class TArray<FCosmeticLoadoutSlot, FDefaultAllocator> : public TRuntimeSizedArray<FCosmeticLoadoutSlot>
+{
+};
+
+struct FCosmeticLoadout
+{
+    const TArray<FCosmeticLoadoutSlot>& GetSlots() const;
+};
+
+struct FCosmeticLoadoutChanges;
 
 struct FCosmeticLoadoutActiveArchetype
 {
@@ -75,6 +95,12 @@ public:
     FFortAthenaLoadout* GetCustomizationLoadout();
 
     UAthenaPickaxeItemDefinition* GetCustomizationPickaxe();
+
+    void GivePickaxe();
+
+    void RemoveReplacedPickaxe(UAthenaPickaxeItemDefinition* Pickaxe);
+
+    void OnCosmeticLoadoutChanged(const FCosmeticLoadout& Loadout, const FCosmeticLoadoutChanges& Changes);
 
     void ServerSetMultiProductCosmeticLoadout_Implementation(const FCosmeticLoadout& Loadout, const TArray<FCosmeticLoadoutActiveArchetype>& Archetypes, uint32 ShuffleValue);
 

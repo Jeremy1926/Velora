@@ -744,11 +744,7 @@ APawn* AFortGameModeAthena::SpawnDefaultPawnFor_Implementation(AController* NewP
                 GameState->OnAbilitySystemInterfaceReadyForPersistentGameplayEffects((IAbilitySystemInterface*)PlayerState->GetInterfaceAddress(AbilitySystemInterface));
         }
 
-        if (auto Pickaxe = PlayerController->GetCustomizationPickaxe())
-        {
-            if (!PlayerController->K2_FindExistingItemForDefinition(Pickaxe->GetWeaponDefinition(), false))
-                UFortKismetLibrary::K2_GiveItemToPlayer(PlayerController, Pickaxe->GetWeaponDefinition(), 1);
-        }
+        PlayerController->GivePickaxe();
 
         for (auto& StartingItem : GetStartingItems())
         {
