@@ -1450,20 +1450,27 @@ namespace Anchor
             Branch += Instruction.Info.length;
         }
 
-        if (!Decode(Branch, Instruction) || (Instruction.Info.mnemonic != ZYDIS_MNEMONIC_JZ && Instruction.Info.mnemonic != ZYDIS_MNEMONIC_JNZ) || Instruction.Operands[0].type != ZYDIS_OPERAND_TYPE_IMMEDIATE)
+        FInstruction Set;
+        auto bBranchless = Decode(Branch, Set) && Set.Info.mnemonic != ZYDIS_MNEMONIC_JZ && Set.Info.mnemonic != ZYDIS_MNEMONIC_JNZ;
+
+        if (bBranchless ? Set.Info.mnemonic != ZYDIS_MNEMONIC_SETZ && Set.Info.mnemonic != ZYDIS_MNEMONIC_SETNZ : !Decode(Branch, Instruction) || Instruction.Operands[0].type != ZYDIS_OPERAND_TYPE_IMMEDIATE)
             return Empty;
 
         ZyanU64 Taken = 0;
 
-        if (!ZYAN_SUCCESS(ZydisCalcAbsoluteAddress(&Instruction.Info, &Instruction.Operands[0], (ZyanU64)Branch, &Taken)))
+        if (!bBranchless && !ZYAN_SUCCESS(ZydisCalcAbsoluteAddress(&Instruction.Info, &Instruction.Operands[0], (ZyanU64)Branch, &Taken)))
             return Empty;
 
-        Path.push_back(Branch);
+        if (!bBranchless)
+            Path.push_back(Branch);
+
         Result.Steps[Result.Count++] = { FDecoder::EOperation::Test, Width, 0 };
 
         auto bSetsZero = false;
+        auto Copied = ZYDIS_REGISTER_NONE;
+        auto CopiedCount = 0;
 
-        for (auto Next = Instruction.Info.mnemonic == ZYDIS_MNEMONIC_JNZ ? (const uint8_t*)Taken : Branch + Instruction.Info.length; Result.Count < (int32_t)std::size(Result.Steps) && Decode(Next, Instruction); Next += Instruction.Info.length)
+        for (auto Next = bBranchless ? Branch : Instruction.Info.mnemonic == ZYDIS_MNEMONIC_JNZ ? (const uint8_t*)Taken : Branch + Instruction.Info.length; Result.Count < (int32_t)std::size(Result.Steps) && Decode(Next, Instruction); Next += Instruction.Info.length)
         {
             auto Category = Instruction.Info.meta.category;
             auto Mnemonic = Instruction.Info.mnemonic;
@@ -1504,8 +1511,31 @@ namespace Anchor
             if (Category == ZYDIS_CATEGORY_COND_BR || Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_CALL || Category == ZYDIS_CATEGORY_RET)
                 return Empty;
 
+            if (!bTouched && Copied != ZYDIS_REGISTER_NONE && Mnemonic != ZYDIS_MNEMONIC_MOV && Mnemonic != ZYDIS_MNEMONIC_LEA)
+            {
+                FDecoder Rest;
+
+                for (auto Index = CopiedCount; Index < Result.Count; Index++)
+                    Rest.Steps[Rest.Count++] = Result.Steps[Index];
+
+                if (Mnemonic != ZYDIS_MNEMONIC_CMP || Target.type != ZYDIS_OPERAND_TYPE_REGISTER || Target.size != Width || ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value) != Copied || Source.type != ZYDIS_OPERAND_TYPE_IMMEDIATE || Rest(Source.imm.value.u))
+                    return Empty;
+
+                bSetsZero = true;
+            }
+
             if (!bTouched)
             {
+                Path.push_back(Next);
+                continue;
+            }
+
+            if (Mnemonic == ZYDIS_MNEMONIC_MOV && Copied == ZYDIS_REGISTER_NONE && Result.Count > 1 && Target.type == ZYDIS_OPERAND_TYPE_REGISTER && Source.type == ZYDIS_OPERAND_TYPE_REGISTER && Target.size == Width && Source.size == Width && ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Source.reg.value) == Register)
+            {
+                Copied = Register;
+                CopiedCount = Result.Count;
+                Register = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value);
+                bSetsZero = false;
                 Path.push_back(Next);
                 continue;
             }
@@ -1550,6 +1580,13 @@ namespace Anchor
 
                     Result.Steps[Result.Count++] = { Mnemonic == ZYDIS_MNEMONIC_ADD ? FDecoder::EOperation::Add : FDecoder::EOperation::Sub, Width, Width == 32 ? (uint32_t)Value : Value };
                     bSetsZero = true;
+                    Path.push_back(Next);
+                    continue;
+                }
+
+                if (bBranchless && bSelf && Mnemonic == ZYDIS_MNEMONIC_IMUL && Instruction.Info.operand_count_visible == 3 && Source.type == ZYDIS_OPERAND_TYPE_REGISTER && Source.reg.value == Target.reg.value && (Instruction.Operands[2].imm.value.u & 1))
+                {
+                    Result.Steps[Result.Count++] = { FDecoder::EOperation::Mul, Width, Width == 32 ? (uint32_t)Instruction.Operands[2].imm.value.u : Instruction.Operands[2].imm.value.u };
                     Path.push_back(Next);
                     continue;
                 }
@@ -2222,6 +2259,83 @@ namespace Anchor
         return Join && Next == Join && Tracer.Finish(2) ? Tracer.Result : FDecoder();
     }
 
+    FDecoder FCode::DecoderSubtracting() const
+    {
+        FDecoder Result;
+        FInstruction Load;
+        FInstruction Instruction;
+
+        if (!Decode(Address, Load) || Load.Info.mnemonic != ZYDIS_MNEMONIC_MOV || (Load.Operands[0].size != 32 && Load.Operands[0].size != 64))
+            return Result;
+
+        auto Loaded = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Load.Operands[0].reg.value);
+        auto Width = (uint8_t)Load.Operands[0].size;
+        auto Output = ZYDIS_REGISTER_NONE;
+        auto Flags = ZYDIS_MNEMONIC_INVALID;
+        auto bSelected = false;
+
+        auto Next = Address + Load.Info.length;
+
+        for (int32_t Index = 0; Index < 12 && Decode(Next, Instruction); Index++, Next += Instruction.Info.length)
+        {
+            auto Category = Instruction.Info.meta.category;
+            auto Mnemonic = Instruction.Info.mnemonic;
+            auto& Target = Instruction.Operands[0];
+            auto& Source = Instruction.Operands[1];
+            auto Written = Target.type == ZYDIS_OPERAND_TYPE_REGISTER ? ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value) : ZYDIS_REGISTER_NONE;
+            auto Read = Instruction.Info.operand_count_visible == 2 && Source.type == ZYDIS_OPERAND_TYPE_REGISTER && Source.size == Width ? ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Source.reg.value) : ZYDIS_REGISTER_NONE;
+
+            if (Category == ZYDIS_CATEGORY_COND_BR || Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_CALL || Category == ZYDIS_CATEGORY_RET)
+                return FDecoder();
+
+            if (Mnemonic == ZYDIS_MNEMONIC_SUB && Read == Loaded && Written != Loaded && Written != ZYDIS_REGISTER_NONE && Output == ZYDIS_REGISTER_NONE)
+            {
+                std::vector<const uint8_t*> Path;
+                FInstruction Previous;
+                uint64_t Key = 0;
+                auto Begin = FindRange(Address).first;
+
+                for (auto Step = Begin ? Begin : Address; Step < Next && Decode(Step, Previous); Step += Previous.Info.length)
+                    Path.push_back(Step);
+
+                if (!FindPathConstant(Path, Written, Key))
+                    return FDecoder();
+
+                Key = Width == 32 ? (uint32_t)Key : Key;
+                Output = Written;
+                Flags = Mnemonic;
+                Result.Steps[Result.Count++] = { FDecoder::EOperation::Test, Width, 0 };
+                Result.Steps[Result.Count++] = { FDecoder::EOperation::Neg, Width, 0 };
+                Result.Steps[Result.Count++] = { FDecoder::EOperation::Add, Width, Key };
+                Result.Steps[Result.Count++] = { FDecoder::EOperation::Select, Width, Key };
+                continue;
+            }
+
+            if (Mnemonic == ZYDIS_MNEMONIC_TEST && Written == Loaded && Read == Loaded)
+            {
+                Flags = Mnemonic;
+                continue;
+            }
+
+            if (Mnemonic == ZYDIS_MNEMONIC_CMOVZ && Output != ZYDIS_REGISTER_NONE && Written == Output && Read == Loaded)
+            {
+                if (Flags == ZYDIS_MNEMONIC_TEST && bSelected)
+                    return Result;
+
+                bSelected |= Flags == ZYDIS_MNEMONIC_SUB;
+                continue;
+            }
+
+            if (Written == Loaded || (Written == Output && Output != ZYDIS_REGISTER_NONE))
+                return FDecoder();
+
+            if (Mnemonic != ZYDIS_MNEMONIC_MOV && Mnemonic != ZYDIS_MNEMONIC_LEA)
+                Flags = ZYDIS_MNEMONIC_INVALID;
+        }
+
+        return FDecoder();
+    }
+
     FDecoder FCode::Decoder() const
     {
         FDecoder Result;
@@ -2235,6 +2349,9 @@ namespace Anchor
 
         if (Load.Info.operand_count_visible != 2)
             return Result;
+
+        if (auto Subtracted = DecoderSubtracting(); Subtracted.Num())
+            return Subtracted;
 
         auto Register = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Load.Operands[0].reg.value);
         auto Begin = FindRange(Address).first;

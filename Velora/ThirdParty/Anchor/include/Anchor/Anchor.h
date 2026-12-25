@@ -115,6 +115,7 @@ namespace Anchor
 
     private:
         FDecoder DecoderKeepingZero(const uint8_t* Test) const;
+        FDecoder DecoderSubtracting() const;
         FDecoder DecoderTracing() const;
 
         const uint8_t* Address;
