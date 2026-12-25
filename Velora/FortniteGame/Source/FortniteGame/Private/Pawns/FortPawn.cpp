@@ -90,6 +90,16 @@ void AFortPawn::UnequipCurrentWeapon(bool bSetWeaponAttachment)
         .Find("call 0x*")
         .Target()
         .FieldHas("lea rcx, [*+%x]", StaticClass()->FindPropertyByName(FName(TEXT("OnWeaponUnEquippedDelegate"))))
+        .Or()
+        .If(DETOUR_ORIGINAL(AFortWeapon, OnUnEquip))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:UnequipCurrentWeaponById"))
+        .Find("setnz *")
+        .Find("add [*+0x20], *")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*")
+        .Target()
+        .FieldHas("lea rdi, [*+%x]", StaticClass()->FindPropertyByName(FName(TEXT("OnWeaponUnEquippedDelegate"))))
         .Inline());
 
     Original(bSetWeaponAttachment);

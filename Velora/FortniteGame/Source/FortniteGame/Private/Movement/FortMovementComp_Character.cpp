@@ -103,6 +103,15 @@ void UFortMovementComp_Character::MoveAutonomous(float ClientTimeStamp, float De
         .Find("mov [rsp+0x20], rcx; movaps xmm1, xmm*; mov rcx, r15; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .Entry(TEXT("/Script/Engine.Default__CharacterMovementComponent"))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortMovementMode_BaseExtRuntimeData")))
+        .FieldUserIn(TEXT("/Script/Engine.Default__CharacterMovementComponent"), "movss [*+%x], xmm0", StaticClass()->FindPropertyByName(FName(TEXT("AnalogInputModifier"))), "mov dil, r9b")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortMovementMode_BaseExtRuntimeData")))
+        .FieldUserIn(TEXT("/Script/Engine.Default__CharacterMovementComponent"), "movss [*+%x], xmm0", StaticClass()->FindPropertyByName(FName(TEXT("AnalogInputModifier"))), "mov bl, r9b")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortMovementMode_BaseExtRuntimeData")))
+        .FieldUserIn(TEXT("/Script/Engine.Default__CharacterMovementComponent"), "movss [*+%x], xmm0", StaticClass()->FindPropertyByName(FName(TEXT("AnalogInputModifier"))), "mov ebx, r9d")
         .Optional()
         .Inline());
 
@@ -161,6 +170,14 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("add rcx, r13; cmp rcx, rdx; jnz 0x*") && Entry.Has("mov [rbp+0x*], eax; lea rcx, [rbx+0x*]; mov al, [rsi+0x2c]"); })
             .Find("mov [rbp+0x*], eax; lea rcx, [rbx+0x*]; mov al, [rsi+0x2c]")
             .Find("lea rcx, [rbx+0x*]")
+            .Or()
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("cmp eax, [rcx]; jz 0x*; *; cmp rcx, rdx; jnz 0x*; mov eax, [rsi+0x28]"); })
+            .Find("cmp eax, [rcx]; jz 0x*; *; cmp rcx, rdx; jnz 0x*; mov eax, [rsi+0x28]")
+            .Find("lea rcx, [rbx+0x*]")
+            .Or()
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("cmp eax, [rcx]; jz 0x*; *; cmp rcx, rdx; jnz 0x*; *; mov eax, [rsi+0x28]"); })
+            .Find("cmp eax, [rcx]; jz 0x*; *; cmp rcx, rdx; jnz 0x*; *; mov eax, [rsi+0x28]")
+            .Find("lea rcx, [rbx+0x*]")
             .Disp();
 
         static auto CreateRuntimeData = Anchor::Optional<UObject* (*)(UFortMovementComp_Character*, const int32*, uint8)>(TEXT("UFortMovementComp_Character::CreateRuntimeDataForLogic"))
@@ -198,6 +215,21 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Or()
             .Pattern("? 8A F0 33 DB ? 8B F2 ? 39 99 ? ? 00 00 ? 8B F9 74 ? E8")
             .Start()
+            .Or()
+            .FieldPattern("83 B9 %o 00 ? 8A F8 ? 8B F2 74 ? E8", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
+            .Start()
+            .Or()
+            .FieldPattern("83 B9 %o 00 ? 8B D9 ? 8A F8 ? 8B F2 74 ? E8", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
+            .Start()
+            .Or()
+            .FieldPattern("83 B9 %o 00 ? 8A F8 ? 8B F2 ? 8B D9 74 ? E8", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
+            .Start()
+            .Or()
+            .FieldPattern("8B D9 ? 8A F8 ? 83 B9 %o 00 ? 8B F2 74 ? E8", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
+            .Start()
+            .Or()
+            .FieldPattern("8B F2 ? 83 B9 %o 00 ? 8A F8 ? 8B D9 74 ? E8", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
+            .Start()
             .Get();
 
         static int32 ObjectForceManualEndSlot = 0;
@@ -213,13 +245,15 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             auto VTable = *(const uint8***)RuntimeDataClass->GetDefaultObject(false);
             char ForceManualEnd[64];
             char CopyFromMoveData[192];
+            char CopyFromMoveDataByte[192];
 
             snprintf(ForceManualEnd, sizeof(ForceManualEnd), "mov byte ptr [rcx+0x%x], 0x1; ret", bForceManualEnd->GetOffset_ForInternal());
             snprintf(CopyFromMoveData, sizeof(CopyFromMoveData), "movzx eax, byte ptr [rdx+0x%x]; mov [rcx+0x%x], al; movzx eax, byte ptr [rdx+0x%x]; mov [rcx+0x%x], al; ret", bForceManualActivationNetworked->GetOffset_ForInternal(), bForceManualActivationNetworked->GetOffset_ForInternal(), bForceManualEndNetworked->GetOffset_ForInternal(), bForceManualEndNetworked->GetOffset_ForInternal());
+            snprintf(CopyFromMoveDataByte, sizeof(CopyFromMoveDataByte), "mov al, [rdx+0x%x]; mov [rcx+0x%x], al; mov al, [rdx+0x%x]; mov [rcx+0x%x], al; ret", bForceManualActivationNetworked->GetOffset_ForInternal(), bForceManualActivationNetworked->GetOffset_ForInternal(), bForceManualEndNetworked->GetOffset_ForInternal(), bForceManualEndNetworked->GetOffset_ForInternal());
 
             for (int32 Slot = 0; !ObjectForceManualEndSlot && Slot < 0x600 && VTable[Slot / sizeof(void*)] > Image && VTable[Slot / sizeof(void*)] < Image + Headers->OptionalHeader.SizeOfImage; Slot += sizeof(void*))
             {
-                if (Anchor::At(VTable[Slot / sizeof(void*)]).Is(CopyFromMoveData))
+                if (!ObjectCopyFromMoveDataSlot && (Anchor::At(VTable[Slot / sizeof(void*)]).Is(CopyFromMoveData) || Anchor::At(VTable[Slot / sizeof(void*)]).Is(CopyFromMoveDataByte)))
                     ObjectCopyFromMoveDataSlot = Slot;
                 else if (Anchor::At(VTable[Slot / sizeof(void*)]).Is(ForceManualEnd))
                     ObjectForceManualEndSlot = Slot;
