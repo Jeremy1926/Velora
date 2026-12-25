@@ -143,6 +143,15 @@ private:
     TMap<FObjectKey, ValueType> Map;
 };
 
+template<typename ValueType>
+struct TGameLayout<TClassMap<ValueType>>
+{
+    static FORCEINLINE int32 Size()
+    {
+        return (int32)sizeof(TFunction<bool(UClass*, ValueType&)>) + TGameLayout<TMap<FObjectKey, ValueType>>::Size();
+    }
+};
+
 struct FFastSharedReplicationInfo
 {
     uint32 LastAttemptBuildFrameNum;
@@ -233,8 +242,12 @@ public:
     void SetClassInfo(UClass* InClass, const FClassReplicationInfo& Info);
 
 private:
+    TClassMap<FClassReplicationInfo>& GetClassMap()
+    {
+        return *(TClassMap<FClassReplicationInfo>*)((uint8*)this + TGameLayout<TMap<AActor*, FGlobalActorReplicationInfo*>>::Size());
+    }
+
     TMap<AActor*, FGlobalActorReplicationInfo*> ActorMap;
-    TClassMap<FClassReplicationInfo> ClassMap;
 };
 
 struct FConnectionReplicationActorInfo
@@ -280,9 +293,22 @@ struct FPerConnectionActorInfoMap
 
     void RemoveChannel(UActorChannel* Channel);
 
+    TMap<UActorChannel*, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>>& GetChannelMap()
+    {
+        return *(TMap<UActorChannel*, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>>*)((uint8*)this + TGameLayout<TMap<AActor*, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>>>::Size());
+    }
+
+    static int32 GetGlobalMapOffset()
+    {
+        return TGameLayout<TMap<AActor*, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>>>::Size() + TGameLayout<TMap<UActorChannel*, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>>>::Size();
+    }
+
+    FGlobalActorReplicationInfoMap*& GetGlobalMap()
+    {
+        return *(FGlobalActorReplicationInfoMap**)((uint8*)this + GetGlobalMapOffset());
+    }
+
     TMap<AActor*, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>> ActorMap;
-    TMap<UActorChannel*, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>> ChannelMap;
-    FGlobalActorReplicationInfoMap* GlobalMap;
 };
 
 struct FCachedDestructInfo

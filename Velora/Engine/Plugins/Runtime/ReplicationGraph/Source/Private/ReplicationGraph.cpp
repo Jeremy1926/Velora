@@ -210,7 +210,7 @@ FGlobalActorReplicationInfoMap*& UNetReplicationGraphConnection::GetGlobalMap()
 
 FPerConnectionActorInfoMap& UNetReplicationGraphConnection::GetActorInfoMap()
 {
-    return *(FPerConnectionActorInfoMap*)((uint8*)&GetGlobalMap() - offsetof(FPerConnectionActorInfoMap, GlobalMap));
+    return *(FPerConnectionActorInfoMap*)((uint8*)&GetGlobalMap() - FPerConnectionActorInfoMap::GetGlobalMapOffset());
 }
 
 TArray<FCachedDestructInfo>& UNetReplicationGraphConnection::GetPendingDestructInfoList()
@@ -246,7 +246,7 @@ TMulticastDelegate<void, FName, UWorld*>& UNetReplicationGraphConnection::GetOnC
 
 TMulticastDelegate<void, FName>& UNetReplicationGraphConnection::GetOnClientVisibleLevelNameRemove()
 {
-    return *(TMulticastDelegate<void, FName>*)(&GetOnClientVisibleLevelNameAddMap() + 1);
+    return *(TMulticastDelegate<void, FName>*)((uint8*)&GetOnClientVisibleLevelNameAddMap() + TGameLayout<TMap<FName, TMulticastDelegate<void, FName, UWorld*>>>::Size());
 }
 
 TMap<FName, TMulticastDelegate<void, FName, UWorld*>>& UNetReplicationGraphConnection::GetOnClientVisibleLevelNameAddMap()
@@ -298,7 +298,7 @@ TArray<FLastLocationGatherInfo>& UNetReplicationGraphConnection::GetLastGatherLo
 
 TMulticastDelegate<void, UNetReplicationGraphConnection*, FPrioritizedRepList*>& UNetReplicationGraphConnection::GetOnPostReplicatePrioritizeLists()
 {
-    return *(TMulticastDelegate<void, UNetReplicationGraphConnection*, FPrioritizedRepList*>*)(&GetActorInfoMap() + 1);
+    return *(TMulticastDelegate<void, UNetReplicationGraphConnection*, FPrioritizedRepList*>*)(&GetGlobalMap() + 1);
 }
 
 int32& UNetReplicationGraphConnection::GetQueuedBitsForActorDiscovery()
@@ -512,7 +512,7 @@ FActorRepListRefView& UNetReplicationGraphConnection::GetPrevDormantActorListFor
     auto QueuedBitsForActorDiscovery = (uintptr_t)&GetQueuedBitsForActorDiscovery();
     auto PrevDormantActorListPerNode = (QueuedBitsForActorDiscovery + sizeof(int32) + alignof(void*) - 1) & ~(uintptr_t)(alignof(void*) - 1);
 
-    if (((uintptr_t)&GetConnectionGraphNodes() - PrevDormantActorListPerNode) % sizeof(TMap<FObjectKey, FActorRepListRefView>))
+    if (((uintptr_t)&GetConnectionGraphNodes() - PrevDormantActorListPerNode) % TGameLayout<TMap<FObjectKey, FActorRepListRefView>>::Size())
         PrevDormantActorListPerNode = (QueuedBitsForActorDiscovery + sizeof(int32) + sizeof(FRepGraphConnectionSaturationAnalytics) + alignof(void*) - 1) & ~(uintptr_t)(alignof(void*) - 1);
 
     return (*(TMap<FObjectKey, FActorRepListRefView>*)PrevDormantActorListPerNode).FindOrAdd(FObjectKey(GridNode));
@@ -520,7 +520,7 @@ FActorRepListRefView& UNetReplicationGraphConnection::GetPrevDormantActorListFor
 
 TArray<FCachedDormantDestructInfo>& UNetReplicationGraphConnection::GetPendingDormantDestructList()
 {
-    return *(TArray<FCachedDormantDestructInfo>*)((uint8*)&GetTrackedDestructionInfoPtrs() + sizeof(TSet<FActorDestructionInfo*>));
+    return *(TArray<FCachedDormantDestructInfo>*)((uint8*)&GetTrackedDestructionInfoPtrs() + TGameLayout<TSet<FActorDestructionInfo*>>::Size());
 }
 
 TSet<FNetworkGUID>& UNetReplicationGraphConnection::GetTrackedDormantDestructionInfos()
@@ -1808,12 +1808,12 @@ TArray<UReplicationGraphNode_GridSpatialization2D::FPendingStaticActors>& URepli
 
 TMap<AActor*, UReplicationGraphNode_GridSpatialization2D::FCachedStaticActorInfo>& UReplicationGraphNode_GridSpatialization2D::GetStaticSpatializedActors()
 {
-    return *(TMap<AActor*, FCachedStaticActorInfo>*)((uint8*)&GetPendingStaticSpatializedActors() - sizeof(TMap<AActor*, FCachedStaticActorInfo>));
+    return *(TMap<AActor*, FCachedStaticActorInfo>*)((uint8*)&GetPendingStaticSpatializedActors() - TGameLayout<TMap<AActor*, FCachedStaticActorInfo>>::Size());
 }
 
 TMap<AActor*, UReplicationGraphNode_GridSpatialization2D::FCachedDynamicActorInfo>& UReplicationGraphNode_GridSpatialization2D::GetDynamicSpatializedActors()
 {
-    return *(TMap<AActor*, FCachedDynamicActorInfo>*)((uint8*)&GetStaticSpatializedActors() - sizeof(TMap<AActor*, FCachedDynamicActorInfo>));
+    return *(TMap<AActor*, FCachedDynamicActorInfo>*)((uint8*)&GetStaticSpatializedActors() - TGameLayout<TMap<AActor*, FCachedDynamicActorInfo>>::Size());
 }
 
 bool& UReplicationGraphNode_GridSpatialization2D::GetNeedsRebuild()
@@ -4079,7 +4079,7 @@ int32 UReplicationGraph::ServerReplicateActors(float DeltaSeconds)
         ReplicateActorListsForConnections_Default(ConnectionManager, GatheredReplicationListsForConnection, ConnectionViewers);
         ReplicateActorListsForConnections_FastShared(ConnectionManager, GatheredReplicationListsForConnection, ConnectionViewers);
 
-        for (const auto& Pair : ConnectionActorInfoMap.ChannelMap)
+        for (const auto& Pair : ConnectionActorInfoMap.GetChannelMap())
         {
             UActorChannel* Channel = Pair.Key;
             FConnectionReplicationActorInfo& ConnectionActorInfo = *Pair.Value.Get();
@@ -4939,12 +4939,12 @@ FGlobalActorReplicationInfoMap& UReplicationGraph::GetGlobalActorReplicationInfo
 
 TMap<FObjectKey, FRPCSendPolicyInfo>& UReplicationGraph::GetRPCSendPolicyMap()
 {
-    return *(TMap<FObjectKey, FRPCSendPolicyInfo>*)(&GetActiveNetworkActors() + 1);
+    return *(TMap<FObjectKey, FRPCSendPolicyInfo>*)((uint8*)&GetActiveNetworkActors() + TGameLayout<TSet<AActor*>>::Size());
 }
 
 TClassMap<bool>& UReplicationGraph::GetRPC_Multicast_OpenChannelForClass()
 {
-    return *(TClassMap<bool>*)(&GetRPCSendPolicyMap() + 1);
+    return *(TClassMap<bool>*)((uint8*)&GetRPCSendPolicyMap() + TGameLayout<TMap<FObjectKey, FRPCSendPolicyInfo>>::Size());
 }
 
 TSet<AActor*>& UReplicationGraph::GetActiveNetworkActors()

@@ -279,7 +279,7 @@ TMap<UClass*, UReplicationGraphNode*>& UFortReplicationGraph::GetClassToNodetoRo
 
 bool& UFortReplicationGraph::GetDisableSquadNodes()
 {
-    return *(bool*)(&GetClassToNodetoRouteTo() + 1);
+    return *(bool*)((uint8*)&GetClassToNodetoRouteTo() + TGameLayout<TMap<UClass*, UReplicationGraphNode*>>::Size());
 }
 
 bool& UFortReplicationGraph::GetDisableHighFrequencyPawnRouting()
@@ -366,19 +366,19 @@ TMap<FObjectKey, UFortReplicationGraphNode_AlwaysRelevantForTeam*>& UFortReplica
         .Disp();
 
     if (ActorRepNodePolicies > 0)
-        return *(TMap<FObjectKey, UFortReplicationGraphNode_AlwaysRelevantForTeam*>*)((uint8*)this + ActorRepNodePolicies + sizeof(TMap<FObjectKey, UFortReplicationGraphNode_AlwaysRelevantForTeam*>));
+        return *(TMap<FObjectKey, UFortReplicationGraphNode_AlwaysRelevantForTeam*>*)((uint8*)this + ActorRepNodePolicies + TGameLayout<TMap<FObjectKey, UFortReplicationGraphNode_AlwaysRelevantForTeam*>>::Size());
 
-    return *(TMap<FObjectKey, UFortReplicationGraphNode_AlwaysRelevantForTeam*>*)(&GetClassRepNodePolicies() + 1);
+    return *(TMap<FObjectKey, UFortReplicationGraphNode_AlwaysRelevantForTeam*>*)((uint8*)&GetClassRepNodePolicies() + TGameLayout<TClassMap<EClassRepNodeMapping>>::Size());
 }
 
 TMap<uint8, UFortReplicationGraphNode_AlwaysRelevantForSquad*>& UFortReplicationGraph::GetSquadMap()
 {
-    return *(TMap<uint8, UFortReplicationGraphNode_AlwaysRelevantForSquad*>*)((uint8*)&GetFortTeamPrivateInfoMap() + 2 * sizeof(TMap<uint8, UFortReplicationGraphNode_AlwaysRelevantForSquad*>));
+    return *(TMap<uint8, UFortReplicationGraphNode_AlwaysRelevantForSquad*>*)((uint8*)&GetFortTeamPrivateInfoMap() + 2 * TGameLayout<TMap<uint8, UFortReplicationGraphNode_AlwaysRelevantForSquad*>>::Size());
 }
 
 bool& UFortReplicationGraph::GetSpecialRelevancyEnabled()
 {
-    return *((bool*)(&GetSquadMap() + 1) + 1);
+    return *((bool*)&GetSquadMap() + TGameLayout<TMap<uint8, UFortReplicationGraphNode_AlwaysRelevantForSquad*>>::Size() + 1);
 }
 
 TArray<UClass*>& UFortReplicationGraph::GetExplicitlySetClasses()
@@ -2458,7 +2458,7 @@ TArray<FActorRepListRefView>& UFortReplicationGraphNode_PlayerStateFrequencyLimi
 
 TMap<APlayerState*, int32>& UFortReplicationGraphNode_PlayerStateFrequencyLimiter::GetPlayerStateStoredListIndexMap()
 {
-    return *((TMap<APlayerState*, int32>*)&GetPerFramePlayerStateLists() - 1);
+    return *(TMap<APlayerState*, int32>*)((uint8*)&GetPerFramePlayerStateLists() - TGameLayout<TMap<APlayerState*, int32>>::Size());
 }
 
 void UFortReplicationGraphNode_PlayerStateFrequencyLimiter::InitNode(UWorld* World)
@@ -3001,7 +3001,7 @@ FActorRepListRefView& UFortReplicationGraphNode_AlwaysRelevantHealthForTeam::Get
 
 TMap<FObjectKey, TArray<TWeakObjectPtr<AFortTeamHealthInfo>>>& UFortReplicationGraphNode_AlwaysRelevantHealthForTeam::GetReplicationActorMap()
 {
-    return *(TMap<FObjectKey, TArray<TWeakObjectPtr<AFortTeamHealthInfo>>>*)((uint8*)&GetReplicationActorList() - sizeof(TMap<FObjectKey, TArray<TWeakObjectPtr<AFortTeamHealthInfo>>>));
+    return *(TMap<FObjectKey, TArray<TWeakObjectPtr<AFortTeamHealthInfo>>>*)((uint8*)&GetReplicationActorList() - TGameLayout<TMap<FObjectKey, TArray<TWeakObjectPtr<AFortTeamHealthInfo>>>>::Size());
 }
 
 AFortTeamHealthInfo*& UFortReplicationGraphNode_AlwaysRelevantHealthForTeam::GetFortTeamHealthInfo()

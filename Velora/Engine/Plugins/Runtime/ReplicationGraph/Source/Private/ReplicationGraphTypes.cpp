@@ -586,12 +586,12 @@ void FClassReplicationInfo::SetCullDistanceSquared(float InCullDistanceSquared)
 
 void FGlobalActorReplicationInfoMap::SetInitClassInfoFunc(TFunction<bool(UClass*, FClassReplicationInfo&)> Func)
 {
-    ClassMap.InitNewElement = MoveTemp(Func);
+    GetClassMap().InitNewElement = MoveTemp(Func);
 }
 
 void FGlobalActorReplicationInfoMap::SetClassInfo(UClass* InClass, const FClassReplicationInfo& Info)
 {
-    ClassMap.Set(InClass, Info);
+    GetClassMap().Set(InClass, Info);
 }
 
 FGlobalActorReplicationInfo* FGlobalActorReplicationInfoMap::Find(AActor* const& Actor)
@@ -790,7 +790,7 @@ FConnectionReplicationActorInfo& FPerConnectionActorInfoMap::FindOrAdd(AActor* c
         FConnectionReplicationActorInfo* Object;
     };
 
-    auto NewInfo = new(FMemory::Realloc(nullptr, sizeof(FConnectionReplicationActorInfo))) FConnectionReplicationActorInfo(GlobalMap->Get(Actor));
+    auto NewInfo = new(FMemory::Realloc(nullptr, sizeof(FConnectionReplicationActorInfo))) FConnectionReplicationActorInfo(GetGlobalMap()->Get(Actor));
     auto ReferenceController = new(FMemory::Realloc(nullptr, sizeof(FReferenceController), 0x10)) FReferenceController{ ReferenceControllerVTable, 1, 1, NewInfo };
 
     ActorMap.Add(Actor, TSharedPtr<FConnectionReplicationActorInfo, ESPMode::ThreadSafe>(NewInfo, (SharedPointerInternals::FReferenceControllerBase*)ReferenceController));
@@ -801,12 +801,12 @@ FConnectionReplicationActorInfo& FPerConnectionActorInfoMap::FindOrAdd(AActor* c
 void FPerConnectionActorInfoMap::AddChannel(AActor* const& Actor, UActorChannel* Channel)
 {
     if (auto ValuePtr = ActorMap.Find(Actor))
-        ChannelMap.Add(Channel, *ValuePtr);
+        GetChannelMap().Add(Channel, *ValuePtr);
 }
 
 void FPerConnectionActorInfoMap::RemoveChannel(UActorChannel* Channel)
 {
-    ChannelMap.Remove(Channel);
+    GetChannelMap().Remove(Channel);
 }
 
 FCachedDestructInfo::FCachedDestructInfo(FActorDestructionInfo* InDestructionInfo)
