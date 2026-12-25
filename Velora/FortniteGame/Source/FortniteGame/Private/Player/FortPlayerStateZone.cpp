@@ -5,6 +5,7 @@
 #include "GameFramework/GameStateBase.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
+#include "UObject/ScriptInterface.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
@@ -101,6 +102,8 @@ void AFortPlayerStateZone::UpdateSimulatedAttributes()
     static auto SimulatedAttributeArray = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.SimulatedAttributeArray"));
     static auto TrackedAttributes = SimulatedAttributeArray ? SimulatedAttributeArray->FindPropertyByName(FName(TEXT("TrackedAttributes"))) : nullptr;
     static auto OwningPlayerState = SimulatedAttributeArray ? SimulatedAttributeArray->FindPropertyByName(FName(TEXT("OwningPlayerState"))) : nullptr;
+    static auto Owner = SimulatedAttributeArray ? SimulatedAttributeArray->FindPropertyByName(FName(TEXT("Owner"))) : nullptr;
+    static auto SimulatedAttributeOwnerInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.SimulatedAttributeOwnerInterface"));
     static auto FortAttributeSet = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAttributeSet"));
     static auto GetSimulatedAttributes = Anchor::VirtualFunction<void (*)(UAttributeSet*, TArray<FSimulatedAttributeEntry>&)>(TEXT("UFortAttributeSet::GetSimulatedAttributes"))
         .Virtual(TEXT("/Script/FortniteGame.Default__FortGliderPackSet"), [](const Anchor::FCode& Entry) { return Entry.Has("movaps xmm2, xmm6; lea rcx, [rsp+0x*]; mov rdx, rax; call 0x*; mov rdx, rax; mov rcx, rdi; call 0x*"); })
@@ -114,6 +117,10 @@ void AFortPlayerStateZone::UpdateSimulatedAttributes()
         .Virtual(TEXT("/Script/FortniteGame.Default__FortGliderPackSet"), [](const Anchor::FCode& Entry) { return Entry.Has("lea rcx, [rsp+0x*]; movaps xmm2, xmm6; mov rdx, rax; call 0x*; mov rdx, rax; mov rcx, rdi; call 0x*"); })
         .Or()
         .Virtual(TEXT("/Script/FortniteGame.Default__FortGliderPackSet"), [](const Anchor::FCode& Entry) { return Entry.Has("mov rdx, rax; movaps xmm2, xmm6; lea rcx, [rsp+0x*]; call 0x*; mov rdx, rax; mov rcx, rdi; call 0x*"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortGliderPackSet"), [](const Anchor::FCode& Entry) { return Entry.Has("mov rdx, rax; movaps xmm2, xmm6; lea rcx, [rsp+0x*]; call 0x*; mov rcx, rdi; mov rdx, rax; call 0x*"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortGliderPackSet"), [](const Anchor::FCode& Entry) { return Entry.Has("lea rcx, [rsp+0x*]; movaps xmm2, xmm6; mov rdx, rax; call 0x*; mov rcx, rdi; mov rdx, rax; call 0x*"); })
         .Optional()
         .Get();
 
@@ -137,6 +144,12 @@ void AFortPlayerStateZone::UpdateSimulatedAttributes()
 
     if (OwningPlayerState)
         *OwningPlayerState->ContainerPtrToValuePtr<AFortPlayerStateZone*>(Array) = this;
+
+    if (auto OwnerInterface = Owner && SimulatedAttributeOwnerInterface ? GetInterfaceAddress(SimulatedAttributeOwnerInterface) : nullptr)
+    {
+        Owner->ContainerPtrToValuePtr<FScriptInterface>(Array)->SetObject(this);
+        Owner->ContainerPtrToValuePtr<FScriptInterface>(Array)->SetInterface(OwnerInterface);
+    }
 
     for (auto AttributeSet : *SpawnedAttributes->ContainerPtrToValuePtr<TArray<UAttributeSet*>>(AbilitySystemComponent))
     {
