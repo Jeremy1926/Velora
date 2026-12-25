@@ -28,9 +28,6 @@
     <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree">
       <UniqueIdentifier>{C136AE3B-8264-4AA0-9F13-A7C6FACD5536}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard">
-      <UniqueIdentifier>{5D1E3C0A-6B0F-4C6E-9B57-2E8D41A7C3F1}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Decorators">
       <UniqueIdentifier>{474802AB-68FC-4BC2-A77A-7E672238D064}</UniqueIdentifier>
     </Filter>
@@ -39,9 +36,6 @@
     </Filter>
     <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree">
       <UniqueIdentifier>{AB5F7063-CD65-4E51-9B7C-1FDCB42D2541}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard">
-      <UniqueIdentifier>{A27F9B64-0D3E-4E15-8C42-71B6E5F0D998}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree\Decorators">
       <UniqueIdentifier>{CA44CB19-0966-4D62-AC6B-434A00E8EA24}</UniqueIdentifier>
@@ -55,9 +49,6 @@
     <Filter Include="FortniteGame\Source\FortniteAI\Private">
       <UniqueIdentifier>{C8700D49-5ECC-4975-9BD0-4344F9DE1605}</UniqueIdentifier>
     </Filter>
-    <Filter Include="FortniteGame\Source\FortniteAI\Private\AI">
-      <UniqueIdentifier>{20BE10C3-EC07-48B6-AF8C-668F407C8D65}</UniqueIdentifier>
-    </Filter>
     <Filter Include="FortniteGame\Source\FortniteAI\Private\Athena">
       <UniqueIdentifier>{545E8DA0-AE3B-4D64-9EA7-84467ECD20DA}</UniqueIdentifier>
     </Filter>
@@ -66,9 +57,6 @@
     </Filter>
     <Filter Include="FortniteGame\Source\FortniteAI\Public">
       <UniqueIdentifier>{D358CD83-63F8-421C-9F16-4825A8B484BF}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FortniteGame\Source\FortniteAI\Public\AI">
-      <UniqueIdentifier>{C37CE362-0528-4425-B2BE-B75D16C1C3C1}</UniqueIdentifier>
     </Filter>
     <Filter Include="FortniteGame\Source\FortniteAI\Public\Athena">
       <UniqueIdentifier>{20F6C649-439F-40B7-B89B-01495D4FEB61}</UniqueIdentifier>
@@ -108,27 +96,6 @@
     </Filter>
     <Filter Include="FortniteGame\Source\FortniteAIServer\Public\Athena\AI">
       <UniqueIdentifier>{384E320B-E68C-46A9-8E24-8E7E4BB43705}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks">
-      <UniqueIdentifier>{0B672BA9-B283-4B5B-BCC2-E151BD9E1E4A}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Classes\Tasks">
-      <UniqueIdentifier>{4D2D67E1-4DDB-408F-9637-CA3BB8B649CE}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks">
-      <UniqueIdentifier>{726BC779-666F-4F60-9826-EB4CDFCACA2D}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Private\Tasks">
-      <UniqueIdentifier>{CF251FC0-FCA6-445A-867F-0A6B81FC0FF5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\Engine\Classes\AI\Navigation">
-      <UniqueIdentifier>{6FCBAAEF-EB71-4279-A237-F8E4CDC64A62}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\Engine\Private\AI">
-      <UniqueIdentifier>{379381F5-BBA4-4A70-BB46-15163E4176E2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\Engine\Private\AI\Navigation">
-      <UniqueIdentifier>{80FC0546-5CFE-4867-8E05-48F940014859}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Source\Runtime\AIModule">
       <UniqueIdentifier>{58B1991F-BF78-4012-A913-62C20BC9385A}</UniqueIdentifier>
@@ -432,21 +399,6 @@
     </Filter>
     <Filter Include="FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private">
       <UniqueIdentifier>{36f0b8d7-a9c2-4153-b8e1-08d47a6ce5e5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding">
-      <UniqueIdentifier>{900902d2-789d-4bd4-81d9-681f4f126235}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source">
-      <UniqueIdentifier>{ef92515c-1d21-4588-8b44-ca555efbed1a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime">
-      <UniqueIdentifier>{8a9cdb46-6696-4c89-be64-1cf75fdd8d9a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public">
-      <UniqueIdentifier>{f9eacb0e-9b20-4b66-a27d-8c1b2dbf2a89}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private">
-      <UniqueIdentifier>{b8fb9ec9-fc7a-423d-977c-402013cbc197}</UniqueIdentifier>
     </Filter>
     <Filter Include="FortniteGame\Plugins\GameFeatures\WeaponMods">
       <UniqueIdentifier>{62ad6fe7-f764-4256-8066-ef2da05cf87d}</UniqueIdentifier>
@@ -921,6 +873,69 @@
     </Filter>
     <Filter Include="Velora">
       <UniqueIdentifier>{675534A1-66A1-499B-8B63-F2CC5D6C5D84}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding">
+      <UniqueIdentifier>{500d81f9-de54-43ad-a97b-12a01a7a0ec3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source">
+      <UniqueIdentifier>{2e515686-3229-48a6-a218-4438711db6eb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime">
+      <UniqueIdentifier>{b8fd3afb-6383-42be-9e9e-74a2cba033ca}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public">
+      <UniqueIdentifier>{5d3404da-7a8c-4430-99aa-c62087a8089e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DualWielding">
+      <UniqueIdentifier>{0013ae5b-8746-45df-a035-430c42b89f52}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DualWielding\Source">
+      <UniqueIdentifier>{ea748bb3-f57c-4293-b279-c90e435828db}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DualWielding\Source\DualWieldingRuntime">
+      <UniqueIdentifier>{b9585de9-7f0d-4637-8f36-813352c91476}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DualWielding\Source\DualWieldingRuntime\Public">
+      <UniqueIdentifier>{eb7e8275-aa51-4810-a7b9-6aead2b6b783}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\Engine\Classes\AI\Navigation">
+      <UniqueIdentifier>{c47f8f00-bf54-4d88-82f1-84046b354799}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Classes\Tasks">
+      <UniqueIdentifier>{67d1823c-244c-4f07-bf28-63d618080028}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks">
+      <UniqueIdentifier>{049e0076-5523-4123-b98d-797235d776e6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Source\FortniteAI\Public\AI">
+      <UniqueIdentifier>{88932640-16ff-4f23-9160-9dda9c7a8024}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard">
+      <UniqueIdentifier>{4564b33a-8454-443f-93ec-75a0961f05a8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private">
+      <UniqueIdentifier>{a02f24fc-a0c1-4beb-a599-9d9baa089f4b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DualWielding\Source\DualWieldingRuntime\Private">
+      <UniqueIdentifier>{e9a4e274-fb16-4d8f-88cb-0cf6ed41bf22}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\Engine\Private\AI">
+      <UniqueIdentifier>{a166f5e6-698a-4322-99a1-a33bbde0041f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\Engine\Private\AI\Navigation">
+      <UniqueIdentifier>{df5a4697-309c-4410-b498-d42c1483f819}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Private\Tasks">
+      <UniqueIdentifier>{e7f3c594-58cf-4874-829e-d011078c5254}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks">
+      <UniqueIdentifier>{6fb416c1-41ab-4bc4-ae9b-adc2fb8a47dc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Source\FortniteAI\Private\AI">
+      <UniqueIdentifier>{c9059490-505c-4e0a-a0fd-3230ed4d4b41}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard">
+      <UniqueIdentifier>{e14d4e37-1766-4214-b4ab-f00a95381cd9}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -2022,15 +2037,6 @@
     <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Public\FortWeaponComponent_SegmentedReload.h">
       <Filter>FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Public</Filter>
     </ClInclude>
-    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\ControllableRidableComponent.h">
-      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\ControllingRiderComponent.h">
-      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\RiderComponent.h">
-      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
-    </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Weapons\FortWeaponRangedMountedCannon.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Weapons</Filter>
     </ClInclude>
@@ -2151,20 +2157,11 @@
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BTService.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
     </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BTTaskNode.h">
-      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
-    </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BehaviorTreeComponent.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
     </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BehaviorTreeTypes.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Bool.h">
-      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Object.h">
-      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard</Filter>
     </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BlackboardComponent.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
@@ -2196,23 +2193,8 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotDigestedSkillSet.h">
       <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
     </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIEvaluator_Movement.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotEvaluator_Movement.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotEvaluator.h">
       <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\AthenaBotsUtils.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotHealingDigestedSkillSet.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Heal.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotWarmupDigestedSkillSet.h">
       <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
@@ -2227,84 +2209,9 @@
       <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_HandleFocusing.h">
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_AimDownSight.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_ReloadWeapon.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotAimingDigestedSkillSet.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortBotTargetHandler.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Warmup.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AISprint.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Ground.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_MovementStyle.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks\BTTask_MoveTo.h">
-      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\Tasks\AITask_MoveTo.h">
-      <Filter>Engine\Source\Runtime\AIModule\Classes\Tasks</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\Engine\Classes\AI\Navigation\NavAgentInterface.h">
-      <Filter>Engine\Source\Runtime\Engine\Classes\AI\Navigation</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_MoveTo.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_CanMove.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Ground.h">
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\AthenaAIServicePlayerBots.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIEvaluator_Movement.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotEvaluator_Movement.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Storm.h">
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortAIController.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortPawnComponent_AlertLevel.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_AlertLevel.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_PerceptionCheck.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.h">
-      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_JumpOffBus.h">
-      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
-    </ClInclude>
-    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_Glide.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\AIController.h">
@@ -2576,6 +2483,108 @@
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Modifiers\FortGameplayMutator.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Modifiers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\ControllableRidableComponent.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\ControllingRiderComponent.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\RiderComponent.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\DualWielding\Source\DualWieldingRuntime\Public\FortWeaponRanged_DualWieldable.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\DualWielding\Source\DualWieldingRuntime\Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Components\FortOffhandComponent.h">
+      <Filter>FortniteGame\Source\FortniteGame\Public\Components</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_MovementStyle.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Ground.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AISprint.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_CanMove.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_MoveTo.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\Engine\Classes\AI\Navigation\NavAgentInterface.h">
+      <Filter>Engine\Source\Runtime\Engine\Classes\AI\Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\Tasks\AITask_MoveTo.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks\BTTask_MoveTo.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Storm.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotEvaluator_Movement.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIEvaluator_Movement.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\AthenaAIServicePlayerBots.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_JumpOffBus.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_PerceptionCheck.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_AlertLevel.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortPawnComponent_AlertLevel.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortAIController.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_Glide.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_AimDownSight.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_ReloadWeapon.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortBotTargetHandler.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Heal.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotHealingDigestedSkillSet.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\AthenaBotsUtils.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Bool.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Object.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BTTaskNode.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -3416,15 +3425,6 @@
     <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private\FortWeaponComponent_SegmentedReload.cpp">
       <Filter>FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private</Filter>
     </ClCompile>
-    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\ControllableRidableComponent.cpp">
-      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\ControllingRiderComponent.cpp">
-      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\RiderComponent.cpp">
-      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
-    </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Weapons\FortWeaponRangedMountedCannon.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Weapons</Filter>
     </ClCompile>
@@ -3518,20 +3518,11 @@
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BTService.cpp">
       <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
     </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BTTaskNode.cpp">
-      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
-    </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BehaviorTreeComponent.cpp">
       <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
     </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BehaviorTreeTypes.cpp">
       <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Bool.cpp">
-      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Object.cpp">
-      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard</Filter>
     </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BlackboardComponent.cpp">
       <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
@@ -3563,23 +3554,8 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotDigestedSkillSet.cpp">
       <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
     </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIEvaluator_Movement.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotEvaluator_Movement.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotEvaluator.cpp">
       <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\AthenaBotsUtils.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotHealingDigestedSkillSet.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Heal.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotWarmupDigestedSkillSet.cpp">
       <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
@@ -3594,84 +3570,9 @@
       <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_HandleFocusing.cpp">
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_AimDownSight.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_ReloadWeapon.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotAimingDigestedSkillSet.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortBotTargetHandler.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Warmup.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AISprint.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Ground.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_MovementStyle.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks\BTTask_MoveTo.cpp">
-      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\Tasks\AITask_MoveTo.cpp">
-      <Filter>Engine\Source\Runtime\AIModule\Private\Tasks</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\Engine\Private\AI\Navigation\NavAgentInterface.cpp">
-      <Filter>Engine\Source\Runtime\Engine\Private\AI\Navigation</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_MoveTo.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_CanMove.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Ground.cpp">
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\AthenaAIServicePlayerBots.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIEvaluator_Movement.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotEvaluator_Movement.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Storm.cpp">
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortAIController.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortPawnComponent_AlertLevel.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_AlertLevel.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_PerceptionCheck.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.cpp">
-      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_JumpOffBus.cpp">
-      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_Glide.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\AIController.cpp">
@@ -3904,6 +3805,108 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Conversation\FortConversationTaskNode_FindActorByClass.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Conversation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\ControllableRidableComponent.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\ControllingRiderComponent.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\RiderComponent.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\DualWielding\Source\DualWieldingRuntime\Private\FortWeaponRanged_DualWieldable.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\DualWielding\Source\DualWieldingRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Components\FortOffhandComponent.cpp">
+      <Filter>FortniteGame\Source\FortniteGame\Private\Components</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_MovementStyle.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Ground.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AISprint.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_CanMove.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_MoveTo.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\Engine\Private\AI\Navigation\NavAgentInterface.cpp">
+      <Filter>Engine\Source\Runtime\Engine\Private\AI\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\Tasks\AITask_MoveTo.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks\BTTask_MoveTo.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Storm.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotEvaluator_Movement.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIEvaluator_Movement.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\AthenaAIServicePlayerBots.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_JumpOffBus.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_PerceptionCheck.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_AlertLevel.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortPawnComponent_AlertLevel.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortAIController.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_Glide.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_AimDownSight.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_ReloadWeapon.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortBotTargetHandler.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Heal.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotHealingDigestedSkillSet.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\AthenaBotsUtils.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Bool.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Object.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BTTaskNode.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
