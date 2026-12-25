@@ -146,6 +146,9 @@ bool UBuildingStructuralSupportSystem::IsGridInitialized() const
         .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieManager"), "push rbx; sub rsp, 0x80; mov rbx, rcx; call 0x*; test rax, rax; mov [rsp+0x98], rax; jz 0x*; movsd xmm1, qword ptr [rax+0x*]")
         .Find("movsd xmm1, qword ptr [rax+0x*]")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieManager"), "push rsi; sub rsp, 0x50; mov rsi, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x48], rax; call 0x*; mov [rsp+0x40], rax; test rax, rax; jz 0x*; cmp byte ptr [rax+0x*], 0x0")
+        .Find("cmp byte ptr [rax+0x*], 0x0")
         .Disp();
 
     return *((const uint8*)this + GridBoundsIsValid) != 0;
@@ -165,6 +168,9 @@ TMulticastDelegate<void>& UBuildingStructuralSupportSystem::GetOnGridInitialized
         .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieManager"), "push rbx; sub rsp, 0x80; mov rbx, rcx; call 0x*; test rax, rax; mov [rsp+0x98], rax; jz 0x*; movsd xmm1, qword ptr [rax+0x*]")
         .Find("lea rcx, [rax+0x*]")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieManager"), "push rsi; sub rsp, 0x50; mov rsi, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x48], rax; call 0x*; mov [rsp+0x40], rax; test rax, rax; jz 0x*; cmp byte ptr [rax+0x*], 0x0")
+        .Find("add rax, 0x*; lea rcx, [0x*]")
         .Get();
 
     return *(TMulticastDelegate<void>*)((uint8*)this + OnGridInitialized);
@@ -180,6 +186,8 @@ void UFortCurieManager::NotifyAllCurieManagerComponentsRegistered()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieManager"), "mov [rsp+0x18], rbx; push rdi; sub rsp, 0x80; mov r8d, 0x1; mov rdx, rcx; mov rdi, rcx; call 0x*; test rax, rax; jz 0x*; mov rcx, rax; call 0x*; test rax, rax; jz 0x*; mov rcx, [rax+0x*]; mov [rsp+0x*], rcx; test rcx, rcx; jz 0x*; movsd xmm1, qword ptr [rcx+0x*]")
         .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieManager"), "push rbx; sub rsp, 0x80; mov rbx, rcx; call 0x*; test rax, rax; mov [rsp+0x98], rax; jz 0x*; movsd xmm1, qword ptr [rax+0x*]")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieManager"), "push rsi; sub rsp, 0x50; mov rsi, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x48], rax; call 0x*; mov [rsp+0x40], rax; test rax, rax; jz 0x*; cmp byte ptr [rax+0x*], 0x0")
         .Optional()
         .LogSlot(TEXT("UFortCurieManager::NotifyAllCurieManagerComponentsRegistered"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortCurieManager")));
@@ -211,6 +219,8 @@ void UFortCurieManager::HandleBuildingGridInitialized()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieSpatialManager"), "test rdx, rdx; jz 0x*; mov rax, rsp; push rbx; sub rsp, 0x*; mov r9d, 0x*; movups xmm0, [rdx+0x*]")
         .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieSpatialManager"), "test rdx, rdx; jz 0x*; mov rax, rsp; push rbx; sub rsp, 0x*; mov r9d, 0x*; mov rbx, rcx; movups xmm0, [rdx+0x*]")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortCurieSpatialManager"), "push rsi; push rdi; push rbx; sub rsp, 0x70; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x68], rax; test rdx, rdx; jz 0x*; mov rsi, rcx; mov rax, [rdx+0x*]; lea rdi, [rsp+0x30]; mov [rdi+0x30], rax; movups xmm0, [rdx+0x*]")
         .Get();
 
     static auto FortCurieManagerComponentClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortCurieManagerComponent"));
