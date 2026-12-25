@@ -313,6 +313,21 @@
     <Filter Include="FortniteGame\Plugins\GameFeatures\Milkshake">
       <UniqueIdentifier>{632E64ED-E8ED-47F5-974A-923C1BBAF997}</UniqueIdentifier>
     </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\SegmentedReload">
+      <UniqueIdentifier>{7c1f0a52-3b64-4d0e-9a57-51d2c0e6b1a1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\SegmentedReload\Source">
+      <UniqueIdentifier>{0d9b6f3e-8a25-4c77-b0f4-6e1c93d7a2b2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime">
+      <UniqueIdentifier>{b42e7d18-5f90-4e3a-8c6d-2a7f14c8e3c3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Public">
+      <UniqueIdentifier>{e85a3c90-1d47-4b62-97fe-c3b06d59f4d4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private">
+      <UniqueIdentifier>{36f0b8d7-a9c2-4153-b8e1-08d47a6ce5e5}</UniqueIdentifier>
+    </Filter>
     <Filter Include="FortniteGame\Plugins\GameFeatures\WeaponMods">
       <UniqueIdentifier>{62ad6fe7-f764-4256-8066-ef2da05cf87d}</UniqueIdentifier>
     </Filter>
@@ -1377,6 +1392,9 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Athena\Vehicles\FortVehicleSeatWeaponComponent.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Athena\Vehicles</Filter>
     </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Athena\Vehicles\FortVehicleAimingWeaponComp.h">
+      <Filter>FortniteGame\Source\FortniteGame\Public\Athena\Vehicles</Filter>
+    </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Athena\SpecialActor\FortGlobalActorRegistrySubsystem.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Athena\SpecialActor</Filter>
     </ClInclude>
@@ -1868,6 +1886,15 @@
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Weapons\FortMountedWeaponInterface.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Weapons</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Weapons\FortWeaponPickaxeAthena.h">
+      <Filter>FortniteGame\Source\FortniteGame\Public\Weapons</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Weapons\FortWeaponComponent_TargetModeSelector.h">
+      <Filter>FortniteGame\Source\FortniteGame\Public\Weapons</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Public\FortWeaponComponent_SegmentedReload.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Public</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Weapons\FortWeaponRangedMountedCannon.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Weapons</Filter>
@@ -2594,6 +2621,9 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Athena\Vehicles\FortVehicleSeatWeaponComponent.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Athena\Vehicles</Filter>
     </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Athena\Vehicles\FortVehicleAimingWeaponComp.cpp">
+      <Filter>FortniteGame\Source\FortniteGame\Private\Athena\Vehicles</Filter>
+    </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Athena\SpecialActor\FortGlobalActorRegistrySubsystem.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Athena\SpecialActor</Filter>
     </ClCompile>
@@ -3067,6 +3097,15 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Weapons\FortMountedWeaponInterface.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Weapons</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Weapons\FortWeaponPickaxeAthena.cpp">
+      <Filter>FortniteGame\Source\FortniteGame\Private\Weapons</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Weapons\FortWeaponComponent_TargetModeSelector.cpp">
+      <Filter>FortniteGame\Source\FortniteGame\Private\Weapons</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private\FortWeaponComponent_SegmentedReload.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Weapons\FortWeaponRangedMountedCannon.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Weapons</Filter>

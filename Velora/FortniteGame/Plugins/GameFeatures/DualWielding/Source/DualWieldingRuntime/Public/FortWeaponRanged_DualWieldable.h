@@ -22,4 +22,17 @@ public:
     bool IsPrimaryWeapon() const;
 
     TWeakObjectPtr<AFortWeaponRanged_DualWieldable>& GetPairedWeapon();
+
+    void ServerSetIsTryingDualReload_Implementation(bool bNewIsTryingDualReload);
+
+    void MulticastClearIsTryingDualReload();
+
+    void MulticastClearIsTryingDualReload_Implementation();
+
+    bool GetIsTryingDualReload() const;
+
+    void SetIsTryingDualReload(bool bNewIsTryingDualReload);
+
+private:
+    static int32 GetIsTryingDualReloadOffset();
 };

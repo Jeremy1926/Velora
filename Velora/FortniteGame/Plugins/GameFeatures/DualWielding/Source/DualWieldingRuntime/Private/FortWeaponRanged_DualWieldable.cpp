@@ -156,3 +156,65 @@ TWeakObjectPtr<AFortWeaponRanged_DualWieldable>& AFortWeaponRanged_DualWieldable
 
     return *PairedWeapon->ContainerPtrToValuePtr<TWeakObjectPtr<AFortWeaponRanged_DualWieldable>>(this);
 }
+
+void AFortWeaponRanged_DualWieldable::ServerSetIsTryingDualReload_Implementation(bool bNewIsTryingDualReload)
+{
+    DETOUR(AFortWeaponRanged_DualWieldable, ServerSetIsTryingDualReload_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/DualWieldingRuntime.FortWeaponRanged_DualWieldable:ServerSetIsTryingDualReload"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("AFortWeaponRanged_DualWieldable::ServerSetIsTryingDualReload_Implementation"))
+        .IsVirtual(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (GetIsTryingDualReload() == bNewIsTryingDualReload)
+        return;
+
+    SetIsTryingDualReload(bNewIsTryingDualReload);
+
+    if (!bNewIsTryingDualReload)
+        MulticastClearIsTryingDualReload();
+}
+
+void AFortWeaponRanged_DualWieldable::MulticastClearIsTryingDualReload()
+{
+    static auto MulticastClearIsTryingDualReload = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/DualWieldingRuntime.FortWeaponRanged_DualWieldable:MulticastClearIsTryingDualReload"));
+
+    CallRemoteFunction(MulticastClearIsTryingDualReload, nullptr, nullptr, nullptr);
+    MulticastClearIsTryingDualReload_Implementation();
+}
+
+void AFortWeaponRanged_DualWieldable::MulticastClearIsTryingDualReload_Implementation()
+{
+    static auto MulticastClearIsTryingDualReload_Implementation = Anchor::VirtualFunction<void (*)(AFortWeaponRanged_DualWieldable*)>(TEXT("AFortWeaponRanged_DualWieldable::MulticastClearIsTryingDualReload_Implementation"))
+        .Exec(TEXT("/Script/DualWieldingRuntime.FortWeaponRanged_DualWieldable:MulticastClearIsTryingDualReload"))
+        .Find("jmp [*+0x*]")
+        .Get();
+
+    MulticastClearIsTryingDualReload_Implementation(this);
+}
+
+bool AFortWeaponRanged_DualWieldable::GetIsTryingDualReload() const
+{
+    return (*((const uint8*)this + GetIsTryingDualReloadOffset()) & 0x2) != 0;
+}
+
+void AFortWeaponRanged_DualWieldable::SetIsTryingDualReload(bool bNewIsTryingDualReload)
+{
+    auto& Flags = *((uint8*)this + GetIsTryingDualReloadOffset());
+
+    Flags = (Flags & ~0x2) | (bNewIsTryingDualReload ? 0x2 : 0x0);
+}
+
+int32 AFortWeaponRanged_DualWieldable::GetIsTryingDualReloadOffset()
+{
+    static auto bIsTryingDualReload = Anchor::Offset(TEXT("AFortWeaponRanged_DualWieldable::bIsTryingDualReload"))
+        .Exec(TEXT("/Script/DualWieldingRuntime.FortWeaponRanged_DualWieldable:MulticastClearIsTryingDualReload"))
+        .Find("jmp [*+0x*]")
+        .Entry(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable"))
+        .Is("and byte ptr [rcx+0x*], 0xfd; ret*")
+        .Disp();
+
+    return bIsTryingDualReload;
+}
