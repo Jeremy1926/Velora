@@ -1878,6 +1878,19 @@ namespace Anchor
 
         bool Rebase(const FInstruction& Instruction)
         {
+            for (ZyanU8 Index = 0; Result.Count && Instruction.Info.mnemonic != ZYDIS_MNEMONIC_LEA && Index < Instruction.Info.operand_count_visible; Index++)
+            {
+                auto& Memory = Instruction.Operands[Index].mem;
+
+                if (Instruction.Operands[Index].type != ZYDIS_OPERAND_TYPE_MEMORY || Memory.scale != sizeof(void*) || !Holds(Memory.base) || Holds(Memory.index) || !IsKey((uint64_t)Memory.disp.value))
+                    continue;
+
+                Flush(Registers[SlotOf(Memory.base)], 64);
+                Push(FDecoder::EOperation::Add, 64, (uint64_t)Memory.disp.value);
+
+                return !bFull;
+            }
+
             for (ZyanU8 Index = 0; bIndexed && Instruction.Info.mnemonic != ZYDIS_MNEMONIC_LEA && Index < Instruction.Info.operand_count_visible; Index++)
             {
                 auto& Memory = Instruction.Operands[Index].mem;
@@ -1920,6 +1933,11 @@ namespace Anchor
             return bMerged && !bFull;
         }
 
+        bool Extends(const FDecoder& Multiplied) const
+        {
+            return !bFull && Result.Count == Multiplied.Count + 1 && Result.Steps[Multiplied.Count].Operation == FDecoder::EOperation::Add && IsKey(Result.Steps[Multiplied.Count].Width == 32 ? (uint64_t)(int32_t)Result.Steps[Multiplied.Count].Value : Result.Steps[Multiplied.Count].Value);
+        }
+
         bool IsMultiplied() const
         {
             return !bFull && Result.Count > 1 && Result.Steps[Result.Count - 1].Operation == FDecoder::EOperation::Mul && (Result.Steps[0].Operation != FDecoder::EOperation::Gather || Result.Steps[0].Value != ~1ull);
@@ -1956,6 +1974,11 @@ namespace Anchor
             uint64_t Constant = 0;
             std::vector<std::pair<uint32_t, uint64_t>> Terms;
         };
+
+        static bool IsKey(uint64_t Value)
+        {
+            return (int64_t)Value >= 0x10000 || (int64_t)Value <= -0x10000;
+        }
 
         static int32_t SlotOf(ZydisRegister Register)
         {
@@ -2209,12 +2232,22 @@ namespace Anchor
         const uint8_t* Join = nullptr;
         auto bTested = false;
         auto bAway = false;
+        FDecoder Multiplied;
 
         for (int32_t Steps = 0; Steps < 128 && Next != Join && Decode(Next, Instruction); Steps++)
         {
             Instruction.Address = Next;
             auto Category = Instruction.Info.meta.category;
             auto After = Next + Instruction.Info.length;
+
+            if (Multiplied.Num())
+            {
+                if (Tracer.Rebase(Instruction) || Category == ZYDIS_CATEGORY_COND_BR || Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_CALL || Category == ZYDIS_CATEGORY_RET || !Tracer.Step(Instruction) || Tracer.Result.Num() > Multiplied.Num())
+                    return Tracer.Extends(Multiplied) ? Tracer.Result : Multiplied;
+
+                Next = After;
+                continue;
+            }
 
             if (Category == ZYDIS_CATEGORY_UNCOND_BR && Join && Instruction.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE && After + Instruction.Operands[0].imm.value.s == Join)
             {
@@ -2261,10 +2294,13 @@ namespace Anchor
                 return !bTested && Tracer.IsMerged() ? Tracer.Result : FDecoder();
 
             if (!bTested && Tracer.IsMultiplied())
-                return Tracer.Result;
+                Multiplied = Tracer.Result;
 
             Next = After;
         }
+
+        if (Multiplied.Num())
+            return Multiplied;
 
         return Join && Next == Join && Tracer.Finish(2) ? Tracer.Result : FDecoder();
     }
