@@ -29,11 +29,24 @@ void UFortMcpProfile::GetItemInstancesForTemplate(const FString& Template, TArra
         .Find("movaps xmm0, [rsp+0x*]; movdqa [rsp+0x*], xmm0; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortMcpContext:GetAccountItemWithDefinition"))
+        .FindEither("mov rdx, *; call 0x*; mov [rsi], rax", "mov rdx, *; call 0x*; mov r*, rax; mov [rsi], r*")
+        .Find("call 0x*")
+        .Target()
+        .Find("call [rax+0x*]; mov rdx, *; mov r8, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("cmovb *, *; mov [*+0x8], *; lea *, [rsp+0x*]; mov rcx, rdx; mov rdx, *; mov r8, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     if (GetItemInstancesForTemplateView)
     {
-        GetItemInstancesForTemplateView(this, FStringView(Template), OutInstances);
+        alignas(16) const FStringView TemplateView(Template);
+
+        GetItemInstancesForTemplateView(this, TemplateView, OutInstances);
         return;
     }
 
