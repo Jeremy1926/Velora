@@ -538,6 +538,16 @@ void UFortAthenaLivingWorldManager::TickComponent(float DeltaTime, ELevelTick Ti
         .Or()
         .If(StaticClass() && (GetEventInstancesOffset() > 0 || HasEventRuntimes()))
         .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm*, *; mov r*, [r*+0x28]; mov rax, [r*]; mov rax, [rax+0x*]")
+        .Find("mov rax, [rax+0x*]")
+        .Or()
+        .If(StaticClass() && (GetEventInstancesOffset() > 0 || HasEventRuntimes()))
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm*, *; mov r*, [r*+0x28]; mov rax, [r*]; *; *; *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Or()
+        .If(StaticClass() && (GetEventInstancesOffset() > 0 || HasEventRuntimes()))
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
         .Find("mulss xmm1, *")
         .Find("call [*+0x*]")
         .InChildVTablesCounted(StaticClass()));
@@ -3397,6 +3407,7 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
     static auto GlobalConditionContainer = StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")));
     static auto CurrentStageMaxActorCount = UFortAthenaLivingWorldEncounterInstance::StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageMaxActorCount"))) ? UFortAthenaLivingWorldEncounterInstance::StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageMaxActorCount"))) : UFortAthenaLivingWorldEncounterInstance::StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageActorMaxCount")));
     static auto MaxSpawnCountPerEventGeneration = FFortAthenaLivingWorldEncounterStage::StaticStruct()->FindPropertyByName(FName(TEXT("MaxSpawnCountPerEventGeneration")));
+    static auto MaximumSpawnedNumberOfAI = FFortAthenaLivingWorldEncounterStage::StaticStruct()->FindPropertyByName(FName(TEXT("MaximumSpawnedNumberOfAI")));
 
     auto World = GetWorld();
 
@@ -3447,11 +3458,19 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
 
         auto& Stage = Stages[CurrentStageIndex];
         int32 TotalActorCount = 0;
+        int32 GameSpawnedActorCount = 0;
 
         for (auto& EventRuntime : *(TMap<const FFortAthenaLivingWorldEvent*, FEventRuntime>*)((uint8*)EncounterInstance + GetEncounterEventRuntimesOffset()))
+        {
             TotalActorCount += EventRuntime.Value.CurrentSpawnedActorCount;
+            GameSpawnedActorCount += EventRuntime.Value.GameSpawnedActorCount;
+        }
 
-        int32 ActorBudget = FMath::Max(0, *CurrentStageMaxActorCount->ContainerPtrToValuePtr<int32>(EncounterInstance) - TotalActorCount);
+        auto CurrentStageActorCounts = CurrentStageMaxActorCount->ContainerPtrToValuePtr<int32>(EncounterInstance);
+        int32 ActorBudget = HasBudgetResults() && CurrentStageActorCounts[0] < 0 ? 0x7FFFFFFF : FMath::Max(0, CurrentStageActorCounts[0] - TotalActorCount);
+
+        if (MaximumSpawnedNumberOfAI && CurrentStageActorCounts[1] >= 0)
+            ActorBudget = FMath::Min(ActorBudget, FMath::Max(0, CurrentStageActorCounts[1] - (GameSpawnedActorCount - CurrentStageActorCounts[2])));
 
         ActorBudget = FMath::Min(ActorBudget, GetCategoryActorBudget(Category, CategoryRuntime));
 
