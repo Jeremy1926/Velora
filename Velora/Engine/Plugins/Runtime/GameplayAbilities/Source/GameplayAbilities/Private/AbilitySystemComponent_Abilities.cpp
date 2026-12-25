@@ -413,13 +413,21 @@ void UAbilitySystemComponent::InternalServerTryActiveAbility(const void* HandleA
     UGameplayAbility* InstancedAbility = nullptr;
     Spec->SetInputPressed(true);
 
-    if (!InternalTryActivateAbility(Handle, PredictionKey, &InstancedAbility, nullptr, TriggerEventData))
+    const bool bActivated = InternalTryActivateAbility(Handle, PredictionKey, &InstancedAbility, nullptr, TriggerEventData);
+
+    Spec = FindAbilitySpecFromHandle(Handle);
+
+    if (!bActivated)
     {
-        ABILITY_LOG(Display, TEXT("InternalServerTryActiveAbility. Rejecting ClientActivation of %s. InternalTryActivateAbility failed: %s"), *GetNameSafe(Spec->GetAbility()),*GetInternalTryActivateAbilityFailureTags().ToStringSimple());
+        ABILITY_LOG(Display, TEXT("InternalServerTryActiveAbility. Rejecting ClientActivation of %s. InternalTryActivateAbility failed: %s"), *GetNameSafe(Spec ? Spec->GetAbility() : nullptr),*GetInternalTryActivateAbilityFailureTags().ToStringSimple());
         ClientActivateAbilityFailed(Handle, PredictionKey.GetCurrent());
-        Spec->SetInputPressed(false);
+
+        if (Spec)
+            Spec->SetInputPressed(false);
     }
-    MarkAbilitySpecDirty(*Spec);
+
+    if (Spec)
+        MarkAbilitySpecDirty(*Spec);
 }
 
 void UAbilitySystemComponent::ConsumeAllReplicatedData(FGameplayAbilitySpecHandle AbilityHandle, FPredictionKey AbilityOriginalPredictionKey)
