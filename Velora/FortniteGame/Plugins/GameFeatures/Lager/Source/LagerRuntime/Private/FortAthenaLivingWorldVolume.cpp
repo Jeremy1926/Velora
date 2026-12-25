@@ -26,6 +26,13 @@ UClass* AFortAthenaLivingWorldVolume::StaticClass()
     return Class;
 }
 
+bool AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()
+{
+    static auto bHasProperties = StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("CachedGameState"))) && StaticClass()->FindPropertyByName(FName(TEXT("CachedLivingWorldManager"))) && StaticClass()->FindPropertyByName(FName(TEXT("EnvironmentQuery"))) && StaticClass()->FindPropertyByName(FName(TEXT("WaterLevelIndexMin"))) && StaticClass()->FindPropertyByName(FName(TEXT("WaterLevelIndexMax")));
+
+    return bHasProperties && GetbIsEnabledOffset() > 0;
+}
+
 void AFortAthenaLivingWorldVolume::OnCurrentPlaylistLoaded(FName PlaylistName, const FGameplayTagContainer& PlaylistContextTags)
 {
     EnablePointProvider();

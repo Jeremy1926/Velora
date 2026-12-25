@@ -83,6 +83,17 @@ UClass* UFortAthenaLivingWorldEncounterInstance::StaticClass()
     return Class;
 }
 
+bool UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors()
+{
+    static auto Definition = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEncounterDefinition"));
+    static auto StageOwner = Definition ? (UStruct*)Definition : (UStruct*)UFortAthenaLivingWorldEncounter::StaticClass();
+    static auto Stage = FFortAthenaLivingWorldEncounterStage::StaticStruct();
+    static auto bHasStages = StageOwner && StageOwner->FindPropertyByName(FName(TEXT("Stages"))) && StageOwner->FindPropertyByName(FName(TEXT("IntervalBetweenEventGeneration"))) && Stage && Stage->FindPropertyByName(FName(TEXT("EventTable")));
+    static auto bHasProperties = StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("EncounterDefinition"))) && StaticClass()->FindPropertyByName(FName(TEXT("AllowedPointProviders"))) && StaticClass()->FindPropertyByName(FName(TEXT("RegisteredPointProviders"))) && StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageIndex"))) && StaticClass()->FindPropertyByName(FName(TEXT("bIsPaused")));
+
+    return bHasStages && bHasProperties && GetCategoryOffset() > 0 && GetLastGenerationTimeOffset() > 0;
+}
+
 int32 UFortAthenaLivingWorldEncounterInstance::GetTotalActorCount()
 {
     auto World = GetWorld();
@@ -202,7 +213,7 @@ AActor* UFortAthenaLivingWorldEncounterInstance::GetActorDensityReservoir()
     return *ActorDensityReservoir->ContainerPtrToValuePtr<AActor*>(this);
 }
 
-FFortAthenaLivingWorldCategory*& UFortAthenaLivingWorldEncounterInstance::GetCategory()
+int32 UFortAthenaLivingWorldEncounterInstance::GetCategoryOffset()
 {
     static auto Category = Anchor::Offset(TEXT("UFortAthenaLivingWorldEncounterInstance::Category"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:StartEncounter"))
@@ -316,7 +327,12 @@ FFortAthenaLivingWorldCategory*& UFortAthenaLivingWorldEncounterInstance::GetCat
         .Find("mov [rcx+0x*], rdx")
         .Disp();
 
-    return *(FFortAthenaLivingWorldCategory**)((uint8*)this + Category);
+    return (int32)Category;
+}
+
+FFortAthenaLivingWorldCategory*& UFortAthenaLivingWorldEncounterInstance::GetCategory()
+{
+    return *(FFortAthenaLivingWorldCategory**)((uint8*)this + GetCategoryOffset());
 }
 
 int32& UFortAthenaLivingWorldEncounterInstance::GetCurrentStageIndex()
@@ -326,7 +342,7 @@ int32& UFortAthenaLivingWorldEncounterInstance::GetCurrentStageIndex()
     return *CurrentStageIndex->ContainerPtrToValuePtr<int32>(this);
 }
 
-float& UFortAthenaLivingWorldEncounterInstance::GetLastGenerationTime()
+int32 UFortAthenaLivingWorldEncounterInstance::GetLastGenerationTimeOffset()
 {
     static auto LastGenerationTime = Anchor::Offset(TEXT("UFortAthenaLivingWorldEncounterInstance::LastGenerationTime"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEncounterInstance:RequestEventGeneration"))
@@ -336,7 +352,12 @@ float& UFortAthenaLivingWorldEncounterInstance::GetLastGenerationTime()
         .Find("mov dword ptr [rsi+0x*], 0x0")
         .Disp();
 
-    return *(float*)((uint8*)this + LastGenerationTime);
+    return (int32)LastGenerationTime;
+}
+
+float& UFortAthenaLivingWorldEncounterInstance::GetLastGenerationTime()
+{
+    return *(float*)((uint8*)this + GetLastGenerationTimeOffset());
 }
 
 bool UFortAthenaLivingWorldEncounterInstance::GetbIsPaused()

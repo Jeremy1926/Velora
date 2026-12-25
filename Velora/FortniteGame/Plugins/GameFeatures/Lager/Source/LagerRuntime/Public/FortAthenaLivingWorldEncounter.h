@@ -41,6 +41,8 @@ class UFortAthenaLivingWorldEncounterInstance : public UObject
 public:
     static UClass* StaticClass();
 
+    static bool HasEventRuntimeAnchors();
+
     int32 GetTotalActorCount();
 
     void execGetTotalActorCount(FFrame& Stack, void* const Z_Param__Result);
@@ -61,9 +63,13 @@ public:
 
     AActor* GetActorDensityReservoir();
 
+    static int32 GetCategoryOffset();
+
     FFortAthenaLivingWorldCategory*& GetCategory();
 
     int32& GetCurrentStageIndex();
+
+    static int32 GetLastGenerationTimeOffset();
 
     float& GetLastGenerationTime();
 

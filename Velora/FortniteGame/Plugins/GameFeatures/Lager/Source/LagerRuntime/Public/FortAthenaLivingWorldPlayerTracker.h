@@ -38,6 +38,10 @@ struct FFortAthenaLivingWorldPlayerTracker
 {
     static UScriptStruct* StaticStruct();
 
+    static bool HasEventRuntimeAnchors();
+
+    static void (*GetCreateCommonInternal())(TBVTree<FSimpleBVTreeElement>*);
+
     TSet<const AFortAthenaAIBotController*>& GetTrackedBotControllers();
 
     TArray<const AFortPlayerPawn*>& GetTrackedPlayerPawns();

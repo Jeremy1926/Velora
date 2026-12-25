@@ -20,6 +20,8 @@ class AFortAthenaLivingWorldVolume : public AActor
 public:
     static UClass* StaticClass();
 
+    static bool HasEventRuntimeAnchors();
+
     void OnCurrentPlaylistLoaded(FName PlaylistName, const FGameplayTagContainer& PlaylistContextTags);
 
     void execOnCurrentPlaylistLoaded(FFrame& Stack, void* const Z_Param__Result);

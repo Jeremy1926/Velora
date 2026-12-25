@@ -109,6 +109,163 @@ bool FFortAthenaLivingWorldDensityGrid::HasVerticalCuts()
     return bHasVerticalCuts;
 }
 
+const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLivingWorldDensityGrid::GetEventRuntimeAnchors()
+{
+    static auto bInitialized = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::bInitialized"))
+        .At(GetAddActorWithDensityGridID())
+        .Find("test byte ptr [rcx+0x*], 0x1")
+        .Or()
+        .At(GetAddActorWithDensityGridID())
+        .Find("test [rcx+0x*], r12b")
+        .Disp();
+
+    static auto ActorDataArray = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::ActorDataArray"))
+        .At(GetAddActorWithDensityGridID())
+        .Find("shl rdx, 0x4; add rdx, [r*+0x*]; mov rcx, r*; call 0x*")
+        .Find("add rdx, [r*+0x*]")
+        .Or()
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("call 0x*")
+        .Target()
+        .Find("lea r11, [rcx+0x*]")
+        .Disp();
+
+    static auto GetGridCellMinAndMaxForBounds = Anchor::Optional<bool (*)(FFortAthenaLivingWorldDensityGrid*, const void*, int32*, int32*)>(TEXT("FFortSpatialGrid::GetGridCellMinAndMaxForBounds"))
+        .At(GetAddActorWithDensityGridID())
+        .Find("unpcklpd xmm*, xmm*; movsd [rbp-0x*], xmm*; movups [rbp-0x*], xmm*; call 0x*")
+        .Find("call 0x*", 2)
+        .Target()
+        .Or()
+        .At(GetAddActorWithDensityGridID())
+        .Find("mov byte ptr [rdx+0x30], 0x1")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto GetDensityGridID = Anchor::Optional<int32 (*)(FFortAthenaLivingWorldDensityGrid*, AActor*, const FVector3d*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetDensityGridID"))
+        .At(GetAddActorWithDensityGridID())
+        .Find("mov [rsp+0x20], eax")
+        .Last("call 0x*")
+        .Target()
+        .Has("cmp dword ptr [rcx+0x*], 0x0")
+        .Get();
+
+    static auto DensityGridCount = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::DensityGridCount"))
+        .If(!GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [r14+0x*], 0x0")
+        .Disp();
+
+    static auto DensityGridIDSelector = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::DensityGridIDSelector"))
+        .If(!GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [r14+0x*], 0x0; jle 0x*; lea rcx, [r14+0x*]")
+        .Find("lea rcx, [r14+0x*]")
+        .Or()
+        .If(!GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [r14+0x*], 0x0")
+        .Find("mov edx, [r14+0x*]; test edx, edx")
+        .Disp();
+
+    static auto SelectDensityGridID = Anchor::Offset(TEXT("UFortAthenaLivingWorldDensityGridIDSelector::GetDensityGridID"))
+        .If(!GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [r14+0x*], 0x0")
+        .Find("call [r*+0x*]")
+        .Disp();
+
+    static auto AddUninitializedActorData = Anchor::Optional<void* (*)(void*, void*)>(TEXT("TSparseArray<FFortAthenaLivingWorldDensityData>::AddUninitialized"))
+        .At(GetAddActorWithDensityGridID())
+        .FindEither("mov rdx, rax; mov rcx, rbx; call 0x*", "mov rcx, rbx; mov rdx, rax; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .At(GetAddActorWithDensityGridID())
+        .Find("shl rdx, 0x4; add rdx, [r*+0x*]; mov rcx, r*; call 0x*")
+        .Last("call 0x*")
+        .Target()
+        .Or()
+        .At(GetAddActorWithDensityGridID())
+        .Find("mov [rsp+0x20], eax")
+        .Find("call 0x*", 2)
+        .Target()
+        .Get();
+
+    static auto AddActorDataToOccupiedCellIndex = Anchor::Optional<void (*)(FFortAthenaLivingWorldDensityGrid*, void*)>(TEXT("FFortAthenaLivingWorldDensityGrid::AddActorDataToOccupiedCellIndex"))
+        .At(GetAddActorWithDensityGridID())
+        .Find("shl rdx, 0x4; add rdx, [*]")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto GetPreRegistrationDensityValue = Anchor::Optional<float (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetPreRegistrationDensityValue"))
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("call 0x*")
+        .Target()
+        .Has("movss xmm0, dword ptr [r*+0x24]")
+        .Get();
+
+    static auto GetPreRegistrationDensityRange = Anchor::Optional<float (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetPreRegistrationDensityRange"))
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("call 0x*", 2)
+        .Target()
+        .Has("movss xmm0, dword ptr [r*+0x28]")
+        .Get();
+
+    static auto RemoveRegistration = Anchor::Optional<void (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::RemoveRegistration"))
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("lea rdx, [rsp+0x*]")
+        .Find("call 0x*", 2)
+        .Target()
+        .Has("or dword ptr [r*], 0xffffffff")
+        .Or()
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("lea rdx, [rsp+0x*]")
+        .Find("call 0x*", 2)
+        .Target()
+        .Has("mov dword ptr [r*], 0xffffffff")
+        .Or()
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("call 0x*", 3)
+        .Target()
+        .Has("or dword ptr [r*], 0xffffffff")
+        .Get();
+
+    static const FEventRuntimeAnchors Anchors
+    {
+        (int32)bInitialized,
+        (int32)ActorDataArray,
+        (int32)DensityGridCount,
+        (int32)DensityGridIDSelector,
+        (int32)SelectDensityGridID,
+        GetGridCellMinAndMaxForBounds,
+        GetDensityGridID,
+        AddUninitializedActorData,
+        AddActorDataToOccupiedCellIndex,
+        GetPreRegistrationDensityValue,
+        GetPreRegistrationDensityRange,
+        RemoveRegistration
+    };
+
+    return Anchors;
+}
+
+bool FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors()
+{
+    static auto& Anchors = GetEventRuntimeAnchors();
+    static auto bHasDensityGridID = Anchors.GetDensityGridID || (Anchors.DensityGridCount > 0 && Anchors.DensityGridIDSelector > 0 && Anchors.SelectDensityGridID > 0);
+    static auto bHasEventRuntimeAnchors = Anchors.Initialized > 0 && Anchors.ActorDataArray > 0 && Anchors.GetGridCellMinAndMaxForBounds && bHasDensityGridID && Anchors.AddUninitializedActorData && Anchors.AddActorDataToOccupiedCellIndex && Anchors.GetPreRegistrationDensityValue && Anchors.GetPreRegistrationDensityRange && Anchors.RemoveRegistration;
+
+    return bHasEventRuntimeAnchors;
+}
+
 bool FFortAthenaLivingWorldDensityGrid::IsInitialized() const
 {
     static auto Flags = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::bInitialized"))
@@ -878,70 +1035,7 @@ int32 FFortAthenaLivingWorldDensityGrid::PreRegisterActor(const FVector& Locatio
 {
     if (GetAddActorWithDensityGridID())
     {
-        static auto bGridInitialized = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::bInitialized"))
-            .At(GetAddActorWithDensityGridID())
-            .Find("test byte ptr [rcx+0x*], 0x1")
-            .Or()
-            .At(GetAddActorWithDensityGridID())
-            .Find("test [rcx+0x*], r12b")
-            .Disp();
-
-        static auto GetGridCellMinAndMaxForBounds = Anchor::Function<bool (*)(FFortAthenaLivingWorldDensityGrid*, const FBox3d*, int32*, int32*)>(TEXT("FFortSpatialGrid::GetGridCellMinAndMaxForBounds"))
-            .At(GetAddActorWithDensityGridID())
-            .Find("unpcklpd xmm*, xmm*; movsd [rbp-0x*], xmm*; movups [rbp-0x*], xmm*; call 0x*")
-            .Find("call 0x*", 2)
-            .Target()
-            .Or()
-            .At(GetAddActorWithDensityGridID())
-            .Find("mov byte ptr [rdx+0x30], 0x1")
-            .Find("call 0x*")
-            .Target()
-            .Get();
-
-        static auto GetDensityGridID = Anchor::Optional<int32 (*)(FFortAthenaLivingWorldDensityGrid*, AActor*, const FVector3d*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetDensityGridID"))
-            .At(GetAddActorWithDensityGridID())
-            .Find("mov [rsp+0x20], eax")
-            .Last("call 0x*")
-            .Target()
-            .Has("cmp dword ptr [rcx+0x*], 0x0")
-            .Get();
-
-        static auto GridActorDataArray = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::ActorDataArray"))
-            .At(GetAddActorWithDensityGridID())
-            .Find("shl rdx, 0x4; add rdx, [r*+0x*]; mov rcx, r*; call 0x*")
-            .Find("add rdx, [r*+0x*]")
-            .Or()
-            .At(GetReplacePreRegistrationWithActor())
-            .Find("call 0x*")
-            .Target()
-            .Find("lea r11, [rcx+0x*]")
-            .Disp();
-
-        static auto AddUninitializedActorData = Anchor::Function<void* (*)(void*, void*)>(TEXT("TSparseArray<FFortAthenaLivingWorldDensityData>::AddUninitialized"))
-            .At(GetAddActorWithDensityGridID())
-            .FindEither("mov rdx, rax; mov rcx, rbx; call 0x*", "mov rcx, rbx; mov rdx, rax; call 0x*")
-            .Find("call 0x*")
-            .Target()
-            .Find("call 0x*")
-            .Target()
-            .Or()
-            .At(GetAddActorWithDensityGridID())
-            .Find("shl rdx, 0x4; add rdx, [r*+0x*]; mov rcx, r*; call 0x*")
-            .Last("call 0x*")
-            .Target()
-            .Or()
-            .At(GetAddActorWithDensityGridID())
-            .Find("mov [rsp+0x20], eax")
-            .Find("call 0x*", 2)
-            .Target()
-            .Get();
-
-        static auto AddActorDataToOccupiedCellIndex = Anchor::Function<void (*)(FFortAthenaLivingWorldDensityGrid*, void*)>(TEXT("FFortAthenaLivingWorldDensityGrid::AddActorDataToOccupiedCellIndex"))
-            .At(GetAddActorWithDensityGridID())
-            .Find("shl rdx, 0x4; add rdx, [*]")
-            .Find("call 0x*")
-            .Target()
-            .Get();
+        auto& Anchors = GetEventRuntimeAnchors();
 
         struct FDensityData
         {
@@ -957,51 +1051,27 @@ int32 FFortAthenaLivingWorldDensityGrid::PreRegisterActor(const FVector& Locatio
 
         static_assert(sizeof(FDensityData) == 0x30);
 
-        if (bGridInitialized <= 0 || GridActorDataArray <= 0 || !(*((uint8*)this + bGridInitialized) & 1))
+        if (!HasEventRuntimeAnchors() || !(*((uint8*)this + Anchors.Initialized) & 1))
             return INDEX_NONE;
 
         const FVector3d Origin(Location);
         const FBox3d Bounds(FBox{ Location - FVector(DensityRange, DensityRange, DensityRange), Location + FVector(DensityRange, DensityRange, DensityRange), 1 });
         FDensityData Data{};
 
-        if (!GetGridCellMinAndMaxForBounds(this, &Bounds, Data.MinCell, Data.MaxCell))
+        if (!Anchors.GetGridCellMinAndMaxForBounds(this, &Bounds, Data.MinCell, Data.MaxCell))
             return INDEX_NONE;
 
-        if (GetDensityGridID)
+        if (Anchors.GetDensityGridID)
         {
-            Data.DensityGridID = GetDensityGridID(this, nullptr, &Origin);
+            Data.DensityGridID = Anchors.GetDensityGridID(this, nullptr, &Origin);
         }
         else
         {
-            static auto DensityGridCount = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::DensityGridCount"))
-                .At(GetAddActorWithDensityGridID())
-                .Find("cmp dword ptr [r14+0x*], 0x0")
-                .Disp();
-
-            static auto DensityGridIDSelector = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::DensityGridIDSelector"))
-                .At(GetAddActorWithDensityGridID())
-                .Find("cmp dword ptr [r14+0x*], 0x0; jle 0x*; lea rcx, [r14+0x*]")
-                .Find("lea rcx, [r14+0x*]")
-                .Or()
-                .At(GetAddActorWithDensityGridID())
-                .Find("cmp dword ptr [r14+0x*], 0x0")
-                .Find("mov edx, [r14+0x*]; test edx, edx")
-                .Disp();
-
-            static auto SelectDensityGridID = Anchor::VirtualFunction<void* (*)(UObject*, TPair<int32, bool>*, AActor*, const FVector3d*)>(TEXT("UFortAthenaLivingWorldDensityGridIDSelector::GetDensityGridID"))
-                .At(GetAddActorWithDensityGridID())
-                .Find("cmp dword ptr [r14+0x*], 0x0")
-                .Find("call [r*+0x*]")
-                .Get();
-
-            if (DensityGridCount <= 0 || DensityGridIDSelector <= 0)
-                return INDEX_NONE;
-
-            auto Selector = *(int32*)((uint8*)this + DensityGridCount) > 0 ? ((FWeakObjectPtr*)((uint8*)this + DensityGridIDSelector))->Get() : nullptr;
+            auto Selector = *(int32*)((uint8*)this + Anchors.DensityGridCount) > 0 ? ((FWeakObjectPtr*)((uint8*)this + Anchors.DensityGridIDSelector))->Get() : nullptr;
             TPair<int32, bool> DensityGridID{};
 
             if (Selector)
-                SelectDensityGridID(Selector, &DensityGridID, nullptr, &Origin);
+                Scanner::Virtual<void* (*)(UObject*, TPair<int32, bool>*, AActor*, const FVector3d*)>(Selector, Anchors.SelectDensityGridID)(Selector, &DensityGridID, nullptr, &Origin);
 
             Data.DensityGridID = DensityGridID.Value ? DensityGridID.Key : 0;
         }
@@ -1016,14 +1086,14 @@ int32 FFortAthenaLivingWorldDensityGrid::PreRegisterActor(const FVector& Locatio
             FDensityData* Data;
         } Allocation{ INDEX_NONE, nullptr };
 
-        AddUninitializedActorData((uint8*)this + GridActorDataArray, &Allocation);
+        Anchors.AddUninitializedActorData((uint8*)this + Anchors.ActorDataArray, &Allocation);
 
         if (!Allocation.Data)
             return INDEX_NONE;
 
         *Allocation.Data = Data;
 
-        AddActorDataToOccupiedCellIndex(this, Allocation.Data);
+        Anchors.AddActorDataToOccupiedCellIndex(this, Allocation.Data);
 
         return Allocation.Index;
     }
@@ -1348,6 +1418,21 @@ int32 FFortAthenaLivingWorldDensityGrid::PreRegisterActor(const FVector& Locatio
 
 int32 FFortAthenaLivingWorldDensityGrid::MovePreRegistration(int32 Handle, const FVector& Location)
 {
+    if (GetAddActorWithDensityGridID())
+    {
+        auto& Anchors = GetEventRuntimeAnchors();
+
+        if (!HasEventRuntimeAnchors())
+            return Handle;
+
+        const float DensityValue = Anchors.GetPreRegistrationDensityValue(this, &Handle);
+        const float DensityRange = Anchors.GetPreRegistrationDensityRange(this, &Handle);
+
+        Anchors.RemoveRegistration(this, &Handle);
+
+        return PreRegisterActor(Location, DensityRange, DensityValue);
+    }
+
     static auto GetPreRegistrationDensityValue = Anchor::Function<float (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetPreRegistrationDensityValue"))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea rcx, [r14+0x*]; mov rdx, rdi; lea r8, [r15+0x*]; call 0x*")
@@ -1389,11 +1474,6 @@ int32 FFortAthenaLivingWorldDensityGrid::MovePreRegistration(int32 Handle, const
         .Get();
 
     static auto RemoveRegistration = Anchor::Function<void (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::RemoveRegistration"))
-        .At(GetReplacePreRegistrationWithActor())
-        .Find("lea rdx, [rsp+0x*]")
-        .Find("call 0x*", 2)
-        .Target()
-        .Or()
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea rcx, [r14+0x*]; mov rdx, rdi; lea r8, [r15+0x*]; call 0x*")
         .Find("call 0x*")
@@ -1423,12 +1503,15 @@ int32 FFortAthenaLivingWorldDensityGrid::MovePreRegistration(int32 Handle, const
 
 void FFortAthenaLivingWorldDensityGrid::RemoveRegistration(int32& Handle)
 {
+    if (GetAddActorWithDensityGridID())
+    {
+        if (HasEventRuntimeAnchors())
+            GetEventRuntimeAnchors().RemoveRegistration(this, &Handle);
+
+        return;
+    }
+
     static auto RemoveRegistration = Anchor::Function<void (*)(FFortAthenaLivingWorldDensityGrid*, int32*)>(TEXT("FFortAthenaLivingWorldDensityGrid::RemoveRegistration"))
-        .At(GetReplacePreRegistrationWithActor())
-        .Find("lea rdx, [rsp+0x*]")
-        .Find("call 0x*", 2)
-        .Target()
-        .Or()
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea rcx, [r14+0x*]; mov rdx, rdi; lea r8, [r15+0x*]; call 0x*")
         .Find("call 0x*")

@@ -13,8 +13,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 
-template<>
-void TBVTree<FSimpleBVTreeElement>::RecreateTree(const TArray<FSimpleBVTreeElement>& InElements)
+void (*FFortAthenaLivingWorldPlayerTracker::GetCreateCommonInternal())(TBVTree<FSimpleBVTreeElement>*)
 {
     static auto CreateCommonInternal = Anchor::Function<void (*)(TBVTree<FSimpleBVTreeElement>*)>(TEXT("TBVTree<FSimpleBVTreeElement>::CreateCommonInternal"))
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldDensityGridIDSelector")) != nullptr)
@@ -132,6 +131,12 @@ void TBVTree<FSimpleBVTreeElement>::RecreateTree(const TArray<FSimpleBVTreeEleme
         .Target()
         .Get();
 
+    return CreateCommonInternal;
+}
+
+template<>
+void TBVTree<FSimpleBVTreeElement>::RecreateTree(const TArray<FSimpleBVTreeElement>& InElements)
+{
     Nodes.Reset();
     NodeBoundingBoxes.Reset();
 
@@ -148,7 +153,7 @@ void TBVTree<FSimpleBVTreeElement>::RecreateTree(const TArray<FSimpleBVTreeEleme
         Elements = InElements;
     }
 
-    CreateCommonInternal(this);
+    FFortAthenaLivingWorldPlayerTracker::GetCreateCommonInternal()(this);
 }
 
 UScriptStruct* FFortAthenaLivingWorldPlayerTracker::StaticStruct()
@@ -156,6 +161,13 @@ UScriptStruct* FFortAthenaLivingWorldPlayerTracker::StaticStruct()
     static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPlayerTracker"));
 
     return Struct;
+}
+
+bool FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors()
+{
+    static auto bHasProperties = StaticStruct() && StaticStruct()->FindPropertyByName(FName(TEXT("TrackedBotControllers"))) && (StaticStruct()->FindPropertyByName(FName(TEXT("TrackedPlayerPawns"))) || StaticStruct()->FindPropertyByName(FName(TEXT("TrackedPawns")))) && StaticStruct()->FindPropertyByName(FName(TEXT("TrackedPlayerControllers")));
+
+    return bHasProperties && (const void*)GetCreateCommonInternal() != (const void*)&Anchor::Private::NullFunction;
 }
 
 TSet<const AFortAthenaAIBotController*>& FFortAthenaLivingWorldPlayerTracker::GetTrackedBotControllers()
