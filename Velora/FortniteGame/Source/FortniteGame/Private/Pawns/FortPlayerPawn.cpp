@@ -1530,6 +1530,9 @@ void AFortPlayerPawn::ServerSendZiplineState_Implementation(const FZiplinePawnSt
 void AFortPlayerPawn::HandleZiplineStateChanged()
 {
     static auto HandleZiplineStateChanged = Anchor::Function<void (*)(AFortPlayerPawn*)>(TEXT("AFortPlayerPawn::HandleZiplineStateChanged"))
+        .String(TEXT("[%s] LocalRole[%s] ZiplineState.bIsZiplining[%d]"))
+        .Start()
+        .Or()
         .Event(TEXT("ServerSendZiplineState"))
         .CallSite()
         .Last("call 0x*")
