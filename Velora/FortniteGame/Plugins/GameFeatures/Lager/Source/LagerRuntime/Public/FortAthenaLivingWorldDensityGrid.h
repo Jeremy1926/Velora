@@ -73,6 +73,7 @@ private:
         int32 DensityGridIDSelector;
         int32 SelectDensityGridID;
         bool (*GetGridCellMinAndMaxForBounds)(FFortAthenaLivingWorldDensityGrid*, const void*, int32*, int32*);
+        int32 (*GetVerticalCutIndex)(FFortAthenaLivingWorldDensityGrid*, float);
         int32 (*GetDensityGridID)(FFortAthenaLivingWorldDensityGrid*, AActor*, const FVector3d*);
         void* (*AddUninitializedActorData)(void*, void*);
         void (*AddActorDataToOccupiedCellIndex)(FFortAthenaLivingWorldDensityGrid*, void*);

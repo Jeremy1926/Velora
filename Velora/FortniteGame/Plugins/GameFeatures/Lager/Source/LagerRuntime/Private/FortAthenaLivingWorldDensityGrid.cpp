@@ -90,6 +90,12 @@ const uint8* FFortAthenaLivingWorldDensityGrid::GetAddActorWithDensityGridID()
         .Find("jmp 0x*")
         .Target()
         .Has("shl rdx, 0x4; add rdx, [r*+0x*]; mov rcx, r*; call 0x*")
+        .Or()
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("jmp 0x*")
+        .Target()
+        .Has("cvtpd2ps xmm1, xmm1")
+        .Has("shl rdx, 0x4; add rdx, [rbx]; call 0x*")
         .Get();
 
     return AddActorWithDensityGridID;
@@ -142,7 +148,20 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Target()
         .Get();
 
+    static auto GetVerticalCutIndex = Anchor::Optional<int32 (*)(FFortAthenaLivingWorldDensityGrid*, float)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetVerticalCutIndex"))
+        .At(GetAddActorWithDensityGridID())
+        .Find("cvtpd2ps xmm1, xmm1; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cvtpd2ps xmm1, xmm1; mov rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
     static auto GetDensityGridID = Anchor::Optional<int32 (*)(FFortAthenaLivingWorldDensityGrid*, AActor*, const FVector3d*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetDensityGridID"))
+        .If(!GetVerticalCutIndex)
         .At(GetAddActorWithDensityGridID())
         .Find("mov [rsp+0x20], eax")
         .Last("call 0x*")
@@ -151,20 +170,20 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Get();
 
     static auto DensityGridCount = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::DensityGridCount"))
-        .If(!GetDensityGridID)
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
         .Optional()
         .At(GetAddActorWithDensityGridID())
         .Find("cmp dword ptr [r14+0x*], 0x0")
         .Disp();
 
     static auto DensityGridIDSelector = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::DensityGridIDSelector"))
-        .If(!GetDensityGridID)
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
         .Optional()
         .At(GetAddActorWithDensityGridID())
         .Find("cmp dword ptr [r14+0x*], 0x0; jle 0x*; lea rcx, [r14+0x*]")
         .Find("lea rcx, [r14+0x*]")
         .Or()
-        .If(!GetDensityGridID)
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
         .Optional()
         .At(GetAddActorWithDensityGridID())
         .Find("cmp dword ptr [r14+0x*], 0x0")
@@ -172,7 +191,7 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Disp();
 
     static auto SelectDensityGridID = Anchor::Offset(TEXT("UFortAthenaLivingWorldDensityGridIDSelector::GetDensityGridID"))
-        .If(!GetDensityGridID)
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
         .Optional()
         .At(GetAddActorWithDensityGridID())
         .Find("cmp dword ptr [r14+0x*], 0x0")
@@ -256,6 +275,7 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         (int32)DensityGridIDSelector,
         (int32)SelectDensityGridID,
         GetGridCellMinAndMaxForBounds,
+        GetVerticalCutIndex,
         GetDensityGridID,
         AddUninitializedActorData,
         AddActorDataToOccupiedCellIndex,
@@ -270,7 +290,7 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
 bool FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors()
 {
     static auto& Anchors = GetEventRuntimeAnchors();
-    static auto bHasDensityGridID = Anchors.GetDensityGridID || (Anchors.DensityGridCount > 0 && Anchors.DensityGridIDSelector > 0 && Anchors.SelectDensityGridID > 0);
+    static auto bHasDensityGridID = Anchors.GetVerticalCutIndex || Anchors.GetDensityGridID || (Anchors.DensityGridCount > 0 && Anchors.DensityGridIDSelector > 0 && Anchors.SelectDensityGridID > 0);
     static auto bHasEventRuntimeAnchors = Anchors.Initialized > 0 && Anchors.ActorDataArray > 0 && Anchors.GetGridCellMinAndMaxForBounds && bHasDensityGridID && Anchors.AddUninitializedActorData && Anchors.AddActorDataToOccupiedCellIndex && Anchors.GetPreRegistrationDensityValue && Anchors.GetPreRegistrationDensityRange && Anchors.RemoveRegistration;
 
     return bHasEventRuntimeAnchors;
@@ -1071,7 +1091,11 @@ int32 FFortAthenaLivingWorldDensityGrid::PreRegisterActor(const FVector& Locatio
         if (!Anchors.GetGridCellMinAndMaxForBounds(this, &Bounds, Data.MinCell, Data.MaxCell))
             return INDEX_NONE;
 
-        if (Anchors.GetDensityGridID)
+        if (Anchors.GetVerticalCutIndex)
+        {
+            Data.DensityGridID = Anchors.GetVerticalCutIndex(this, (float)Location.Z);
+        }
+        else if (Anchors.GetDensityGridID)
         {
             Data.DensityGridID = Anchors.GetDensityGridID(this, nullptr, &Origin);
         }
