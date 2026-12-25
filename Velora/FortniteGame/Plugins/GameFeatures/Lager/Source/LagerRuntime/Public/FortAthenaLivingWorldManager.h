@@ -362,7 +362,9 @@ public:
 
     static FCategoryRuntime* (*GetNativeFindCategoryRuntime())(UFortAthenaLivingWorldManager*, const FFortAthenaLivingWorldCategory*);
 
-    static void* (*GetConstructConditionContext())(void*);
+    static void* (*GetConstructConditionContext())(void*, UObject*);
+
+    static UObject* GetConditionSchema();
 
     static bool (*GetIsConditionTrue())(void*, int32, void*);
 
@@ -411,6 +413,24 @@ public:
     static const uint8* GetQueryEventBudget();
 
     static const uint8* GetDestroyEncounterSpawnedActors();
+
+    static const uint8* GetSharedQueryEventBudget();
+
+    static bool HasPairLookups();
+
+    static const uint8* GetSharedOnActorSpawned();
+
+    static const uint8* GetNotifyActorSpawned();
+
+    static const uint8* GetSharedDestroyEncounterSpawnedActors();
+
+    static const uint8* GetReleaseEncounterEventInstances();
+
+    static const uint8* GetFindPendingRequest();
+
+    static int32 GetTagDensityGridsOffset();
+
+    static uint8* (*GetFindTagDensityGrid())(void*, const TGameValue<FGameplayTag>*);
 
     static bool HasBudgetResults();
 
