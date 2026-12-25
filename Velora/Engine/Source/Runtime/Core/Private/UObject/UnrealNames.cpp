@@ -18,7 +18,7 @@ FName::FName(EName N)
 
     if (Version.GetMajor() > 4 || Version.GetMinor() >= 25)
     {
-        static auto FromValidEName = Anchor::Function<void (*)(NAME_INDEX*, EName)>(TEXT("FNameEntryId::FromValidEName"))
+        static auto FromValidEName = Anchor::Optional<void (*)(NAME_INDEX*, EName)>(TEXT("FNameEntryId::FromValidEName"))
             .String(TEXT("RecordReplay: failed to create demo net driver!"))
             .Last("mov edx, 0x11e")
             .Find("call 0x*")
@@ -124,7 +124,7 @@ FName::FName(EName N)
         NAME_INDEX Entry = NAME_None;
         Number = 0;
 
-        if (N != NAME_None && (!bDecodesEntry || bEncodesEntry))
+        if (N != NAME_None && FromValidEName && (!bDecodesEntry || bEncodesEntry))
             FromValidEName(&Entry, N);
 
         ComparisonIndex = Entry;
