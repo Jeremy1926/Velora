@@ -9,6 +9,58 @@
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 
+FSupportedService::FSupportedService(const uint8* ServiceRow)
+{
+    static auto NPCDynamicServiceRow = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.NPCDynamicServiceRow"));
+    static auto RowServiceTag = NPCDynamicServiceRow->FindPropertyByName(FName(TEXT("ServiceTag")));
+    static auto RowAdditionalRequirementTag = NPCDynamicServiceRow->FindPropertyByName(FName(TEXT("AdditionalRequirementTag")));
+    static auto bRowShowAsLockedIfUnavailable = NPCDynamicServiceRow->FindPropertyByName(FName(TEXT("bShowAsLockedIfUnavailable")));
+    static auto ServiceTag = StaticStruct()->FindPropertyByName(FName(TEXT("ServiceTag")));
+    static auto AdditionalRequirementTag = StaticStruct()->FindPropertyByName(FName(TEXT("AdditionalRequirementTag")));
+    static auto bShowAsLockedIfUnavailable = StaticStruct()->FindPropertyByName(FName(TEXT("bShowAsLockedIfUnavailable")));
+
+    StaticStruct()->InitializeStruct(this);
+    ServiceTag->SetPropertyValue_InContainer(this, RowServiceTag->GetPropertyValue_InContainer<FGameplayTag>(ServiceRow));
+
+    if (RowAdditionalRequirementTag && AdditionalRequirementTag)
+        AdditionalRequirementTag->SetPropertyValue_InContainer(this, RowAdditionalRequirementTag->GetPropertyValue_InContainer<FGameplayTag>(ServiceRow));
+
+    if (bRowShowAsLockedIfUnavailable && bShowAsLockedIfUnavailable)
+        *bShowAsLockedIfUnavailable->ContainerPtrToValuePtr<bool>(this) = *bRowShowAsLockedIfUnavailable->ContainerPtrToValuePtr<bool>(ServiceRow);
+}
+
+FSupportedService::FSupportedService(const FSupportedService& Other)
+{
+    StaticStruct()->InitializeStruct(this);
+    StaticStruct()->CopyScriptStruct(this, &Other);
+}
+
+FSupportedService::~FSupportedService()
+{
+    StaticStruct()->DestroyStruct(this);
+}
+
+UScriptStruct* FSupportedService::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.SupportedService"));
+
+    return Struct;
+}
+
+int32 FSupportedService::GetTypeSize()
+{
+    static auto TypeSize = StaticStruct()->GetPropertiesSize();
+
+    return TypeSize;
+}
+
+FGameplayTag FSupportedService::GetServiceTag() const
+{
+    static auto ServiceTag = StaticStruct()->FindPropertyByName(FName(TEXT("ServiceTag")));
+
+    return ServiceTag->GetPropertyValue_InContainer<FGameplayTag>(this);
+}
+
 UClass* UFortNonPlayerConversationParticipantComponent::StaticClass()
 {
     static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortNonPlayerConversationParticipantComponent"));
@@ -21,7 +73,6 @@ void UFortNonPlayerConversationParticipantComponent::InitializeServices()
     static auto NPCDynamicServiceRow = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.NPCDynamicServiceRow"));
     static auto NPC = NPCDynamicServiceRow->FindPropertyByName(FName(TEXT("NPC")));
     static auto Chance = NPCDynamicServiceRow->FindPropertyByName(FName(TEXT("Chance")));
-    static auto ServiceTag = NPCDynamicServiceRow->FindPropertyByName(FName(TEXT("ServiceTag")));
     static auto Priority = NPCDynamicServiceRow->FindPropertyByName(FName(TEXT("Priority")));
     static auto MaxServices = UFortNPCConversationParticipantComponent::StaticClass()->FindPropertyByName(FName(TEXT("MaxServices")));
     static auto bServiceDataInitialized = StaticClass()->FindPropertyByName(FName(TEXT("bServiceDataInitialized")));
@@ -69,7 +120,7 @@ void UFortNonPlayerConversationParticipantComponent::InitializeServices()
     const int32 ServiceLimit = *MaxServices->ContainerPtrToValuePtr<int32>(this);
 
     for (size_t Index = 0; Index < RolledServices.size() && (ServiceLimit <= 0 || Index < (size_t)ServiceLimit); Index++)
-        GetSupportedServices().AddTag(ServiceTag->GetPropertyValue_InContainer<FGameplayTag>(RolledServices[Index]));
+        AddSupportedService(RolledServices[Index]);
 }
 
 bool UFortNonPlayerConversationParticipantComponent::HasServiceData() const
@@ -140,11 +191,39 @@ FGameplayTag UFortNonPlayerConversationParticipantComponent::GetSelfParticipantT
     return SelfParticipantTag->GetPropertyValue_InContainer<FGameplayTag>(this);
 }
 
-FGameplayTagContainer& UFortNonPlayerConversationParticipantComponent::GetSupportedServices() const
+void UFortNonPlayerConversationParticipantComponent::AddSupportedService(const uint8* ServiceRow)
+{
+    static auto SupportedServices = UFortNPCConversationParticipantComponent::StaticClass()->FindPropertyByName(FName(TEXT("SupportedServices")));
+    static auto ServiceTag = ((UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.NPCDynamicServiceRow")))->FindPropertyByName(FName(TEXT("ServiceTag")));
+
+    if (IsSupportedServicesArray())
+        SupportedServices->ContainerPtrToValuePtr<TRuntimeSizedArray<FSupportedService>>(this)->Add(FSupportedService(ServiceRow));
+    else
+        SupportedServices->ContainerPtrToValuePtr<FGameplayTagContainer>(this)->AddTag(ServiceTag->GetPropertyValue_InContainer<FGameplayTag>(ServiceRow));
+}
+
+bool UFortNonPlayerConversationParticipantComponent::IsSupportedServicesArray()
+{
+    static auto SupportedServices = UFortNPCConversationParticipantComponent::StaticClass()->FindPropertyByName(FName(TEXT("SupportedServices")));
+    static auto Auth_Conversations = UConversationParticipantComponent::StaticClass()->FindPropertyByName(FName(TEXT("Auth_Conversations")));
+    static auto bSupportedServicesArray = Auth_Conversations && ((const FField*)SupportedServices)->GetClass() == ((const FField*)Auth_Conversations)->GetClass();
+
+    return bSupportedServicesArray;
+}
+
+FGameplayTagContainer UFortNonPlayerConversationParticipantComponent::GetSupportedServices() const
 {
     static auto SupportedServices = UFortNPCConversationParticipantComponent::StaticClass()->FindPropertyByName(FName(TEXT("SupportedServices")));
 
-    return *SupportedServices->ContainerPtrToValuePtr<FGameplayTagContainer>((void*)this);
+    if (!IsSupportedServicesArray())
+        return *SupportedServices->ContainerPtrToValuePtr<FGameplayTagContainer>(this);
+
+    FGameplayTagContainer ServiceTags;
+
+    for (auto& SupportedService : *SupportedServices->ContainerPtrToValuePtr<TRuntimeSizedArray<FSupportedService>>(this))
+        ServiceTags.AddTag(SupportedService.GetServiceTag());
+
+    return ServiceTags;
 }
 
 UDataTable*& UFortNonPlayerConversationParticipantComponent::GetServices() const
