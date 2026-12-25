@@ -179,6 +179,10 @@ void AFortWeapon::OnUnEquip()
         .Or()
         .If(AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("GrantedAbilityRemovalPolicy"))))
         .Event(TEXT("K2_OnUnEquip"))
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortWeapon"))
+        .Or()
+        .If(AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("GrantedAbilityRemovalPolicy"))))
+        .Event(TEXT("K2_OnUnEquip"))
         .Caller()
         .Inline());
 
