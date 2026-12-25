@@ -31,6 +31,7 @@ UClass* UFortDagwoodVehicleManager::StaticClass()
 void UFortDagwoodVehicleManager::OnVehicleSpawnsUpdated(UFortVehicleItemDefinition* VehicleItemDef, TArray<AActor*>& SpawnedVehicles, int32 NewVehicleCount)
 {
     DETOUR(UFortDagwoodVehicleManager, OnVehicleSpawnsUpdated, Anchor::Hook()
+        .If(!::Anchor::Exists().Exec(TEXT("/Script/ValetRuntime.FortDagwoodVehicleManager:OnVehicleSpawnsUpdated")).Find("cvttss2si *").Get())
         .Native(TEXT("/Script/ValetRuntime.FortDagwoodVehicleManager:OnVehicleSpawnsUpdated"))
         .Optional()
         .Inline());

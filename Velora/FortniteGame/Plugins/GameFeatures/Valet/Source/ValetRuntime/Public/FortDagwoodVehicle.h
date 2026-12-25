@@ -9,6 +9,8 @@ public:
 
     void MakeInoperable();
 
+    void MakeInoperable_Implementation();
+
     bool IsInoperable() const;
 
     void AddSpawningFuel();

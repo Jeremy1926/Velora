@@ -132,6 +132,14 @@ FMulticastScriptDelegate* AFortVehicleManager::GetOnVehicleSpawnsUpdated()
         .Or()
         .String(TEXT("&UFortDagwoodVehicleManager::OnVehicleSpawnsUpdated"))
         .Last("lea r*, [rax+0x*]")
+        .Or()
+        .String("OnVehicleSpawnsUpdated")
+        .Last("add r*, 0x*")
+        .Or()
+        .String("OnVehicleSpawnsUpdated")
+        .Start()
+        .CallSite()
+        .Last("add r*, 0x*")
         .Get();
 
     return OnVehicleSpawnsUpdated > 0 ? (FMulticastScriptDelegate*)((uint8*)this + OnVehicleSpawnsUpdated) : nullptr;

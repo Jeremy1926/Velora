@@ -4,6 +4,7 @@
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
+#include "Detour.h"
 
 UClass* AFortDagwoodVehicle::StaticClass()
 {
@@ -20,6 +21,21 @@ void AFortDagwoodVehicle::MakeInoperable()
 
     OnRep_IsInoperable();
     ForceNetUpdate();
+}
+
+void AFortDagwoodVehicle::MakeInoperable_Implementation()
+{
+    DETOUR(AFortDagwoodVehicle, MakeInoperable_Implementation, Anchor::Hook()
+        .If(::Anchor::Exists().Exec(TEXT("/Script/ValetRuntime.FortDagwoodVehicleManager:OnVehicleSpawnsUpdated")).Find("cvttss2si *").Get())
+        .Exec(TEXT("/Script/ValetRuntime.FortDagwoodVehicle:MakeInoperable"))
+        .Find("jmp [rax+0x*]")
+        .LogSlot(TEXT("IFortVehicleInterface::MakeInoperable"))
+        .InInterfaceVTables(AFortDagwoodVehicle::StaticClass(), (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface")), "ret*"));
+
+    static auto DefaultObject = StaticClass()->GetDefaultObject(false);
+    static auto PointerOffset = (uint8*)DefaultObject->GetInterfaceAddress((UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface"))) - (uint8*)DefaultObject;
+
+    ((AFortDagwoodVehicle*)((uint8*)this - PointerOffset))->MakeInoperable();
 }
 
 bool AFortDagwoodVehicle::IsInoperable() const
@@ -59,6 +75,15 @@ void AFortDagwoodVehicle::AddSpawningFuel()
         .Native(TEXT("/Script/ValetRuntime.FortDagwoodVehicleManager:OnVehicleSpawned"))
         .Find("mov rcx, rsi; add rsp, 0x20; pop rsi; jmp 0x*")
         .Find("jmp 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/ValetRuntime.FortDagwoodVehicleManager:OnVehicleSpawned"))
+        .Find("setnz *")
+        .Find("add [*+0x20], *")
+        .Find("cmp [*+*], *; jz 0x*")
+        .Find("jz 0x*")
+        .Target()
+        .Find("call 0x*")
         .Target()
         .Get();
 

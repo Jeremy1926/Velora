@@ -60,6 +60,12 @@ UFortWeaponItemDefinition*& FWeaponSeatDefinition::GetLastEquippedVehicleWeapon(
 TWeakObjectPtr<UFortWorldItem>& FWeaponSeatDefinition::GetVehicleGrantedWeaponItem()
 {
     static auto VehicleGrantedWeaponItem = Anchor::Offset(TEXT("FWeaponSeatDefinition::VehicleGrantedWeaponItem"))
+        .Exec(TEXT("/Script/FortniteGame.FortVehicleSeatWeaponComponent:EquipVehicleWeapon"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .Find("lea r*, [r*+0x*]; mov rcx, r*; call 0x*; test al, al; jz 0x*", 2)
+        .Or()
         .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
         .Last("mov ecx, [*+0x*]; test ecx, ecx; js 0x*; mov eax, [0x*]; xor eax, 0x*; not eax; cmp ecx, eax; jnl 0x*; mov r9, [0x*]")
         .Or()
