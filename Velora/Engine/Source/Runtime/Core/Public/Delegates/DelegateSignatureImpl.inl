@@ -107,10 +107,10 @@ public:
         return AddDelegateInstance(FDelegate::CreateStatic(InFunc));
     }
 
-    template<class UserClass>
-    FDelegateHandle AddUObject(UserClass* InUserObject, void (UserClass::*InFunc)(ParamTypes...))
+    template<class UserClass, typename... VarTypes>
+    FDelegateHandle AddUObject(UserClass* InUserObject, void (UserClass::*InFunc)(ParamTypes..., VarTypes...), std::type_identity_t<VarTypes>... Vars)
     {
-        return AddDelegateInstance(FDelegate::CreateUObject(InUserObject, InFunc));
+        return AddDelegateInstance(FDelegate::CreateUObject(InUserObject, InFunc, Vars...));
     }
 
     template<typename FunctorType>
