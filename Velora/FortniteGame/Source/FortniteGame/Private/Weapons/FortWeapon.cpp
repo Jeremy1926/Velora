@@ -88,6 +88,9 @@ void AFortWeapon::PlayWeaponFireFX(bool bPersistentFire)
 bool AFortWeapon::CheckPendingDestroyedDueToDurability()
 {
     DETOUR(AFortWeapon, CheckPendingDestroyedDueToDurability, Anchor::Hook()
+        .FieldPattern("80 ? ? ? ? ? 03 75 ? F6 ? %b %m", (UBoolProperty*)AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("bPendingDestroyDueToDurabilityOrStackCount"))))
+        .Start()
+        .Or()
         .FieldPattern("F6 ? %b %m", (UBoolProperty*)AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("bPendingDestroyDueToDurabilityOrStackCount"))))
         .Start()
         .Inline());
