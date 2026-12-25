@@ -172,7 +172,9 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
         static auto bForceManualEnd = RuntimeDataClass->FindPropertyByName(FName(TEXT("bForceManualEnd")));
         static auto bForceManualActivationNetworked = RuntimeDataClass->FindPropertyByName(FName(TEXT("bForceManualActivationNetworked")));
         static auto bForceManualEndNetworked = RuntimeDataClass->FindPropertyByName(FName(TEXT("bForceManualEndNetworked")));
-        static auto EndOnServerIfNoUpdateReceived = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.CharacterMovement.EndMMEOnServerIfNoUpdateReceived"));
+        static auto EndMMEOnServerIfNoUpdateReceived = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.CharacterMovement.EndMMEOnServerIfNoUpdateReceived"));
+        static auto EndOnServerIfNoUpdateReceived = EndMMEOnServerIfNoUpdateReceived ? EndMMEOnServerIfNoUpdateReceived : IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.Rollback.ForceEndMMEOnServerWhenNoUpdate"));
+        static auto EndOnServerIfClientEnded = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.Rollback.EndMMEOnServerIfClientEnded"));
 
         static auto NewlyPushedExtensions = Anchor::Offset(TEXT("UFortMovementComp_Character::NewlyPushedMovementModeExtensions"))
             .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("lea r14, [rdi+0x*]; mov [rbx+0x*], eax; lea rcx, [rbx+0x*]; mov eax, [rdi+0x*]; mov rdx, r14; mov [rbx+0x*], eax; mov al, [rdi+0x*]; mov [rbx+0x*], al; call 0x*; cmp byte ptr [0x*], 0x1"); })
@@ -215,6 +217,26 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("cmp eax, [rcx]; jz 0x*; *; cmp rcx, rdx; jnz 0x*; *; mov eax, [rsi+0x28]"); })
             .Find("cmp eax, [rcx]; jz 0x*; *; cmp rcx, rdx; jnz 0x*; *; mov eax, [rsi+0x28]")
             .Find("lea rcx, [rbx+0x*]")
+            .Or()
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0"); })
+            .Find("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0")
+            .Disp();
+
+        static auto NewlyEndedExtensions = Anchor::Offset(TEXT("UFortMovementComp_Character::NewlyEndedMovementModeExtensions"))
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0"); })
+            .Find("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0")
+            .Find("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*")
+            .Or()
+            .If(EndOnServerIfClientEnded != nullptr)
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("lea r8, [r8-0x8]") && Entry.Has("jl 0x*; lea rdx, [r*+0x*]; lea rcx, [r*+0x*]; call 0x*"); })
+            .Find("jl 0x*; lea rdx, [r*+0x*]; lea rcx, [r*+0x*]; call 0x*")
+            .Find("lea rcx, [r*+0x*]")
+            .Or()
+            .If(EndOnServerIfClientEnded != nullptr)
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("lea r8, [r8-0x8]") && Entry.Has("jl 0x*; lea rcx, [r*+0x*]; lea rdx, [r*+0x*]; call 0x*"); })
+            .Find("jl 0x*; lea rcx, [r*+0x*]; lea rdx, [r*+0x*]; call 0x*")
+            .Find("lea rcx, [r*+0x*]")
+            .Optional()
             .Disp();
 
         static auto CreateRuntimeData = Anchor::Optional<UObject* (*)(UFortMovementComp_Character*, const int32*, uint8)>(TEXT("UFortMovementComp_Character::CreateRuntimeDataForLogic"))
@@ -266,6 +288,11 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Start()
             .Or()
             .FieldPattern("8B F2 ? 83 B9 %o 00 ? 8A F8 ? 8B D9 74 ? E8", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
+            .Start()
+            .Or()
+            .FieldPattern("48 8B 89 %o 48 85 C9 74 ? 48 8B 41 ? 48 85 C0 74 ? 4C 63 0D", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
+            .Or()
+            .FieldPattern("48 83 B9 %o 00 74 ? 44 89 C3 48 89 D6 48 89 CF E8", GetClass()->FindPropertyByName(FName(TEXT("PawnOwner"))))
             .Start()
             .Get();
 
@@ -336,13 +363,24 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
                     bUpdateReceived = true;
                 }
 
-                if (!bUpdateReceived && ObjectForceManualEndSlot && EndOnServerIfNoUpdateReceived && EndOnServerIfNoUpdateReceived->GetInt() != 0 && Owner->GetRemoteRole() == ROLE_AutonomousProxy)
+                bool bEndedOnClient = false;
+
+                if (NewlyEndedExtensions > 0 && (!EndOnServerIfClientEnded || EndOnServerIfClientEnded->GetInt() != 0))
+                {
+                    for (auto& EndedExtension : *(TArray<FNewlyPushedObjectExtension>*)((uint8*)this + NewlyEndedExtensions))
+                        bEndedOnClient |= EndedExtension.LogicID == *LogicID->ContainerPtrToValuePtr<int32>(PushedData) && EndedExtension.RuntimeID == *RuntimeID->ContainerPtrToValuePtr<uint8>(PushedData);
+                }
+
+                if (ObjectForceManualEndSlot && (bEndedOnClient || (!bUpdateReceived && EndOnServerIfNoUpdateReceived && EndOnServerIfNoUpdateReceived->GetInt() != 0 && Owner->GetRemoteRole() == ROLE_AutonomousProxy)))
                     Scanner::Virtual<void (*)(UObject*)>(PushedData, ObjectForceManualEndSlot)(PushedData);
             }
         }
 
         NewlyPushedObjects.Reset();
         ReceivedObjects.Reset();
+
+        if (NewlyEndedExtensions > 0)
+            ((TArray<FNewlyPushedObjectExtension>*)((uint8*)this + NewlyEndedExtensions))->Reset();
 
         return;
     }
