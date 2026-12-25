@@ -719,7 +719,7 @@ int32 UWorld::PatchInlinedNetMode()
                 {
                     Anchor::FCode Target(Code.Target());
 
-                    for (int32 TargetCount = 0; TargetCount < 6 && Target.Get() && !bReachesFallback; TargetCount++)
+                    for (int32 TargetCount = 0; TargetCount < 8 && Target.Get() && !bReachesFallback; TargetCount++)
                     {
                         bReachesFallback = Target.Is(CallText) || Target.Is(JumpText);
 
