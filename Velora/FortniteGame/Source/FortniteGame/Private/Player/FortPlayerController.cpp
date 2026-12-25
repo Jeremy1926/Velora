@@ -3381,6 +3381,11 @@ bool AFortPlayerController::IsPlayerAlive()
         .Find("mov rax, [rbp*]; mov rcx, rbp; call [rax+0x*]; test al, al; jnz 0x*; mov rcx, rbp; lea rdx, [rsp+0x*]")
         .Find("call [rax+0x*]")
         .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("mov [rsp+0x*], rcx; call [rax+0x*]; mov rcx, [rsp+0x*]; mov r10, 0x3fff00000000; *; *; test al, al; jnz 0x*")
+        .Find("call [rax+0x*]")
+        .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "push rsi; sub rsp, 0x20; mov rsi, [rcx+0x*]; test rsi, rsi; jz 0x*; mov rax, [rsi]; mov rcx, rsi; call [rax+0x*]; xorps xmm1, xmm1; ucomiss xmm1, xmm0; jnb 0x*; test byte ptr [rsi+0x*], 0x20; jnz 0x*")
         .Get();
 
