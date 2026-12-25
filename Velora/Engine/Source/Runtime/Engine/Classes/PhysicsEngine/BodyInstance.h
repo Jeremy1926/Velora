@@ -7,15 +7,13 @@ class UBodySetupCore;
 
 struct FBodyInstanceCore
 {
-    virtual ~FBodyInstanceCore() = default;
-
-    TWeakObjectPtr<UBodySetupCore> BodySetup;
+    const TWeakObjectPtr<UBodySetupCore>& GetBodySetupCore() const;
 };
 
 struct FBodyInstance : public FBodyInstanceCore
 {
     UBodySetup* GetBodySetup() const
     {
-        return (UBodySetup*)BodySetup.Get();
+        return (UBodySetup*)GetBodySetupCore().Get();
     }
 };

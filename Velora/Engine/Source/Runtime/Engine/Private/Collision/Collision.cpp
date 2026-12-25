@@ -1,8 +1,18 @@
 #include "pch.h"
 #include "Engine/EngineTypes.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UnrealType.h"
+
+const TWeakObjectPtr<UBodySetupCore>& FBodyInstanceCore::GetBodySetupCore() const
+{
+    static auto BodyInstanceCore = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/PhysicsCore.BodyInstanceCore"));
+    static auto bSimulatePhysics = BodyInstanceCore ? BodyInstanceCore->FindPropertyByName(FName(TEXT("bSimulatePhysics"))) : nullptr;
+    static auto BodySetup = bSimulatePhysics ? bSimulatePhysics->GetOffset_ForInternal() - (int32)sizeof(TWeakObjectPtr<UBodySetupCore>) : (int32)sizeof(void*);
+
+    return *(const TWeakObjectPtr<UBodySetupCore>*)((const uint8*)this + BodySetup);
+}
 
 FHitResult::FHitResult()
 {
