@@ -3920,8 +3920,8 @@ void AFortPlayerController::ServerSetPawnGameplaySettingsTags_Implementation(con
 
     FGameplayTagContainer Tags;
 
-    for (auto& Pair : NewTags.TagMap)
-        Tags.AddTag(Pair.Key);
+    for (auto& Pair : (const TMap<FNameEntryId, int32>&)NewTags.TagMap)
+        Tags.AddTag(TGameLayout<FGameplayTag>::Load(&Pair.Key));
 
     SetPawnGameplaySettingsTags(Tags);
 }
