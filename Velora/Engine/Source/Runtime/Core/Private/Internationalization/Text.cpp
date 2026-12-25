@@ -76,7 +76,10 @@ FText::~FText()
     }
 
     if (auto Data = *(ITextData**)TextData)
-        (*(void (***)(ITextData*))Data)[2](Data);
+    {
+        uint32 RefCount = 0;
+        (*(void (***)(ITextData*, uint32*))Data)[2](Data, &RefCount);
+    }
 }
 
 FText& FText::operator=(const FText& Source)
@@ -109,7 +112,10 @@ FText& FText::operator=(const FText& Source)
         *(ITextData**)TextData = NewData;
 
         if (OldData)
-            (*(void (***)(ITextData*))OldData)[2](OldData);
+        {
+            uint32 RefCount = 0;
+            (*(void (***)(ITextData*, uint32*))OldData)[2](OldData, &RefCount);
+        }
 
         GetFlags() = const_cast<FText&>(Source).GetFlags();
 
@@ -162,6 +168,11 @@ bool FText::IsEmpty() const
         .Find("mov r8d, *; *; call [*+0x*]")
         .Find("lea rcx, *; call 0x*")
         .Call()
+        .Or()
+        .Exec(TEXT("/Script/Engine.KismetTextLibrary:TextIsEmpty"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [r*+0x20], r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Get();
 
