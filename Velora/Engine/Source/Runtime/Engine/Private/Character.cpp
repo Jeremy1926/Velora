@@ -83,7 +83,9 @@ void ACharacter::ClientCheatFly()
         return;
     }
 
-    ProcessEvent(FindFunctionChecked(FName(TEXT("ClientCheatFly"))), nullptr);
+    static auto ClientCheatFlyFunction = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.Character:ClientCheatFly"));
+
+    CallRemoteFunction(ClientCheatFlyFunction, nullptr, nullptr, nullptr);
 }
 
 void ACharacter::ClientCheatWalk_Implementation()
