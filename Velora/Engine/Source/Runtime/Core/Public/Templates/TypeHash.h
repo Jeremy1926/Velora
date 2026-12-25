@@ -22,8 +22,24 @@ inline uint32 HashCombine(uint32 A, uint32 C)
     return C;
 }
 
+inline uint64 MurmurFinalize64(uint64 Hash)
+{
+    Hash ^= Hash >> 33;
+    Hash *= 0xff51afd7ed558ccd;
+    Hash ^= Hash >> 33;
+    Hash *= 0xc4ceb9fe1a85ec53;
+    Hash ^= Hash >> 33;
+
+    return Hash;
+}
+
+bool UsesPointerHash64();
+
 inline uint32 PointerHash(const void* Key)
 {
+    if (UsesPointerHash64())
+        return (uint32)MurmurFinalize64(reinterpret_cast<UPTRINT>(Key));
+
     static auto& Version = FEngineVersion::Current();
 
     auto PtrInt = (uint32)(reinterpret_cast<UPTRINT>(Key) >> 4);

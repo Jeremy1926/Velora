@@ -139,3 +139,13 @@ bool UE::CompactSet::IsEnabled()
 
     return bEnabled;
 }
+
+bool UsesPointerHash64()
+{
+    static auto bMurmurFinalize64 = Anchor::Exists()
+        .Exec(TEXT("/Script/EnhancedInput.EnhancedInputUserSettings:IsMappingContextRegistered"))
+        .Find("mov *, 0xff51afd7ed558ccd")
+        .Get();
+
+    return bMurmurFinalize64 || UE::CompactSet::IsEnabled();
+}
