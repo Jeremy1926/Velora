@@ -2921,6 +2921,11 @@ const uint8* UFortAthenaLivingWorldManager::GetSharedQueryEventBudget()
         .Find("mov qword ptr [rdx+0x18], 0x0; mov rcx, r*; mov r8, r*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
+        .Find("mov qword ptr [rdx+0x18], 0x0; mov rcx, r*; call 0x*; mov [r*], eax")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return SharedQueryEventBudget;
@@ -2934,6 +2939,16 @@ bool UFortAthenaLivingWorldManager::HasPairLookups()
         .Get();
 
     return bHasPairLookups;
+}
+
+bool UFortAthenaLivingWorldManager::HasValueLookups()
+{
+    static auto bHasValueLookups = Anchor::Exists()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov [r*], rax; lea rdx, [rsp+0x*]; call 0x*; mov r*, rax; test r*, r*; setz al")
+        .Get();
+
+    return bHasValueLookups;
 }
 
 const uint8* UFortAthenaLivingWorldManager::GetSharedOnActorSpawned()

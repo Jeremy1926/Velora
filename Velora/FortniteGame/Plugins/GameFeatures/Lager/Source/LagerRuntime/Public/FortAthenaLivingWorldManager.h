@@ -448,6 +448,8 @@ public:
 
     static bool HasPairLookups();
 
+    static bool HasValueLookups();
+
     static const uint8* GetSharedOnActorSpawned();
 
     static const uint8* GetNotifyActorSpawned();
