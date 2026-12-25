@@ -285,6 +285,20 @@ void IFortAthenaLivingWorldPointProviderInterface::RegisterToLivingWorldManager(
         .Optional()
         .String(TEXT("[%s] %s - failed to register loaded PP because there is no LWM"))
         .Start()
+        .Or()
+        .If(UFortAthenaLivingWorldManager::HasEventRuntimes())
+        .Optional()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaPatrolPathPointProvider:OnCurrentPlaylistLoaded"))
+        .Find("and qword ptr [rcx+0x*], 0x0; mov rdx, rcx; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(UFortAthenaLivingWorldManager::HasEventRuntimes())
+        .Optional()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaPatrolPathPointProvider:OnCurrentPlaylistLoaded"))
+        .Find("mov rcx, rsi; call 0x*; mov rdi, rax; test rax, rax")
+        .Find("call 0x*", 2)
+        .Target()
         .Inline());
 
     Original(PointProvider);
