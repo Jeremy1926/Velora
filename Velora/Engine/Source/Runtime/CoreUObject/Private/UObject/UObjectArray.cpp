@@ -4,6 +4,13 @@
 #include "Scanner.h"
 
 FUObjectArray& GUObjectArray = *(FUObjectArray*)(Anchor::Data<uint8_t*>(TEXT("GUObjectArray.ObjObjects"))
+    .String(TEXT("UObject serial numbers overflowed (trying to allocate serial number %d)."))
+    .Start()
+    .Has("lock xadd [rcx+0x*], e*")
+    .CallSite()
+    .Last("lea rcx, [0x*]")
+    .Target()
+    .Or()
     .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
     .Last("cmp *, [0x*]")
     .Find("mov *, [0x*]")
@@ -33,6 +40,13 @@ FUObjectArray& GUObjectArray = *(FUObjectArray*)(Anchor::Data<uint8_t*>(TEXT("GU
 int32 FUObjectArray::GetObjectArrayNum() const
 {
     static auto NumElements = Anchor::Field<int32>(TEXT("FChunkedFixedUObjectArray::NumElements"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Last("* e*, [r*+0x*]")
+        .Decoded()
+        .Or()
         .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
         .Start()
         .Find("cmp e*, e*; jnl 0x*")
@@ -57,6 +71,13 @@ int32 FUObjectArray::GetObjectArrayNum() const
 FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
 {
     static auto Objects = Anchor::Field<FUObjectItem**>(TEXT("FChunkedFixedUObjectArray::Objects"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("* r*, [r*]")
+        .Decoded()
+        .Or()
         .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
         .Start()
         .Find("cmp e*, e*; jnl 0x*")
@@ -71,6 +92,13 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
         .Get(&ObjObjects);
 
     static auto ChunkShift = Anchor::Offset(TEXT("FChunkedFixedUObjectArray::NumElementsPerChunk shift"))
+        .If(!!Objects)
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("shr *, 0x*")
+        .Or()
         .If(!!Objects)
         .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
         .Start()
@@ -95,6 +123,13 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
         .Imm();
 
     static auto ItemSize = Anchor::Offset(TEXT("sizeof(FUObjectItem)"))
+        .If(!!Objects)
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("movzx *, *")
+        .Or()
         .If(!!Objects)
         .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
         .Start()
@@ -122,6 +157,15 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
 
 int32 FUObjectArray::AllocateSerialNumber(int32 Index)
 {
+    static auto AllocateSerialNumber = Anchor::Optional<int32 (*)(void*, int32)>(TEXT("FUObjectArray::AllocateSerialNumber"))
+        .String(TEXT("UObject serial numbers overflowed (trying to allocate serial number %d)."))
+        .Start()
+        .Has("lock xadd [rcx+0x*], e*")
+        .Get();
+
+    if (AllocateSerialNumber)
+        return AllocateSerialNumber(&ObjObjects, Index);
+
     static auto MasterSerialNumber = Anchor::Data<volatile long*>(TEXT("FUObjectArray::MasterSerialNumber"))
         .Pattern("F0 0F C1 0D ? ? ? ? FF C1 89 4D ? 81 F9 E8 03 00 00")
         .Target()
@@ -232,6 +276,28 @@ int32 FUObjectItem::GetSerialNumber() const
 
 UObjectBase* FUObjectItem::GetObject() const
 {
+    static auto FlagsAndRefCount = Anchor::Field<uint64>(TEXT("FUObjectItem::FlagsAndRefCount"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("xor e*, e*")
+        .Find("mov r*, [r*]")
+        .Get();
+
+    static auto ObjectPtrLow = Anchor::Field<uint32>(TEXT("FUObjectItem::ObjectPtrLow"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("xor e*, e*")
+        .Find("* e*, [r*+0x*]")
+        .Decoded()
+        .Get();
+
+    if (FlagsAndRefCount && ObjectPtrLow)
+        return (UObjectBase*)(((FlagsAndRefCount(this) & 0x3FFF00000000) | ObjectPtrLow(this)) << 3);
+
     static auto ObjectField = Anchor::Field<UObjectBase*>(TEXT("FUObjectItem::Object"))
         .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
         .Start()
@@ -263,6 +329,18 @@ UObjectBase* FUObjectItem::GetObject() const
 
 int32 FUObjectItem::GetFlags() const
 {
+    static auto FlagsAndRefCount = Anchor::Field<uint64>(TEXT("FUObjectItem::FlagsAndRefCount"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("xor e*, e*")
+        .Find("mov r*, [r*]")
+        .Get();
+
+    if (FlagsAndRefCount)
+        return (int32)(FlagsAndRefCount(this) >> 32);
+
     static auto FlagsField = Anchor::Field<int32>(TEXT("FUObjectItem::Flags"))
         .If(FField::IsClassEncoded())
         .String(TEXT("(garbage) "))
@@ -281,6 +359,21 @@ int32 FUObjectItem::GetFlags() const
 
 void FUObjectItem::SetRootSet()
 {
+    static auto FlagsAndRefCount = Anchor::Field<uint64>(TEXT("FUObjectItem::FlagsAndRefCount"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("xor e*, e*")
+        .Find("mov r*, [r*]")
+        .Get();
+
+    if (FlagsAndRefCount)
+    {
+        *(int32*)((uint8*)this + FlagsAndRefCount.Offset + sizeof(int32)) |= int32(EInternalObjectFlags::RootSet);
+        return;
+    }
+
     static auto FlagsField = Anchor::Field<int32>(TEXT("FUObjectItem::Flags"))
         .If(FField::IsClassEncoded())
         .String(TEXT("(garbage) "))

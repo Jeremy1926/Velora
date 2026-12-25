@@ -6,6 +6,12 @@
 uint32 UObjectBase::GetUniqueID() const
 {
     static auto Index = Anchor::Field<int32>(TEXT("UObjectBase::InternalIndex"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("* e*, [rdx+0x*]")
+        .Decoded()
+        .Or()
         .String(TEXT("%s failed to route PostInitializeComponents.  Please call Super::PostInitializeComponents() in your <className>::PostInitializeComponents() function. "))
         .Start()
         .Find("cmp e*, e*; jnl 0x*")
@@ -29,6 +35,11 @@ UClass* UObjectBase::GetClass() const
         .Exec(TEXT("/Script/Engine.GameplayStatics:GetObjectClass"))
         .Find("test rax, rax; jz 0x*; mov r*, [rax+0x*]")
         .Find("mov r*, [rax+0x*]")
+        .Or()
+        .String(TEXT("Failed to bind native function %s.%s"))
+        .Start()
+        .Has("bt eax, 0xa; jb 0x*")
+        .Find("mov r*, [r*+0x*]; cmp eax, [r*+0x38]; jnle 0x*")
         .Get();
 
     return Class ? Class(this) : ClassPrivate;
@@ -41,6 +52,12 @@ UObject* UObjectBase::GetOuter() const
         .Exec(TEXT("/Script/Engine.KismetSystemLibrary:GetOuterObject"))
         .Find("test rax, rax; jz 0x*; mov r*, [rax+0x*]")
         .Find("mov r*, [rax+0x*]")
+        .Or()
+        .String(TEXT("Failed to bind native function %s.%s"))
+        .Start()
+        .Has("bt eax, 0xa; jb 0x*")
+        .Find("mov r*, [r*+0x*]; cmp eax, [r*+0x38]; jnle 0x*")
+        .Find("mov r*, [r*+0x*]; test r*, r*; jnz 0x*")
         .Get();
 
     return Outer ? Outer(this) : OuterPrivate;
@@ -49,6 +66,12 @@ UObject* UObjectBase::GetOuter() const
 FName UObjectBase::GetFName() const
 {
     static auto Name = Anchor::Field<NAME_INDEX>(TEXT("UObjectBase::NamePrivate"))
+        .String(TEXT("Failed to bind native function %s.%s"))
+        .Start()
+        .Has("bt eax, 0xa; jb 0x*")
+        .Find("lea rax, [0x*]; mov [*+0x*], rax")
+        .Find("mov r*d, [r*+0x*]")
+        .Or()
         .String(TEXT("Failed to bind native function %s.%s"))
         .Start()
         .Has("lea e*, [r*-0x1]; xor e*, e*")
@@ -89,6 +112,10 @@ EObjectFlags UObjectBase::GetFlags() const
         .Decoded()
         .Find("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov e*, [r*+0x*]")
         .Find("mov e*, [r*+0x*]")
+        .Or()
+        .String(TEXT("(garbage) "))
+        .Last("mov r*, [r*]; bt r*, 0x*")
+        .Last("mov e*, [r*+0x*]")
         .Get();
 
     return Flags ? Flags(this) : ObjectFlags;

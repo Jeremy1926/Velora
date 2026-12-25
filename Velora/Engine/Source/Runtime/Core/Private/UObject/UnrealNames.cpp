@@ -41,6 +41,31 @@ FName::FName(EName N)
             .Pattern("48 89 5C 24 08 57 ? 83 ? ? ? 8B F9 8B DA E8 ? ? ? ? ? 81 ? ? ? ? ? ? 8B D7 48 8D 0C 98 E8")
             .Get();
 
+        static auto NamePoolEntries = Anchor::Offset(TEXT("FNamePool::ENameToEntry"))
+            .At((const void*)FromValidEName)
+            .Find("mov e*, [r*+r**4+0x*]; test e*, e*; jz 0x*")
+            .Optional()
+            .Disp();
+
+        static auto NamePool = Anchor::Optional<const uint8*>(TEXT("NamePoolData"))
+            .If(NamePoolEntries > 0)
+            .At((const void*)FromValidEName)
+            .Find("mov e*, [r*+r**4+0x*]; test e*, e*; jz 0x*")
+            .Last("lea r*, [0x*]")
+            .Target()
+            .Get();
+
+        if (NamePool)
+        {
+            NAME_INDEX DecodedEntry = NAME_None;
+            FromValidEName(&DecodedEntry, N);
+
+            ComparisonIndex = N == NAME_None ? NAME_None : ((const NAME_INDEX*)(NamePool + NamePoolEntries))[N];
+            Number = 0;
+
+            return;
+        }
+
         static auto ToUnstableInt = Anchor::Optional<NAME_INDEX* (*)(const NAME_INDEX*, NAME_INDEX*)>(TEXT("FNameEntryId::ToUnstableInt"))
             .String(TEXT("RecordReplay: failed to create demo net driver!"))
             .Last("lea rcx, [rax+0x*]")

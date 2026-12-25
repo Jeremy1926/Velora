@@ -48,6 +48,18 @@ FLogCategoryBase::FLogCategoryBase(const TCHAR* CategoryName, ELogVerbosity::Typ
             return;
         }
 
+        static auto TextConstructor = Anchor::Optional<void (*)(FLogCategoryBase*, const TCHAR*, ELogVerbosity::Type, ELogVerbosity::Type)>(TEXT("FLogCategoryBase::FLogCategoryBase"))
+            .String(TEXT("LogFortBuilding"), "lea rdx, [0x*]; mov r8b, *; mov r9b, *; call 0x*")
+            .Find("call 0x*")
+            .Target()
+            .Get();
+
+        if (TextConstructor)
+        {
+            TextConstructor(this, CategoryName, InDefaultVerbosity, InCompileTimeVerbosity);
+            return;
+        }
+
         static auto Constructor = Anchor::Function<void (*)(FLogCategoryBase*, const FName&, ELogVerbosity::Type, ELogVerbosity::Type)>(TEXT("FLogCategoryBase::FLogCategoryBase"))
             .String(TEXT("LogFortBuilding"), "lea rdx, [0x*]; mov r8b, *; mov r9b, *; call 0x*")
             .Find("call 0x*")
