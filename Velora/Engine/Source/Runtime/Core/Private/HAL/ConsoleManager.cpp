@@ -215,9 +215,15 @@ void IConsoleVariable::Set(const TCHAR* InValue, EConsoleVariableFlags SetBy)
             int32 Reserved;
         } Info { SetBy == ECVF_SetByCode ? (EConsoleVariableFlags)InfoSetByCode : SetBy, false, 0, false, InfoFlags, 0 };
 
-        EConsoleVariableFlags Resolved = Info.SetBy;
-        ResolveSetBy(this, &Resolved, &Info);
-        SetWithInfo(this, InValue, &Resolved);
+        struct
+        {
+            EConsoleVariableFlags SetBy;
+            int32 Tag;
+            int64 Reserved;
+        } Resolved { Info.SetBy, 0, 0 };
+
+        ResolveSetBy(this, &Resolved.SetBy, &Info);
+        SetWithInfo(this, InValue, &Resolved.SetBy);
 
         return;
     }
