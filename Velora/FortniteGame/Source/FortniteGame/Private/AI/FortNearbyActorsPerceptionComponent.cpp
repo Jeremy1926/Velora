@@ -34,6 +34,11 @@ void UFortNearbyActorsPerceptionComponent::TickComponent(float DeltaTime, ELevel
         .Start()
         .Find("lea rcx, [r*+0x*]; call 0x*; mov r*, rax; test rax, rax; jnz 0x*; mov qword ptr [r*+0x*], 0x0")
         .Or()
+        .String(TEXT("[%s] AIDirector or AffiliationManager are nullptr, are you on the dedicated server side? AIDirector: %s, AffiliationManager: %s"))
+        .Start()
+        .Find("shl r*, 0x3; jmp 0x*; mov qword ptr [r*+0x*], 0x0")
+        .Find("mov qword ptr [r*+0x*], 0x0")
+        .Or()
         .String(TEXT("%s: AIDirector or AffiliationManager are nullptr, are you on the dedicated server side? AIDirector: %s, AffiliationManager: %s"))
         .Start()
         .Find("test rax, rax; *; jnz 0x*; *; *; *; *; call 0x*")
@@ -63,11 +68,6 @@ void UFortNearbyActorsPerceptionComponent::TickComponent(float DeltaTime, ELevel
         .Start()
         .Find("test rax, rax; jz 0x*; mov rcx, r*; call 0x*; lea r*, [r*+0x*]")
         .Find("lea r*, [r*+0x*]")
-        .Or()
-        .String(TEXT("[%s] AIDirector or AffiliationManager are nullptr, are you on the dedicated server side? AIDirector: %s, AffiliationManager: %s"))
-        .Start()
-        .Find("shl r*, 0x3; jmp 0x*; mov qword ptr [r*+0x*], 0x0")
-        .Find("mov qword ptr [r*+0x*], 0x0")
         .Disp();
 
     auto AIDirector = CachedAIDirector ? (FWeakObjectPtr*)((uint8*)this + CachedAIDirector) : nullptr;
