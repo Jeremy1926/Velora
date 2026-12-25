@@ -264,6 +264,36 @@ public:
         int32 DeactivationReason;
     };
 
+    struct FActorUpdateHandler
+    {
+        struct FActorInfo
+        {
+            TArray<int32, TInlineAllocator<2>> DensityTags;
+            uint8 Pad18[0x10];
+            FWeakObjectPtr Actor;
+            FFortAthenaLivingWorldEvent* Event;
+            float DespawnCandidateTimestamp;
+            bool bIsPawn;
+        };
+
+        struct FUpdateState
+        {
+            TArray<int32> DespawnCandidates;
+            int32 LastUpdateIndex;
+            int32 MaxUpdateCount;
+            int32 MaxDespawnCount;
+        };
+
+        FUpdateState& GetUpdateState()
+        {
+            return *(FUpdateState*)((uint8*)&ActorInfoIndices + TGameLayout<TMap<FWeakObjectPtr, int32>>::Size());
+        }
+
+        UFortAthenaLivingWorldManager* LivingWorldManager;
+        TSparseArray<FActorInfo> ActorInfos;
+        TMap<FWeakObjectPtr, int32> ActorInfoIndices;
+    };
+
     struct FCategoryRuntime
     {
         int32& GetGameSpawnedActorCount();

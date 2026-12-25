@@ -2440,9 +2440,9 @@ static_assert(sizeof(UFortAthenaLivingWorldManager::FPendingActorSpawnEventReque
 int32 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetTypeSize()
 {
     static auto TypeSize = Anchor::Offset(TEXT("sizeof(UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription)"))
-        .If(HasBudgetResults())
         .At(GetQueryEventBudget())
-        .Find("call 0x*", 29)
+        .Find("cvttss2si r9d, xmm1")
+        .Find("call 0x*")
         .Target()
         .Find("addss xmm0, [rax]; add rax, 0x*")
         .Find("add rax, 0x*")
@@ -2459,15 +2459,15 @@ int32 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::
         .Optional()
         .Imm();
 
-    return TypeSize > 0 ? (int32)TypeSize : 0x88;
+    return (int32)TypeSize;
 }
 
 int32 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetDensityValueOffset()
 {
     static auto DensityValue = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::DensityValue"))
-        .If(HasBudgetResults())
         .At(GetQueryEventBudget())
-        .Find("call 0x*", 29)
+        .Find("cvttss2si r9d, xmm1")
+        .Find("call 0x*")
         .Target()
         .Find("add rax, 0x*; addss xmm0, [rax]")
         .Or()
@@ -2482,7 +2482,7 @@ int32 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::
         .Optional()
         .Get();
 
-    return DensityValue > 0 ? (int32)DensityValue : 0x78;
+    return (int32)DensityValue;
 }
 
 uint8 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetSpawnAroundEnvironmentQueryRunMode()
@@ -2720,7 +2720,7 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
     static auto MinRespawnTime = Event ? Event->FindPropertyByName(FName(TEXT("MinRespawnTime"))) : nullptr;
 
     static auto bHasEventRuntimes = Anchor::Exists()
-        .If(StaticClass() && bCheckForActorDensity && MinRespawnTime && bCheckForActorDensity->GetOffset_ForInternal() > MinRespawnTime->GetOffset_ForInternal() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && (GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8 || ((StaticClass()->FindPropertyByName(FName(TEXT("SpawnerDataLimiter"))) || (StaticClass()->FindPropertyByName(FName(TEXT("SpawnedSingleUseSpawnerData"))) && StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:TrySpawnEventWithPreDespawn")))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD0)))
+        .If(StaticClass() && bCheckForActorDensity && MinRespawnTime && bCheckForActorDensity->GetOffset_ForInternal() > MinRespawnTime->GetOffset_ForInternal() && StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:TrySpawnEventWithPreDespawn")))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
         .Find("call 0x*")
@@ -2729,43 +2729,43 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .Target()
         .Is("push rbx; sub rsp, 0x20; add rcx, 0x*; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]")
         .Or()
-        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8)
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("OnActorSpawnedDelegate"))))
         .At(GetQueryEventBudget())
         .Find("call 0x*", 2)
         .Target()
         .Is("push rbx; sub rsp, 0x20; add rcx, 0x*; xor r11d, r11d; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]")
         .Or()
-        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8)
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("OnActorSpawnedDelegate"))))
         .At(GetQueryEventBudget())
         .Find("call 0x*", 2)
         .Target()
         .Is("push rbx; sub rsp, 0x20; sub rcx, 0x*; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]; xor r11d, r11d")
         .Or()
-        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) && GetPendingActorSpawnEventRequestsOffset() == GetPendingEventRequestsOffset() + 0xC0)
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))))
         .At(GetQueryEventBudget())
         .Find("call 0x*", 2)
         .Target()
         .Find("lea rbx, [r8+0x*]")
         .Or()
-        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) && GetPendingActorSpawnEventRequestsOffset() == GetPendingEventRequestsOffset() + 0xC0 && HasBudgetResults())
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) && HasBudgetResults())
         .At(GetQueryEventBudget())
         .Get();
 
     static auto bHasReorderedLookup = Anchor::Exists()
-        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8)
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("OnActorSpawnedDelegate"))))
         .At(GetQueryEventBudget())
         .Find("call 0x*", 2)
         .Target()
         .Is("push rbx; add rsp, *; sub rcx, 0x*; mov [rsp+0x38], rdx; xor r11d, r11d; lea rbx, [r8+0x*]")
         .Or()
-        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8)
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("OnActorSpawnedDelegate"))))
         .At(GetQueryEventBudget())
         .Find("call 0x*", 2)
         .Target()
         .Is("push rbx; add rsp, *; sub rcx, 0x*; lea rbx, [r8+0x*]; mov [rsp+0x38], rdx; xor r11d, r11d")
         .Get();
 
-    static auto bHasAnchors = (bHasEventRuntimes || bHasReorderedLookup) && ((!bHasReorderedLookup && !StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector")))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
+    static auto bHasAnchors = (bHasEventRuntimes || bHasReorderedLookup) && GetPendingActorSpawnEventRequestsOffset() > 0 && FEventRuntimeSpawnData::FActorDescription::GetTypeSize() > 0 && FEventRuntimeSpawnData::FActorDescription::GetDensityValueOffset() > 0 && ((!bHasReorderedLookup && !StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector")))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
 
     return bHasAnchors && !UE::CompactSet::IsEnabled();
 }
@@ -2823,8 +2823,8 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
         FEventDataRuntime::GetbRequirePointProvidersOffset(),
         HasPairLookups() ? GetTagDensityGridsOffset() : 1,
         !HasPairLookups() || HasBudgetResults() ? 1 : 0,
-        HasBudgetResults() ? FEventRuntimeSpawnData::FActorDescription::GetTypeSize() - 0x88 : 1,
-        HasBudgetResults() ? FEventRuntimeSpawnData::FActorDescription::GetDensityValueOffset() - 0x78 : 1,
+        FEventRuntimeSpawnData::FActorDescription::GetTypeSize(),
+        FEventRuntimeSpawnData::FActorDescription::GetDensityValueOffset(),
         (uint8*)LivingWorldManager->GetActorDensityGrid() - (uint8*)LivingWorldManager,
         (uint8*)&LivingWorldManager->GetCategoryRuntimes() - (uint8*)LivingWorldManager,
         (uint8*)&LivingWorldManager->GetEventRuntimes() - (uint8*)LivingWorldManager,
@@ -3025,11 +3025,13 @@ int32 UFortAthenaLivingWorldManager::GetTagDensityGridsOffset()
 uint8* (*UFortAthenaLivingWorldManager::GetFindTagDensityGrid())(void*, const TGameValue<FGameplayTag>*)
 {
     static auto FindTagDensityGrid = Anchor::Optional<uint8* (*)(void*, const TGameValue<FGameplayTag>*)>(TEXT("TMap<FGameplayTag, FFortAthenaLivingWorldDensityGrid>::Find"))
-        .At(GetSharedOnActorSpawned())
-        .Find("lea r*, [r*+0x*]; shl r*, 0x3")
+        .At((const void*)GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir())
+        .If(HasPairLookups())
+        .Find("shl r*, 0x3")
         .Find("mov rcx, r*; mov rdx, r*; call 0x*; test rax, rax")
         .Find("call 0x*")
         .Target()
+        .Has("imul rax, rax, 0x*; add rax, [r*]")
         .Get();
 
     return FindTagDensityGrid;
@@ -3176,10 +3178,12 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryActorBudget())(UFortA
         .Target()
         .Find("call 0x*", 12)
         .Target()
+        .Has("xorps xmm1, xmm1")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 12)
         .Target()
+        .Has("xorps xmm1, xmm1")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov rcx, rsi; mov rdx, r*; mov r8, [rsp+0x*]; mov r9, [rsp+0x*]; call 0x*")
@@ -3211,6 +3215,7 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryEventInstanceBudget()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 17)
         .Target()
+        .Has("or *, 0xffffffff")
         .Or()
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
@@ -3218,10 +3223,12 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryEventInstanceBudget()
         .Target()
         .Find("call 0x*", 14)
         .Target()
+        .Has("or *, 0xffffffff")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 14)
         .Target()
+        .Has("or *, 0xffffffff")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov rcx, r*; mov rdx, [rsp+0x*]; mov r8, [rsp+0x*]; call 0x*")
@@ -3255,10 +3262,12 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetEventActorBudget())(FFortAthe
         .Target()
         .Find("call 0x*", 11)
         .Target()
+        .Has("cvttss2si eax, xmm0")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 11)
         .Target()
+        .Has("cvttss2si eax, xmm0")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov rdx, rdi; mov r8, *; mov r9d, r*; call 0x*")
@@ -3290,6 +3299,7 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetEventInstanceBudget())(FFortA
         .At(GetQueryEventBudget())
         .Find("call 0x*", 16)
         .Target()
+        .Has("cvttss2si eax, xmm0")
         .Or()
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
@@ -3297,10 +3307,12 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetEventInstanceBudget())(FFortA
         .Target()
         .Find("call 0x*", 13)
         .Target()
+        .Has("cvttss2si eax, xmm0")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 13)
         .Target()
+        .Has("cvttss2si eax, xmm0")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov rdx, rdi; mov r8, *; mov r9d, r*; call 0x*", 2)
@@ -3583,11 +3595,11 @@ void UFortAthenaLivingWorldManager::TickEventRuntimes(float DeltaTime)
 
     if (Config::bLogLivingWorld && (World->GetTimeSeconds() >= NextStatusTime || NextStatusTime - World->GetTimeSeconds() > 30.0f))
     {
-        auto Handler = ActorUpdateHandler ? ActorUpdateHandler->ContainerPtrToValuePtr<uint8>(this) : nullptr;
+        auto Handler = ActorUpdateHandler ? ActorUpdateHandler->ContainerPtrToValuePtr<FActorUpdateHandler>(this) : nullptr;
 
         NextStatusTime = World->GetTimeSeconds() + 30.0f;
 
-        UE_LOG(LogVelora, Log, TEXT("LivingWorld status: %d categories, %d events, %d point providers, %d tracked players, %d spawned actors, %d pending requests, %d pending spawns"), GetCategoryRuntimes().Num(), GetEventRuntimes().Num(), GetPointProviders().Num(), PlayerTracker ? PlayerTracker->GetTrackedPlayerPawns().Num() : 0, Handler ? *(int32*)(Handler + 0x10) - *(int32*)(Handler + 0x3C) : 0, GetPendingEventRequests().Num(), GetPendingActorSpawnRequests().Num());
+        UE_LOG(LogVelora, Log, TEXT("LivingWorld status: %d categories, %d events, %d point providers, %d tracked players, %d spawned actors, %d pending requests, %d pending spawns"), GetCategoryRuntimes().Num(), GetEventRuntimes().Num(), GetPointProviders().Num(), PlayerTracker ? PlayerTracker->GetTrackedPlayerPawns().Num() : 0, Handler ? Handler->ActorInfos.Num() : 0, GetPendingEventRequests().Num(), GetPendingActorSpawnRequests().Num());
     }
 }
 
@@ -3868,10 +3880,12 @@ void* (*UFortAthenaLivingWorldManager::GetConstructConditionContext())(void*, UO
         .Target()
         .Find("call 0x*", 8)
         .Target()
+        .Has("test rax, rax; jz 0x*")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 8)
         .Target()
+        .Has("test rax, rax; jz 0x*")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov qword ptr [r*+0x10], 0x0; mov rcx, r*; call 0x*")
@@ -3896,10 +3910,12 @@ bool (*UFortAthenaLivingWorldManager::GetIsConditionTrue())(void*, int32, void*)
         .Target()
         .Find("call 0x*", 9)
         .Target()
+        .Has("lea r*, [r*+0x*]; call 0x*; jmp 0x*")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 9)
         .Target()
+        .Has("lea r*, [r*+0x*]; call 0x*; jmp 0x*")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov edx, [rbx+0x3c]")
@@ -4060,19 +4076,19 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
     if (!World || !ActorUpdateHandler)
         return;
 
-    auto Handler = ActorUpdateHandler->ContainerPtrToValuePtr<uint8>(this);
-    auto& DespawnCandidates = *(TArray<int32>*)(Handler + 0x90);
-    auto& LastUpdateIndex = *(int32*)(Handler + 0xA0);
+    auto Handler = ActorUpdateHandler->ContainerPtrToValuePtr<FActorUpdateHandler>(this);
+    auto& ActorInfos = Handler->ActorInfos;
+    auto& UpdateState = Handler->GetUpdateState();
+    auto& DespawnCandidates = UpdateState.DespawnCandidates;
+    auto& LastUpdateIndex = UpdateState.LastUpdateIndex;
     const float Now = World->GetTimeSeconds();
-    const int32 UpdateCount = FMath::Min(*(int32*)(Handler + 0x10) - *(int32*)(Handler + 0x3C), *(int32*)(Handler + 0xA4));
+    const int32 UpdateCount = FMath::Min(ActorInfos.Num(), UpdateState.MaxUpdateCount);
 
     for (int32 UpdateIndex = 0; UpdateIndex < UpdateCount; UpdateIndex++)
     {
-        const int32 ActorInfoNum = *(int32*)(Handler + 0x10);
-        const int32 NumBits = *(int32*)(Handler + 0x30);
-        auto AllocationFlags = *(uint32**)(Handler + 0x28) ? *(uint32**)(Handler + 0x28) : (uint32*)(Handler + 0x18);
+        const int32 ActorInfoNum = ActorInfos.GetMaxIndex();
 
-        if (ActorInfoNum <= 0 || ActorInfoNum - *(int32*)(Handler + 0x3C) <= 0)
+        if (ActorInfoNum <= 0 || ActorInfos.Num() <= 0)
             break;
 
         int32 Index = LastUpdateIndex;
@@ -4081,19 +4097,19 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
         {
             Index = Index + 1 < ActorInfoNum ? Index + 1 : 0;
 
-            if (Index >= 0 && Index < NumBits && (AllocationFlags[Index / 32] & (1u << (Index % 32))))
+            if (Index >= 0 && Index < ActorInfoNum && ActorInfos.IsAllocated(Index))
                 break;
         }
 
-        if (Index < 0 || Index >= NumBits || !(AllocationFlags[Index / 32] & (1u << (Index % 32))))
+        if (Index < 0 || Index >= ActorInfoNum || !ActorInfos.IsAllocated(Index))
             break;
 
         LastUpdateIndex = Index;
 
-        auto ActorInfo = *(uint8**)(Handler + 0x08) + Index * 0x40;
-        auto Actor = (AActor*)((FWeakObjectPtr*)(ActorInfo + 0x28))->Get();
-        auto Event = *(FFortAthenaLivingWorldEvent**)(ActorInfo + 0x30);
-        auto& DespawnCandidateTimestamp = *(float*)(ActorInfo + 0x38);
+        auto& ActorInfo = ActorInfos[Index];
+        auto Actor = (AActor*)ActorInfo.Actor.Get();
+        auto Event = ActorInfo.Event;
+        auto& DespawnCandidateTimestamp = ActorInfo.DespawnCandidateTimestamp;
 
         if (!Actor)
             continue;
@@ -4101,18 +4117,16 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
         if (auto ActorDensityGrid = GetActorDensityGrid())
             ActorDensityGrid->UpdateActor(Actor);
 
-        for (int32 TagIndex = 0; TagIndex < *(int32*)(ActorInfo + 0x10); TagIndex++)
+        for (int32 TagIndex = 0; TagIndex < ActorInfo.DensityTags.Num(); TagIndex++)
         {
-            auto DensityTags = *(uint8**)(ActorInfo + 0x8) ? *(uint8**)(ActorInfo + 0x8) : ActorInfo;
-
-            if (auto TagDensityGrid = GetTagDensityGrid(((const TGameValue<FGameplayTag>*)(DensityTags + TagIndex * 0x4))->Get()))
+            if (auto TagDensityGrid = GetTagDensityGrid(((const TGameValue<FGameplayTag>*)&ActorInfo.DensityTags[TagIndex])->Get()))
                 TagDensityGrid->UpdateActor(Actor);
         }
 
         if (!Event)
             continue;
 
-        if (ActorInfo[0x3C] && bIsDying && Cast<AFortPawn>(Actor) && bIsDying->GetPropertyValue_InContainer(Actor))
+        if (ActorInfo.bIsPawn && bIsDying && Cast<AFortPawn>(Actor) && bIsDying->GetPropertyValue_InContainer(Actor))
             continue;
 
         if (IsActorCandidateForDespawn(Actor, Event->GetDespawnCondition()))
@@ -4136,23 +4150,21 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
         DespawnCandidateTimestamp = -1.0f;
     }
 
-    const int32 DespawnCount = FMath::Min(DespawnCandidates.Num(), *(int32*)(Handler + 0xA8));
+    const int32 DespawnCount = FMath::Min(DespawnCandidates.Num(), UpdateState.MaxDespawnCount);
 
     for (int32 DespawnIndex = 0; DespawnIndex < DespawnCount && DespawnCandidates.Num() > 0; DespawnIndex++)
     {
         const int32 Index = DespawnCandidates[0];
-        const int32 NumBits = *(int32*)(Handler + 0x30);
-        auto AllocationFlags = *(uint32**)(Handler + 0x28) ? *(uint32**)(Handler + 0x28) : (uint32*)(Handler + 0x18);
 
         DespawnCandidates.RemoveAt(0);
 
-        if (Index < 0 || Index >= NumBits || !(AllocationFlags[Index / 32] & (1u << (Index % 32))))
+        if (Index < 0 || Index >= ActorInfos.GetMaxIndex() || !ActorInfos.IsAllocated(Index))
             continue;
 
-        auto ActorInfo = *(uint8**)(Handler + 0x08) + Index * 0x40;
-        auto Actor = (AActor*)((FWeakObjectPtr*)(ActorInfo + 0x28))->Get();
-        auto Event = *(FFortAthenaLivingWorldEvent**)(ActorInfo + 0x30);
-        auto& DespawnCandidateTimestamp = *(float*)(ActorInfo + 0x38);
+        auto& ActorInfo = ActorInfos[Index];
+        auto Actor = (AActor*)ActorInfo.Actor.Get();
+        auto Event = ActorInfo.Event;
+        auto& DespawnCandidateTimestamp = ActorInfo.DespawnCandidateTimestamp;
 
         if (!Actor || !Event || !(DespawnCandidateTimestamp > 0.0f) || Now < DespawnCandidateTimestamp)
             continue;
@@ -4392,8 +4404,8 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
 
         const int32 InstanceIndex = PendingReleases[Index].InstanceIndex;
 
-        auto AllocationFlags = *(uint32**)(EventInstances + 0x20) ? *(uint32**)(EventInstances + 0x20) : (uint32*)(EventInstances + 0x10);
-        const bool bAllocated = HasPairLookups() ? InstanceIndex >= 0 && InstanceIndex < *(int32*)(EventInstances + 0x28) && (AllocationFlags[InstanceIndex / 32] & (1u << (InstanceIndex % 32))) : IsAllocated(EventInstances, InstanceIndex);
+        auto& Instances = *(TSparseArray<uint8>*)EventInstances;
+        const bool bAllocated = HasPairLookups() ? InstanceIndex >= 0 && InstanceIndex < Instances.GetMaxIndex() && Instances.IsAllocated(InstanceIndex) : IsAllocated(EventInstances, InstanceIndex);
 
         if (bAllocated)
         {
@@ -4499,12 +4511,14 @@ bool (*UFortAthenaLivingWorldManager::GetNativeIsEventActive())(FFortAthenaLivin
         .Target()
         .Find("call 0x*")
         .Target()
+        .Has("test *, *; jz 0x*; mov *, 0x1")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 7)
         .Target()
         .Find("call 0x*")
         .Target()
+        .Has("test *, *; jz 0x*; mov *, 0x1")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("lea r8, [r*+0x*]; mov rcx, r*; mov rdx, r*; call 0x*")
@@ -4675,6 +4689,7 @@ void* (*UFortAthenaLivingWorldManager::GetConstructPointProviderFilterRules())(F
         .At(GetQueryEventBudget())
         .Find("call 0x*", 21)
         .Target()
+        .Has("movss [r*+0x*], xmm*; movss [r*+0x*], xmm*; mov [r*+0x*], *")
         .Or()
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
@@ -4682,10 +4697,12 @@ void* (*UFortAthenaLivingWorldManager::GetConstructPointProviderFilterRules())(F
         .Target()
         .Find("call 0x*", 15)
         .Target()
+        .Has("movss [r*+0x*], xmm*; movss [r*+0x*], xmm*; mov [r*+0x*], *")
         .Or()
         .At(GetQueryEventBudget())
         .Find("call 0x*", 15)
         .Target()
+        .Has("movss [r*+0x*], xmm*; movss [r*+0x*], xmm*; mov [r*+0x*], *")
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov rcx, r*; mov rdx, rsi; mov r8, rdi; xor r9d, r9d; call 0x*")
@@ -5175,9 +5192,8 @@ int32 UFortAthenaLivingWorldManager::RequestSpawnToAISpawnerSystem(UAthenaAISpaw
 {
     static auto GetSpawnAction = GetNativeGetSpawnAction();
     static auto OnActorSpawnedSlot = GetSpawnActionOnActorSpawnedSlot();
-    static auto SpawnActions = UFortAthenaLivingWorldEventData::StaticClass()->FindPropertyByName(FName(TEXT("SpawnActions")));
-    static auto TaggedSpawnAction = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldTaggedSpawnActionClass"));
-    static auto TaggedSpawnActionSize = HasPairLookups() && TaggedSpawnAction ? TaggedSpawnAction->GetPropertiesSize() : 0x10;
+    static auto SpawnActions = (UArrayProperty*)UFortAthenaLivingWorldEventData::StaticClass()->FindPropertyByName(FName(TEXT("SpawnActions")));
+    static auto TaggedSpawnActionSize = SpawnActions ? SpawnActions->GetInner()->GetSize() : 0;
     static auto ObjectVTable = *(void***)StaticFindObject(nullptr, nullptr, TEXT("/Script/CoreUObject.Default__Object"));
     static auto NextActorRequestID = -2;
 
@@ -5357,6 +5373,7 @@ void (*UFortAthenaLivingWorldManager::GetRemovePreRegistrationFromDensityGridAnd
         .Find("call 0x*")
         .Target()
         .Or()
+        .If(!HasPairLookups())
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("mov r8, [r*+0x18]")
         .Find("lea rdx, [r*+0x*]; call 0x*")
