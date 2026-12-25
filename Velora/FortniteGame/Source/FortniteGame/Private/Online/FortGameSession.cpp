@@ -15,10 +15,14 @@
 #include "Detour.h"
 
 PATCH(AFortGameSession, ValidatePlayer, Anchor::Patch()
+    .If(!::Anchor::Exists().String(TEXT("NoReservation")).Start().Find("call 0x*; mov *, eax; test al, al; jnz 0x*; mov rcx, *; mov rdx, *; mov r8b, 0x2; call 0x*").Get())
+    .Optional()
     .String(TEXT("No reservation in game."))
     .Last("jnz 0x*")
     .FirstTo("jnz")
     .Jump(), Anchor::Patch()
+    .If(!::Anchor::Exists().String(TEXT("NoReservation")).Start().Find("call 0x*; mov *, eax; test al, al; jnz 0x*; mov rcx, *; mov rdx, *; mov r8b, 0x2; call 0x*").Get())
+    .Optional()
     .String(TEXT("No reservation in game."))
     .Last("jnz 0x*")
     .Target()
@@ -30,7 +34,28 @@ PATCH(AFortGameSession, ValidatePlayer, Anchor::Patch()
     .Find("mov rdx, *; mov rcx, *; call 0x*; test al, al; jnz 0x*; call 0x*")
     .Optional()
     .Find("jnz 0x*")
-    .Jump())
+    .Jump(), Anchor::Patch()
+    .String(TEXT("NoReservation"))
+    .Start()
+    .Find("call 0x*; mov *, eax; test al, al; jnz 0x*; mov rcx, *; mov rdx, *; mov r8b, 0x2; call 0x*")
+    .Optional()
+    .Last("mov rcx, *; mov rdx, *; call 0x*; test al, al; jz 0x*; test *, *; jnz 0x*")
+    .Find("jz 0x*")
+    .BranchToNext("*", 1))
+
+bool AFortGameSession::ValidateAuth(const FUniqueNetIdRepl& UniqueId, uint8 AuthType)
+{
+    DETOUR(AFortGameSession, ValidateAuth, Anchor::Hook()
+        .String(TEXT("NoReservation"))
+        .Start()
+        .Find("call 0x*; mov *, eax; test al, al; jnz 0x*; mov rcx, *; mov rdx, *; mov r8b, 0x2; call 0x*")
+        .Optional()
+        .AtCall());
+
+    Original(UniqueId, AuthType);
+
+    return true;
+}
 
 void AFortGameSession::OpenMatchLevel(const UObject* WorldContextObject)
 {
