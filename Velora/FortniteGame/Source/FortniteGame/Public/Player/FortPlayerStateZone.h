@@ -6,6 +6,11 @@
 
 class UWorld;
 
+enum class ETeamMemberState : uint8
+{
+    None
+};
+
 struct FSimulatedAttributeEntry : public FFastArraySerializerItem
 {
     FGameplayAttribute Attribute;
@@ -30,4 +35,8 @@ public:
     void SetOvershieldBarVisible_Implementation(bool NewVisible);
 
     void EndSpectating();
+
+    void ServerRequestTeamMemberStateChange_Implementation(ETeamMemberState NewState);
+
+    void ResetTeamMemberState();
 };

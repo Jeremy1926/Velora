@@ -1,12 +1,18 @@
 #include "pch.h"
 #include "Player/FortPlayerStateZone.h"
 #include "Abilities/FortAbilitySystemComponent.h"
+#include "Engine/EngineTypes.h"
 #include "Engine/World.h"
+#include "FortGameData.h"
 #include "GameFramework/GameStateBase.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Templates/Casts.h"
+#include "TimerManager.h"
 #include "UObject/Class.h"
 #include "UObject/ScriptDelegates.h"
 #include "UObject/ScriptInterface.h"
+#include "UObject/SoftObjectPtr.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
@@ -247,4 +253,84 @@ void AFortPlayerStateZone::EndSpectating()
         .Get();
 
     EndSpectating(this);
+}
+
+void AFortPlayerStateZone::ServerRequestTeamMemberStateChange_Implementation(ETeamMemberState NewState)
+{
+    DETOUR(AFortPlayerStateZone, ServerRequestTeamMemberStateChange_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateZone:ServerRequestTeamMemberStateChange"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerStateZone"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto GetMarkerTypeForTeamMemberState = Anchor::Function<uint8 (*)(ETeamMemberState)>(TEXT("GetMarkerTypeForTeamMemberState"))
+        .Body(TEXT("/Script/FortniteGame.FortPlayerStateZone:OnRep_ReplicatedTeamMemberState"))
+        .Find("mov cl, [*+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateZone:OnRep_ReplicatedTeamMemberState"))
+        .Find("mov cl, [*+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto GetDefaultMarkerTimeToLive = Anchor::Function<float (*)(uint8)>(TEXT("GetDefaultMarkerTimeToLive"))
+        .Pattern("48 83 EC 28 0F B6 C1 FF C8 83 F8 ? 0F 87 ? ? ? ? 0F 57 C0 48 8D 0D ? ? ? ? 48 63 04 81 48 01 C8 FF E0")
+        .Get();
+
+    static auto GetMarkedActorDisplayInfo = Anchor::Function<const uint8* (*)(UObject*, uint8)>(TEXT("UFortMarkerDetailsTable::GetMarkedActorDisplayInfo"))
+        .Pattern("41 56 56 57 53 48 83 EC 38 48 8B 05 ? ? ? ? 48 31 E0 48 89 44 24 30 88 54 24 2F 4C 8B 35 ? ? ? ? 4D 85 F6 74 ? 89 D3 48 89 CE 31 FF 4C 89 F1 31 D2 E8")
+        .Get();
+
+    static auto ResetTimeOnServer = IConsoleManager::Get().FindConsoleVariable(TEXT("Fort.TeamMemberStateResetTimeOnServer"));
+    static auto ReplicatedTeamMemberState = StaticClass()->FindPropertyByName(FName(TEXT("ReplicatedTeamMemberState")));
+    static auto TeamMemberStateRepTime = StaticClass()->FindPropertyByName(FName(TEXT("TeamMemberStateRepTime")));
+
+    if (!HasAuthority())
+        return;
+
+    auto& CurrentState = *ReplicatedTeamMemberState->ContainerPtrToValuePtr<ETeamMemberState>(this);
+    auto& RepTime = *TeamMemberStateRepTime->ContainerPtrToValuePtr<float>(this);
+    const float TimeSeconds = GetWorld()->GetTimeSeconds();
+
+    if (NewState == CurrentState && ResetTimeOnServer && TimeSeconds < ResetTimeOnServer->GetFloat() + RepTime)
+        return;
+
+    CurrentState = NewState;
+    ForceNetUpdate();
+    RepTime = TimeSeconds;
+
+    auto& TimerHandle = *(FTimerHandle*)(((uint64)(&RepTime + 1) + alignof(FTimerHandle) - 1) & ~(uint64)(alignof(FTimerHandle) - 1));
+
+    UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, TimerHandle);
+
+    if (NewState == ETeamMemberState::None || !FTimerManager::CanSetTimers())
+        return;
+
+    static auto MarkerDetailsTable = UFortGameData::Get()->GetClass()->FindPropertyByName(FName(TEXT("MarkerDetailsTable")));
+    static auto CustomTimeToLive = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.MarkedActorDisplayInfo")))->FindPropertyByName(FName(TEXT("CustomTimeToLive")));
+
+    const auto MarkerType = GetMarkerTypeForTeamMemberState(NewState);
+    auto TimeToLive = GetDefaultMarkerTimeToLive(MarkerType);
+    auto DetailsTable = MarkerDetailsTable->ContainerPtrToValuePtr<TSoftObjectPtr<UObject>>(UFortGameData::Get())->LoadSynchronous();
+    auto DisplayInfo = DetailsTable ? GetMarkedActorDisplayInfo(DetailsTable, MarkerType) : nullptr;
+
+    if (DisplayInfo && *CustomTimeToLive->ContainerPtrToValuePtr<float>(DisplayInfo) >= 0.0f)
+        TimeToLive = *CustomTimeToLive->ContainerPtrToValuePtr<float>(DisplayInfo);
+
+    GetWorld()->GetTimerManager().SetTimer(TimerHandle, this, &AFortPlayerStateZone::ResetTeamMemberState, TimeToLive);
+}
+
+void AFortPlayerStateZone::ResetTeamMemberState()
+{
+    static auto ReplicatedTeamMemberState = StaticClass()->FindPropertyByName(FName(TEXT("ReplicatedTeamMemberState")));
+
+    if (!HasAuthority())
+        return;
+
+    *ReplicatedTeamMemberState->ContainerPtrToValuePtr<ETeamMemberState>(this) = ETeamMemberState::None;
+    ForceNetUpdate();
 }
