@@ -25,6 +25,8 @@ void* FMemory::Realloc(void* Original, SIZE_T Count, uint32 Alignment)
         .Pattern("53 ? 83 ? ? ? 8B D9 ? 8B 09 ? 85 C9 75 ? ? 85 C0 74 ? ? 85 C0 78 ? ? 8D 41 FF ? 3D FE FF FF 7F 77 ? ? 63 D0 ? 33 C0 ? 0F AF D1 E8")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Pattern("56 57 53 48 83 EC 20 44 89 C6 48 89 D7 48 89 CB 48 8B 0D ? ? ? ? 48 85 C9 74 ? 48 8B 01 48 8B 40 38 48 8D 15 ? ? ? ? 48 39 D0 75")
         .Get();
 
     return Realloc(Original, Count, Alignment);
@@ -162,6 +164,10 @@ SIZE_T FMemory::QuantizeSize(SIZE_T Count, uint32 Alignment)
         .Pattern("4C 8B 0D ? ? ? ? 4D 85 C9 75 04 48 8B C1 C3 49 8B 01 44 8B C2 48 8B D1 49 8B C9 48 FF 60 28")
         .Or()
         .Pattern("4C 8B 0D ? ? ? ? 4D 85 C9 75 04 48 8B C1 C3 49 8B 01 44 8B C2 48 8B D1 49 8B C9 48 FF 60 38")
+        .Or()
+        .Pattern("48 89 C8 48 8B 0D ? ? ? ? 48 85 C9 0F 84 ? ? ? ? 41 89 D0 48 8B 11 4C 8B 4A 60 48 8D 15")
+        .Or()
+        .Pattern("56 48 89 C8 48 8B 0D ? ? ? ? 48 85 C9 74 ? 41 89 D0 48 8B 11 4C 8B 4A 60 48 8D 15")
         .Get();
 
     return QuantizeSize ? QuantizeSize(Count, Alignment) : Count;
