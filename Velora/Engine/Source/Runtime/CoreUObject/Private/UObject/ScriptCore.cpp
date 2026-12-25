@@ -144,6 +144,16 @@ UField*& FFrame::GetPropertyChainForCompiledIn()
 
 FFrame* FFrame::GetPreviousFrame() const
 {
+    static auto bReadsStack = Anchor::Exists()
+        .String(TEXT("Script call stack:\n"))
+        .Start()
+        .Find("mov r*, [r*+0x*]; test r*, r*; jz 0x*")
+        .Is("mov r*, [rsp+0x*]")
+        .Get();
+
+    if (bReadsStack)
+        return *(FFrame**)(&const_cast<FFrame*>(this)->GetPropertyChainForCompiledIn() - 2);
+
     static auto PreviousFrame = Anchor::Offset(TEXT("FFrame::PreviousFrame"))
         .String(TEXT("Script call stack:\n"))
         .Start()
