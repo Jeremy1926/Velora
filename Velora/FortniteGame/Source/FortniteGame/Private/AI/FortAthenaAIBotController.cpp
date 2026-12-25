@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "AI/FortAthenaAIBotController.h"
+#include "AI/FortAIDirector.h"
 #include "AI/FortAthenaAIRuntimeParameters_Inventory.h"
 #include "Athena/AI/FortAthenaAIBotCustomizationData.h"
 #include "Athena/AI/FortAthenaAIBotInventoryItems.h"
@@ -737,6 +738,18 @@ void AFortAthenaAIBotController::DropLootInfoOnDeath(AFortPawn* Pawn)
     auto GameState = World ? Cast<AFortGameStateAthena>(World->GetGameState()) : nullptr;
 
     if (!LootInfo || !GameState)
+        return;
+
+    static auto DeathTags = Anchor::Offset(TEXT("AFortPlayerPawn::DeathTags"))
+        .FieldPattern("80 ? %o 01", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
+        .Start()
+        .Find("test byte ptr [r*+0x*], 0x1; jz 0x*; lea rdx, [r*+0x*]; mov rcx, r*; call 0x*")
+        .Find("lea rdx, [r*+0x*]")
+        .Disp();
+
+    auto AIDirector = DeathTags > 0 && InventoryParameters->GetbDeathTagsCanBlockLootDrop() ? AFortAIDirector::GetCurrent(this) : nullptr;
+
+    if (AIDirector && !AIDirector->GetLootDropDenialQuery().IsEmpty() && AIDirector->GetLootDropDenialQuery().Matches(*(FGameplayTagContainer*)((uint8*)Pawn + DeathTags)))
         return;
 
     static auto GameplayTagAssetInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameplayTags.GameplayTagAssetInterface"));

@@ -151,6 +151,8 @@ public:
 
     TArray<FDataTableRowHandle>& GetBaseLootDropData();
 
+    const FGameplayTagQuery& GetLootDropDenialQuery() const;
+
     TSubclassOf<UFortAIEncounterInfo>& GetDummyDebugEncounter();
 
     TSubclassOf<UFortAIEncounterInfo>& GetBaseEncounterClass();

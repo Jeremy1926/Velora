@@ -339,6 +339,13 @@ TArray<FDataTableRowHandle>& AFortAIDirector::GetBaseLootDropData()
     return *BaseLootDropData->ContainerPtrToValuePtr<TArray<FDataTableRowHandle>>(this);
 }
 
+const FGameplayTagQuery& AFortAIDirector::GetLootDropDenialQuery() const
+{
+    static auto LootDropDenialQuery = GetClass()->FindPropertyByName(FName(TEXT("LootDropDenialQuery")));
+
+    return *LootDropDenialQuery->ContainerPtrToValuePtr<FGameplayTagQuery>(this);
+}
+
 TSubclassOf<UFortAIEncounterInfo>& AFortAIDirector::GetDummyDebugEncounter()
 {
     static auto DummyDebugEncounter = GetClass()->FindPropertyByName(FName(TEXT("DummyDebugEncounter")));

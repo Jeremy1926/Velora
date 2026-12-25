@@ -47,4 +47,6 @@ public:
     FName GetCurrencyPayoutRowName() const;
 
     const FDataTableRowHandle& GetLootInfo() const;
+
+    bool GetbDeathTagsCanBlockLootDrop() const;
 };

@@ -123,3 +123,10 @@ const FDataTableRowHandle& UFortAthenaAIRuntimeParameters_Inventory::GetLootInfo
 
     return *LootInfo->ContainerPtrToValuePtr<FDataTableRowHandle>(this);
 }
+
+bool UFortAthenaAIRuntimeParameters_Inventory::GetbDeathTagsCanBlockLootDrop() const
+{
+    static auto bDeathTagsCanBlockLootDrop = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bDeathTagsCanBlockLootDrop")));
+
+    return bDeathTagsCanBlockLootDrop && bDeathTagsCanBlockLootDrop->GetPropertyValue_InContainer(this);
+}
