@@ -4005,6 +4005,21 @@ void AFortPlayerController::ServerUpdateSprintToggleable_Implementation(bool bSh
     bSprintToggleable->SetPropertyValue_InContainer(this, bShouldBeToggleable);
 }
 
+void AFortPlayerController::ServerSetSprintHeldByTouchLock_Implementation(bool bHeld)
+{
+    DETOUR(AFortPlayerController, ServerSetSprintHeldByTouchLock_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerSetSprintHeldByTouchLock"))
+        .Find("sbb r*, *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bSprintHeldByTouchLock = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bSprintHeldByTouchLock")));
+
+    bSprintHeldByTouchLock->SetPropertyValue_InContainer(this, bHeld);
+}
+
 void AFortPlayerController::ServerSetPawnGameplaySettingsTags_Implementation(const FMinimalReplicationTagCountMap& NewTags)
 {
     DETOUR(AFortPlayerController, ServerSetPawnGameplaySettingsTags_Implementation, Anchor::Hook()

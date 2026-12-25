@@ -259,6 +259,8 @@ public:
 
     void ServerUpdateSprintToggleable_Implementation(bool bShouldBeToggleable);
 
+    void ServerSetSprintHeldByTouchLock_Implementation(bool bHeld);
+
     void ServerSetPawnGameplaySettingsTags_Implementation(const FMinimalReplicationTagCountMap& NewTags);
 
     void ServerResetPawnGameplaySettingsTags_Implementation();
