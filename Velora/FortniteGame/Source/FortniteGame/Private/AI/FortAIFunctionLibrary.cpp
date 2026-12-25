@@ -59,6 +59,7 @@ void UFortAIFunctionLibrary::MakeNoiseEventAtLocation(AActor* NoiseMaker, float 
             .Find("mov rcx, r*; call 0x*; mov *, 0x1; cmp al, *; jnz 0x*")
             .Call()
             .Or()
+            .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortAIFunctionLibrary:MakeNoiseEventAtLocation")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *").Get())
             .Native(TEXT("/Script/FortniteGame.FortGlobals:GetCurrentSubGame"))
             .Get();
 
