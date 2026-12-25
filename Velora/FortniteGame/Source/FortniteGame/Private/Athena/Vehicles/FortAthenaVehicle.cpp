@@ -148,7 +148,8 @@ void FVehicleDamageablePart::SetbConsideredCriticalHit(bool bInConsideredCritica
 
 void AFortAthenaVehicle::ServerUpdatePhysicsParams_Implementation(const FReplicatedAthenaVehiclePhysicsState& InState)
 {
-    static auto bEncodedRotation = FReplicatedAthenaVehiclePhysicsState::StaticStruct()->FindPropertyByName(FName(TEXT("SyncKey"))) != nullptr;
+    static auto bEncodedContext = FReplicatedAthenaVehiclePhysicsState::StaticStruct()->FindPropertyByName(FName(TEXT("Context"))) != nullptr;
+    static auto bEncodedRotation = bEncodedContext || FReplicatedAthenaVehiclePhysicsState::StaticStruct()->FindPropertyByName(FName(TEXT("SyncKey"))) != nullptr;
 
     static auto EncodedRotationX = Anchor::Address()
         .Pattern("F3 0F 58 2D ? ? ? ? F3 0F 58 0D")
@@ -180,7 +181,7 @@ void AFortAthenaVehicle::ServerUpdatePhysicsParams_Implementation(const FReplica
         return;
 
     const auto StateRotation = InState.GetRotation();
-    auto Rotation = !bEncodedRotation ? StateRotation : EncodedRotationXValue == (double)0.3f ? FQuat(StateRotation.X - 0.3f, StateRotation.Y / -0.75f, StateRotation.Z + 0.15f, StateRotation.W / 1.1f) : FQuat(StateRotation.X - 2.5f, StateRotation.Y / 0.3f, StateRotation.Z + 2.0f, StateRotation.W / -1.2f);
+    auto Rotation = !bEncodedRotation ? StateRotation : bEncodedContext || EncodedRotationXValue == (double)0.3f ? FQuat(StateRotation.X - 0.3f, StateRotation.Y / -0.75f, StateRotation.Z + 0.15f, StateRotation.W / 1.1f) : FQuat(StateRotation.X - 2.5f, StateRotation.Y / 0.3f, StateRotation.Z + 2.0f, StateRotation.W / -1.2f);
 
     PrimitiveComponent->K2_SetWorldLocationAndRotation(InState.GetTranslation(), Rotation.Rotator(), false, true);
     PrimitiveComponent->SetPhysicsLinearVelocity(InState.GetLinearVelocity(), false, NAME_None);
