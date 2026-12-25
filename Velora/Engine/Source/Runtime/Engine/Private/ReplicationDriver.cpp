@@ -12,7 +12,6 @@ UReplicationDriver* UReplicationDriver::CreateReplicationDriver(UNetDriver* NetD
         .String(TEXT("ReplicationDriverClass is null! Not using ReplicationDriver."))
         .Start()
         .Or()
-        .If(FEngineVersion::Current().GetChangelist() >= 19458861)
         .String(TEXT("RepDriverEnable"))
         .Start()
         .Optional()
