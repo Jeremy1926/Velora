@@ -271,6 +271,7 @@ TArray<AActor*>& FGlobalActorReplicationInfo::GetParentActorList()
         .Find("call 0x*")
         .Target()
         .Find("lea r14, [r13+0x*]; mov [rsp+0x*], *; mov rdi, [r14]; movsxd rax, dword ptr [r14+0x8]")
+        .Optional()
         .Disp();
 
     if (ParentActorList > 0)
