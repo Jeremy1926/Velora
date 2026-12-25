@@ -2652,6 +2652,9 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .Find("call 0x*", 2)
         .Target()
         .Find("lea rbx, [r8+0x*]")
+        .Or()
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) && GetPendingActorSpawnEventRequestsOffset() == GetPendingEventRequestsOffset() + 0xC0 && HasBudgetResults())
+        .At(GetQueryEventBudget())
         .Get();
 
     static auto bHasAnchors = bHasEventRuntimes && (!StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
@@ -2710,6 +2713,8 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
         FEventRequest::GetTypeSize(),
         FEventDataRuntime::GetTypeSize(),
         FEventDataRuntime::GetbRequirePointProvidersOffset(),
+        HasBudgetResults() ? FEventRuntimeSpawnData::FActorDescription::GetTypeSize() - 0x88 : 1,
+        HasBudgetResults() ? FEventRuntimeSpawnData::FActorDescription::GetDensityValueOffset() - 0x78 : 1,
         (uint8*)LivingWorldManager->GetActorDensityGrid() - (uint8*)LivingWorldManager,
         (uint8*)&LivingWorldManager->GetCategoryRuntimes() - (uint8*)LivingWorldManager,
         (uint8*)&LivingWorldManager->GetEventRuntimes() - (uint8*)LivingWorldManager,
@@ -4380,6 +4385,28 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
         float TotalSpawnDataWeight = 0.0f;
 
         ComputeEventRuntimeSpawnData(this, nullptr, EventRuntime, nullptr, RemainingActorBudget, false, ConditionContext, &SpawnDatas, &StartIndices, &TotalSpawnDataWeight);
+
+        for (int32 Index = SpawnDatas.Num() - 1; HasBudgetResults() && Index >= 0; Index--)
+        {
+            bool bHasDataToSpawn = true;
+
+            for (int32 ActorIndex = 0; ActorIndex < SpawnDatas[Index]->ActorDescriptions.Num(); ActorIndex++)
+            {
+                auto& ActorDescription = SpawnDatas[Index]->GetActorDescription(ActorIndex);
+
+                if (!ActorDescription.ActorClass && ActorDescription.SpawnerDataClasses.Num() == 0)
+                    bHasDataToSpawn = false;
+            }
+
+            if (bHasDataToSpawn)
+                continue;
+
+            TotalSpawnDataWeight -= SpawnDatas[Index]->Weight;
+            SpawnDatas.RemoveAt(Index);
+
+            if (StartIndices.IsValidIndex(Index))
+                StartIndices.RemoveAt(Index);
+        }
 
         FEventRuntimeSpawnData* SpawnData = nullptr;
         int32 SpawnDataIndex = INDEX_NONE;
