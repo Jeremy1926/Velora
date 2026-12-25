@@ -209,6 +209,16 @@ void AFortPlayerStateZone::UpdateSimulatedAttributes()
         ForceNetUpdate();
 }
 
+bool AFortPlayerStateZone::IsPlayerDead() const
+{
+    static auto IsPlayerDead = Anchor::VirtualFunction<bool (*)(const AFortPlayerStateZone*)>(TEXT("AFortPlayerStateZone::IsPlayerDead"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateZone:IsPlayerDead"))
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return IsPlayerDead(this);
+}
+
 void AFortPlayerStateZone::BeginSpectating(AFortPlayerStateZone* PlayerToSpectate)
 {
     static auto BeginSpectating = Anchor::Function<void (*)(AFortPlayerStateZone*, AFortPlayerStateZone*)>(TEXT("AFortPlayerStateZone::BeginSpectating"))

@@ -13,6 +13,7 @@ class UAthenaPickaxeItemDefinition;
 class UAthenaSkyDiveContrailItemDefinition;
 class UFortWorldItem;
 class UFortWorldItemDefinition;
+struct FGameplayTag;
 
 struct FFortAthenaLoadout
 {
@@ -59,6 +60,8 @@ public:
 
     FFortAthenaLoadout* GetCustomizationLoadout();
 
+    UAthenaPickaxeItemDefinition* GetCustomizationPickaxe();
+
     void ClientEquipItem(const FGuid& ItemGuid, bool bForceExecution);
 
     void ClientReportPhaseFound(const FString& Phase);
@@ -75,7 +78,7 @@ public:
 
     void ServerThankBusDriverCheck_Implementation();
 
-    void RespawnPlayerAfterDeath(bool bEnterSkydiving, bool bPeformValidRespawnCheck);
+    void RespawnPlayerAfterDeath(const FGameplayTag& RespawnReason, bool bEnterSkydiving, bool bPeformValidRespawnCheck);
 
     static bool ExternalShouldAlwaysDropItemOnDeathOrLogout(const UFortWorldItem* Item, bool bIgnoreItemMutators);
 

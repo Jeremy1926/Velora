@@ -8,6 +8,7 @@ class AController;
 class AFortPawn;
 class AFortPlayerPawn;
 class AFortPlayerState;
+class AFortPlayerStateZone;
 class APawn;
 class UFortWeaponItemDefinition;
 class UScriptStruct;
@@ -42,6 +43,8 @@ public:
     void ServerRestartPlayer_Implementation();
 
     void ServerSpectateActor_Implementation(AActor* NewViewTarget, bool bAllowStateChange);
+
+    void ServerSpectatePlayerState_Implementation(AFortPlayerStateZone* PlayerToSpectate, bool bAllowStateChange);
 
     bool CanSpectateActor(AActor* InActor);
 

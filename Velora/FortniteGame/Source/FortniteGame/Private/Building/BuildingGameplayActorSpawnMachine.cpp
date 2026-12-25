@@ -289,7 +289,7 @@ void ABuildingGameplayActorSpawnMachine::HandleOnResurrectTimerComplete()
         if (!bContains)
             continue;
 
-        PlayerController->RespawnPlayerAfterDeath(RebootPlayersInAir(), false);
+        PlayerController->RespawnPlayerAfterDeath(FGameplayTag::RequestGameplayTag(FName(TEXT("Respawn.Reason.RebootVan")), false), RebootPlayersInAir(), false);
 
         PendingResurrections.Add(FPendingResurrection{ this, PlayerController });
 

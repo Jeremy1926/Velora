@@ -30,6 +30,8 @@ public:
 
     void UpdateSimulatedAttributes();
 
+    bool IsPlayerDead() const;
+
     void BeginSpectating(AFortPlayerStateZone* PlayerToSpectate);
 
     void SetOvershieldBarVisible_Implementation(bool NewVisible);

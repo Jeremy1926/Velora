@@ -82,6 +82,13 @@ TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>& AFortTeamPri
         .Find("mov r8, r*; lea rcx, [0x*]; mov rdx, r*")
         .Find("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .String(TEXT("Adding %s to team %s"))
+        .Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; mov rdx, r*; call 0x*; jmp 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea rcx, [0x*]; mov rdx, r*; mov r8, r*; call 0x*")
+        .Target()
         .Get();
 
     return *NotifyPlayerAdded;
@@ -134,6 +141,13 @@ TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>& AFortTeamPri
         .Find("call 0x*")
         .Target()
         .Find("lea rcx, [0x*]")
+        .Target()
+        .Or()
+        .String(TEXT("Removing %s from team %s"))
+        .Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; mov rdx, r*; call 0x*; jmp 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea rcx, [0x*]; mov rdx, r*; mov r8, r*; call 0x*")
         .Target()
         .Get();
 

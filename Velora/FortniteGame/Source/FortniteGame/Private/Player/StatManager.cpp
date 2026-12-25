@@ -32,6 +32,12 @@ void UStat::ModifyStat(double Amount, EStatMod ModType)
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Find("mov r8b, 0x*")
         .Call(2)
+        .Or()
+        .String(TEXT("RevivesFromTeammate"))
+        .Start()
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
+        .Find("mov r8b, 0x*")
+        .Call(2)
         .Get();
 
     auto& Version = FEngineVersion::Current();
@@ -44,13 +50,19 @@ void UStat::ModifyStat(double Amount, EStatMod ModType)
 
 UStat* UStatManager::AddOrGetStat(FName StatName, EStatRecordingPeriod HighestPeriodToTrack)
 {
-    static auto AddOrGetStat = Anchor::Function<UStat* (*)(UStatManager*, FName, EStatRecordingPeriod)>(TEXT("UStatManager::AddOrGetStat"))
+    static auto AddOrGetStat = Anchor::Function<UStat* (*)(UStatManager*, FName, EStatRecordingPeriod, bool)>(TEXT("UStatManager::AddOrGetStat"))
         .Event(TEXT("ClientOnPawnRevived"))
         .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Find("mov r8b, 0x*")
         .Call()
         .Or()
         .Event(TEXT("ClientOnPawnRevived"))
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
+        .Find("mov r8b, 0x*")
+        .Call()
+        .Or()
+        .String(TEXT("RevivesFromTeammate"))
+        .Start()
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Find("mov r8b, 0x*")
         .Call()
@@ -61,5 +73,5 @@ UStat* UStatManager::AddOrGetStat(FName StatName, EStatRecordingPeriod HighestPe
     if (Version.GetMajor() == 4 && Version.GetMinor() < 21 && HighestPeriodToTrack > EStatRecordingPeriod::AthenaSafeZonePhase)
         HighestPeriodToTrack = (EStatRecordingPeriod)((uint8)HighestPeriodToTrack - 1);
 
-    return AddOrGetStat(this, StatName, HighestPeriodToTrack);
+    return AddOrGetStat(this, StatName, HighestPeriodToTrack, false);
 }

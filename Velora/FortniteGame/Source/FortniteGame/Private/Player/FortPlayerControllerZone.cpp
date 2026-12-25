@@ -133,6 +133,19 @@ FSimpleMulticastDelegate& AFortPlayerControllerZone::GetOnPlayerPlaceChanged()
         .Find("call 0x*; mov rcx, rax; call 0x*; jmp 0x*")
         .Target()
         .Is("lea rax, [rcx+0x*]; ret")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateAthena:OnRep_Place"))
+        .Find("jz 0x*")
+        .Target()
+        .Find("lea e*, [rcx+0x1]; mov [r*+0x*], e*")
+        .Find("lea r*, [r*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateAthena:OnRep_Place"))
+        .Find("jz 0x*")
+        .Target()
+        .Find("call 0x*; mov rcx, rax; call 0x*; jmp 0x*")
+        .Target()
+        .Is("lea rax, [rcx+0x*]; ret")
         .Get();
 
     return *(FSimpleMulticastDelegate*)((uint8*)this + OnPlayerPlaceChanged);
@@ -213,6 +226,19 @@ void AFortPlayerControllerZone::ServerSpectateActor_Implementation(AActor* NewVi
         .Find("add [*+0x20], *")
         .Find("call [rax+0x*]", 2)
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Or()
+        .If(::Anchor::Exists().VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerController"), "push rsi; push rdi; push rbx; sub rsp, 0x50; mov rsi, r8; mov rdi, rdx; mov rbx, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x48], rax; movups xmm0, [r8]; lea r8, [rsp+0x30]; movaps [r8], xmm0; mov rax, [rcx]; call [rax+0x*]; movups xmm0, [rsi]; lea r8, [rsp+0x20]; movaps [r8], xmm0; mov rcx, rbx; mov rdx, rdi; call 0x*").Get())
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ServerSpectateActor"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]; test al, al")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Or()
+        .If(::Anchor::Exists().VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerController"), "push rsi; push rdi; push rbx; sub rsp, 0x50; mov rsi, r8; mov rdi, rdx; mov rbx, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x48], rax; movups xmm0, [r8]; lea r8, [rsp+0x30]; movaps [r8], xmm0; mov rax, [rcx]; call [rax+0x*]; movups xmm0, [rsi]; lea r8, [rsp+0x20]; movaps [r8], xmm0; mov rcx, rbx; mov rdx, rdi; call 0x*").Get())
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ServerSpectateActor"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
         .Optional()
         .InChildVTablesCounted(StaticClass()));
 
@@ -283,6 +309,26 @@ void AFortPlayerControllerZone::ServerSpectateActor_Implementation(AActor* NewVi
     }
 }
 
+void AFortPlayerControllerZone::ServerSpectatePlayerState_Implementation(AFortPlayerStateZone* PlayerToSpectate, bool bAllowStateChange)
+{
+    DETOUR(AFortPlayerControllerZone, ServerSpectatePlayerState_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ServerSpectatePlayerState"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]; test al, al")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ServerSpectatePlayerState"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Optional()
+        .InChildVTablesCounted(StaticClass()));
+
+    if (auto CurrentPawn = PlayerToSpectate && !PlayerToSpectate->IsPlayerDead() ? PlayerToSpectate->GetCurrentPawn() : nullptr)
+        ServerSpectateActor_Implementation(CurrentPawn, bAllowStateChange);
+}
+
 bool AFortPlayerControllerZone::CanSpectateActor(AActor* InActor)
 {
     static auto CanSpectateActor = Anchor::VirtualFunction<bool (*)(AFortPlayerControllerZone*, AActor*)>(TEXT("AFortPlayerControllerZone::CanSpectateActor"))
@@ -306,6 +352,13 @@ bool AFortPlayerControllerZone::CanSpectateActor(AActor* InActor)
         .Or()
         .String(TEXT("[%s] For player [%s] unable to find current spectate target PlayerIndex when executing follow type [%d]."))
         .Find("call [rax+0x*]; *; test al, al; jnz 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:FollowPlayer"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
+        .Find("mov rdx, r*; call [rax+0x*]; lea r*, [0x*]; test al, al; jnz 0x*")
+        .Find("call [rax+0x*]")
         .Get();
 
     return CanSpectateActor(this, InActor);
@@ -337,6 +390,10 @@ void AFortPlayerControllerZone::StartSpectateAfterDeathTimer()
         .Or()
         .String(TEXT("Deaths"))
         .Find("test al, al; jnz 0x*; mov rcx, rdi; call 0x*; mov rcx, rdi; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Or()
+        .String(TEXT("Deaths"))
+        .Find("mov rcx, rsi; call 0x*; mov rcx, rsi; call 0x*; test al, al; jz 0x*; mov rax, [rsi]; mov rcx, rsi; call [rax+0x*]")
         .Find("call 0x*")
         .Optional()
         .AtCall());
@@ -418,7 +475,7 @@ void AFortPlayerControllerZone::OnPawnRevived(AController* EventInstigator)
         .Event(TEXT("ClientOnPawnRevived"))
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Or()
-        .String(TEXT("SelfRevives"))
+        .String(TEXT("RevivesFromTeammate"))
         .Start()
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Get();
@@ -448,7 +505,7 @@ void AFortPlayerControllerZone::ApplyDeathDurabilityPenalty(float DurabilityPena
         .Event(TEXT("ClientOnPawnRevived"))
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Or()
-        .String(TEXT("SelfRevives"))
+        .String(TEXT("RevivesFromTeammate"))
         .Start()
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Get(sizeof(void*));

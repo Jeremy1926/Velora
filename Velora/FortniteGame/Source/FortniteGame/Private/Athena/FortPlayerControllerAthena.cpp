@@ -254,6 +254,25 @@ void AFortPlayerControllerAthena::FixupInvalidRespawnStats()
         .Start()
         .Or()
         .Native(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:RespawnPlayerAfterDeath"))
+        .Find("test r*b, r*b; jnz 0x*")
+        .Find("jnz 0x*")
+        .Target()
+        .Is("mov rcx, r*; call 0x*; test al, al; jz 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rcx, r*; call 0x*; mov rcx, r*; call 0x*; mov al, 0x1")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:RespawnPlayerAfterDeath"))
+        .Find("test r*b, r*b; jz 0x*; mov rcx, r*; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rcx, r*; call 0x*; mov rcx, r*; call 0x*; mov al, 0x1")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:RespawnPlayerAfterDeath"))
         .Find("test r8b, r8b")
         .Find("call 0x*; test al, al")
         .Target()
@@ -311,6 +330,12 @@ void AFortPlayerControllerAthena::SetMatchPlacement(int32 Placement)
         .Or()
         .String(TEXT("FortGameModeAthena: %s won the match!"))
         .Start()
+        .Find("cmovz r*, rax; mov rcx, r*; mov edx, 0x1; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("FortGameModeAthena: %s won the match!"))
+        .Start()
         .Find("mov edx, 0x1; mov rcx, r*; mov *, *; call 0x*")
         .Find("call 0x*")
         .Target()
@@ -349,6 +374,20 @@ FFortAthenaLoadout* AFortPlayerControllerAthena::GetCustomizationLoadout()
     static auto CustomizationLoadout = Property ? Property : GetClass()->FindPropertyByName(FName(TEXT("CosmeticLoadoutPC")));
 
     return CustomizationLoadout ? CustomizationLoadout->ContainerPtrToValuePtr<FFortAthenaLoadout>(this) : nullptr;
+}
+
+UAthenaPickaxeItemDefinition* AFortPlayerControllerAthena::GetCustomizationPickaxe()
+{
+    static auto GetItemDefinitionFromLoadoutWithController = Anchor::Optional<UAthenaPickaxeItemDefinition* (*)(AController*, FGameplayTag)>(TEXT("UFortCosmeticLoadoutBlueprintLibrary::GetItemDefinitionFromLoadoutWithController"))
+        .Native(TEXT("/Script/FortniteGame.FortCosmeticLoadoutBlueprintLibrary:GetItemDefinitionFromLoadoutWithController"))
+        .Get();
+
+    auto CustomizationLoadout = GetCustomizationLoadout();
+
+    if (auto Pickaxe = CustomizationLoadout ? CustomizationLoadout->GetPickaxe() : nullptr)
+        return Pickaxe;
+
+    return GetItemDefinitionFromLoadoutWithController ? GetItemDefinitionFromLoadoutWithController(this, FGameplayTag::RequestGameplayTag(FName(TEXT("LoadoutSlot.Pickaxe")), false)) : nullptr;
 }
 
 void AFortPlayerControllerAthena::ClientEquipItem(const FGuid& ItemGuid, bool bForceExecution)
@@ -404,13 +443,18 @@ AFortPlayerState* AFortPlayerControllerAthena::GetSkydiveLeader() const
     return *SkydiveLeader->ContainerPtrToValuePtr<AFortPlayerState*>(this);
 }
 
-void AFortPlayerControllerAthena::RespawnPlayerAfterDeath(bool bEnterSkydiving, bool bPeformValidRespawnCheck)
+void AFortPlayerControllerAthena::RespawnPlayerAfterDeath(const FGameplayTag& RespawnReason, bool bEnterSkydiving, bool bPeformValidRespawnCheck)
 {
+    static auto Function = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerControllerAthena:RespawnPlayerAfterDeath"));
+    static auto bRespawnReason = Function && Function->FindPropertyByName(FName(TEXT("RespawnReason")));
     static auto RespawnPlayerAfterDeath = Anchor::Function<void (*)(AFortPlayerControllerAthena*, bool, bool)>(TEXT("AFortPlayerControllerAthena::RespawnPlayerAfterDeath"))
         .Native(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:RespawnPlayerAfterDeath"))
         .Get();
 
-    RespawnPlayerAfterDeath(this, bEnterSkydiving, bPeformValidRespawnCheck);
+    if (bRespawnReason)
+        ((void (*)(AFortPlayerControllerAthena*, FGameplayTag, bool, bool))RespawnPlayerAfterDeath)(this, RespawnReason, bEnterSkydiving, bPeformValidRespawnCheck);
+    else
+        RespawnPlayerAfterDeath(this, bEnterSkydiving, bPeformValidRespawnCheck);
 }
 
 bool AFortPlayerControllerAthena::ExternalShouldAlwaysDropItemOnDeathOrLogout(const UFortWorldItem* Item, bool bIgnoreItemMutators)
@@ -436,6 +480,11 @@ bool AFortPlayerControllerAthena::ExternalShouldAlwaysDropItemOnDeathOrLogout(co
         .Find("call 0x*")
         .Target()
         .Or()
+        .At(DETOUR_ORIGINAL(AFortAthenaAIBotController, DropInventoryItems))
+        .Find("mov byte ptr [rsp+0x*], 0x0; mov rcx, r*; xor edx, edx; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "mov rcx, rdx; mov edx, r8d; jmp 0x*")
         .Find("jmp 0x*")
         .Target()
@@ -449,6 +498,12 @@ void AFortPlayerControllerAthena::ExternalShouldDropOrDestroyByItemType(AControl
     static auto ExternalShouldDropOrDestroyByItemType = Anchor::Optional<void (*)(AController*, const UFortWorldItemDefinition*, bool*, bool*)>(TEXT("AFortPlayerControllerAthena::ExternalShouldDropOrDestroyByItemType"))
         .At(DETOUR_ORIGINAL(AFortAthenaAIBotController, DropInventoryItems))
         .Find("lea r9, [rbp+0x*]")
+        .Find("call 0x*")
+        .Target()
+        .Has("test byte ptr [r*+0x*], 0x*; jnz 0x*; mov byte ptr [r*], 0x0")
+        .Or()
+        .At(DETOUR_ORIGINAL(AFortAthenaAIBotController, DropInventoryItems))
+        .Find("lea r8, [rsp+0x*]; lea r9, [rsp+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
         .Has("test byte ptr [r*+0x*], 0x*; jnz 0x*; mov byte ptr [r*], 0x0")

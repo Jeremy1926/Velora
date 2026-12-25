@@ -724,8 +724,7 @@ void AFortPlayerController::RemoveAllInventoryItems()
 
     auto GameMode = Cast<AFortGameModeAthena>(GetWorld()->GetAuthGameMode());
     auto PlayerController = Cast<AFortPlayerControllerAthena>(this);
-    auto CustomizationLoadout = PlayerController ? PlayerController->GetCustomizationLoadout() : nullptr;
-    auto Pickaxe = CustomizationLoadout ? CustomizationLoadout->GetPickaxe() : nullptr;
+    auto Pickaxe = PlayerController ? PlayerController->GetCustomizationPickaxe() : nullptr;
     auto& ReplicatedEntries = WorldInventory->GetInventory().GetReplicatedEntries();
 
     for (int32 Index = ReplicatedEntries.Num() - 1; Index >= 0; Index--)
