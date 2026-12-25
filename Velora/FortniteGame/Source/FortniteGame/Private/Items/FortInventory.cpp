@@ -67,7 +67,7 @@ void AFortInventory::HandleInventoryLocalUpdate()
             .Or()
             .Virtual((const void* const*)Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), [](const Anchor::FCode& Entry) { return Entry.Is("push rbx; sub rsp, 0x20; mov rbx, rcx; sub rcx, 0x*; call 0x*; xor eax, eax; mov [rbx+0x*], rax; mov [rbx+0x*], rax; mov [rbx+0x*], rax"); })
             .Or()
-            .Virtual((const void* const*)Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), [](const Anchor::FCode& Entry) { return Entry.Is("push rbx; sub rsp, 0x20; mov rbx, rcx; add rcx, 0x*; call 0x*; mov rax, [rbx]; mov rcx, rbx; add rsp, 0x20; pop rbx; jmp [rax+0x*]"); })
+            .Virtual((const void* const*)Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), [](const Anchor::FCode& Entry) { return Entry.Is("push r*; sub rsp, 0x20; mov r*, rcx; add rcx, 0x*; call 0x*; mov rax, [r*]; mov rcx, r*; add rsp, 0x20; pop r*; jmp [rax+0x*]"); })
             .Optional()
             .Get();
 
@@ -604,6 +604,14 @@ const uint8* FFortItemEntry::GetItemComponentData(const UScriptStruct* ScriptStr
         .Call(2)
         .Find("call 0x*; mov rax, [rax+0x8]")
         .Call()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortItemEntryComponent:TrySetLoadedAmmo"))
+        .Find("mov rcx, r*; call 0x*; mov rcx, r*; add rsp, 0x*")
+        .Call()
+        .Is("jmp 0x*")
+        .Target()
+        .Find("mov r8, rax; call 0x*; mov rax, [r*+0x8]")
+        .Call()
         .Get();
 
     FConstStructView View;
@@ -618,6 +626,14 @@ void FFortItemEntry::SetItemComponentData(const UScriptStruct* ScriptStruct, con
         .Find("mov edx, eax; call 0x*")
         .Call()
         .Call(3)
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortItemEntryComponent:TrySetLoadedAmmo"))
+        .Find("mov rcx, r*; call 0x*; mov rcx, r*; add rsp, 0x*")
+        .Call()
+        .Is("jmp 0x*")
+        .Target()
+        .Find("mov [rdx], rax; mov [rdx+0x8], r*; mov rcx, r*; call 0x*")
+        .Call()
         .Get();
 
     const FConstStructView View{ ScriptStruct, (const uint8*)StructMemory };

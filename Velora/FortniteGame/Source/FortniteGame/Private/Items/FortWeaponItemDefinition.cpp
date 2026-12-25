@@ -71,6 +71,11 @@ int32 UFortWeaponItemDefinition::GetBaseClipSizeWithMods(const UObject* WorldCon
         .Find("or dword ptr [rsp+0x28], 0xffffffff")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortWeaponItemDefinition:TryGetBaseClipSizeWithMods"))
+        .Find("mov dword ptr [rsp+0x28], 0xffffffff")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Get();
 
@@ -91,6 +96,12 @@ void UFortWeaponItemDefinition::GetInitialAmmunitionQuantities(UObject* WorldCon
         .Find("call 0x*")
         .Target()
         .Is("test rdx, rdx; jz 0x*; push rbx")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemEntryFullAmmo"))
+        .Find("mov rcx, r*; call [rax+0x*]")
+        .Find("call 0x*")
+        .Target()
+        .Has("test rdx, rdx; setz *; test r8, r8")
         .Get();
 
     if (GetInitialAmmunitionQuantities)
