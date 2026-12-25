@@ -179,6 +179,40 @@ bool FText::IsEmpty() const
     if (IsEmpty)
         return IsEmpty(this);
 
+    static auto GetMutableTextHistory = Anchor::VirtualFunction<void* (*)(void*)>(TEXT("ITextData::GetMutableTextHistory"))
+        .Exec(TEXT("/Script/Engine.KismetTextLibrary:TextIsEmpty"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [r*+0x20], r*")
+        .Find("mov rax, [rcx]; mov rax, [rax+0x*]; lea rdx, [0x*]; cmp rax, rdx; jnz 0x*; call 0x*")
+        .Find("mov rax, [rax+0x*]")
+        .Optional()
+        .Get();
+    static auto UpdateDisplayStringIfOutOfDate = Anchor::Optional<void (*)(void*)>(TEXT("FTextHistory::UpdateDisplayStringIfOutOfDate"))
+        .Exec(TEXT("/Script/Engine.KismetTextLibrary:TextIsEmpty"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [r*+0x20], r*")
+        .Find("mov rax, [rcx]; mov rax, [rax+0x*]; lea rdx, [0x*]; cmp rax, rdx; jnz 0x*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+    static auto GetDisplayString = Anchor::VirtualFunction<const FString* (*)(const void*)>(TEXT("ITextData::GetDisplayString"))
+        .Exec(TEXT("/Script/Engine.KismetTextLibrary:TextIsEmpty"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [r*+0x20], r*")
+        .Find("mov rcx, [rax]; mov rdx, [rcx+0x*]; lea rcx, [0x*]; cmp rdx, rcx; jnz 0x*")
+        .Find("mov rdx, [rcx+0x*]")
+        .Optional()
+        .Get();
+
+    if (GetMutableTextHistory && UpdateDisplayStringIfOutOfDate && GetDisplayString)
+    {
+        auto Data = *(void* const*)TextData;
+
+        if (!Data)
+            return true;
+
+        UpdateDisplayStringIfOutOfDate(GetMutableTextHistory(Data));
+
+        return GetDisplayString(Data)->IsEmpty();
+    }
+
     static auto ToString = Anchor::Function<const FString& (*)(const FText*)>(TEXT("FText::ToString"))
         .Pattern("40 53 48 83 EC 20 48 8B D9 E8 ? ? ? ? 48 8B 0B 48 8B 01 48 83 C4 20 5B 48 FF 60 10")
         .Get();

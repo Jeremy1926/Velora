@@ -108,11 +108,25 @@ FVector FMath::VRand()
 {
     static auto VRand = Anchor::Function<TGameValue<FVector>* (*)(TGameValue<FVector>*)>(TEXT("UKismetMathLibrary::RandomUnitVector"))
         .Native(TEXT("/Script/Engine.KismetMathLibrary:RandomUnitVector"))
+        .Optional()
         .Get();
 
-    TGameValue<FVector> Result;
+    if (VRand)
+    {
+        TGameValue<FVector> Result;
 
-    return VRand(&Result)->Get();
+        return VRand(&Result)->Get();
+    }
+
+    FVector Direction(0.0f, 0.0f, 0.0f);
+
+    do
+    {
+        Direction = FVector(FRand() * 2.0f - 1.0f, FRand() * 2.0f - 1.0f, FRand() * 2.0f - 1.0f);
+    }
+    while (Direction.SizeSquared() > 1.0f || Direction.SizeSquared() < 0.0001f);
+
+    return Direction * (1.0f / Sqrt(Direction.SizeSquared()));
 }
 
 FVector FMath::VRandCone(FVector const& Dir, float ConeHalfAngleRad)
