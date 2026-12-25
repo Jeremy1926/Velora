@@ -469,7 +469,7 @@ void AFortPlayerControllerZone::ServerRequestSeatChange_Implementation(int32 Tar
     static auto FortVehicleInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface"));
 
     auto PlayerPawn = Cast<AFortPlayerPawn>(GetPawn());
-    auto Vehicle = PlayerPawn ? PlayerPawn->GetVehicleStateLocal().GetVehicle() : nullptr;
+    auto Vehicle = PlayerPawn ? PlayerPawn->GetCurrentVehicle() : nullptr;
 
     if (auto VehicleInterface = Vehicle ? (IFortVehicleInterface*)Vehicle->GetInterfaceAddress(FortVehicleInterface) : nullptr)
         VehicleInterface->RequestSeatChange(this, TargetSeatIndex);
