@@ -112,6 +112,12 @@ void UFortKismetLibrary::GiveItemToInventoryOwnerWithVariant(TScriptInterface<IF
         .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
         .Find("lea r8, [rsp+0x*]; mov rdx, r*; mov r9d, 0x1; call 0x*")
         .Find("call 0x*")
+        .Or()
+        .If([] { return ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner")))->FindPropertyByName(FName(TEXT("ItemVariantGuid"))) != nullptr; })
+        .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
+        .FindCall(Anchor::Address()
+            .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner"))
+            .Get())
         .Optional()
         .AtCall());
 
@@ -1047,6 +1053,7 @@ void UFortKismetLibrary::CreateTossAmmoPickupForWeaponItemDefinitionAtLocation(U
         .Find("call 0x*")
         .Target()
         .Or()
+        .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:CreateTossAmmoPickupForWeaponItemDefinitionAtLocation")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff").Get())
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:CreateTossAmmoPickupForWeaponItemDefinitionAtLocation"))
         .Find("mov [rsp+0x30], *")
         .Find("call 0x*")
