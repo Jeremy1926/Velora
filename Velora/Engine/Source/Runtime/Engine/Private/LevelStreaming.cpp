@@ -99,6 +99,12 @@ ULevelStreaming::ECurrentState ULevelStreaming::GetCurrentState() const
         .Find("call 0x*")
         .Target()
         .Find("mov [r*+0x*], sil")
+        .Or()
+        .String(TEXT("Couldn't find file for package %s."))
+        .Find("mov dl, 0x2; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov [r*+0x*], bl")
         .Disp();
 
     return *(ECurrentState*)((uint8*)this + CurrentState);
