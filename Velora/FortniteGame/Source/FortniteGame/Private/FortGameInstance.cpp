@@ -196,6 +196,10 @@ TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>* UFortGameInstance::G
         .Start()
         .Find("mov rcx, [rax+0x*]; test rcx, rcx; jz 0x*; mov r*, [rax+0x*]; lock inc [rcx+0xc]")
         .Find("mov r*, [rax+0x*]")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortGlobalUIContext:IsCurrentlyShowingLoadingScreen"))
+        .Find("mov r8, [rbx+0x*]; mov ebp, 0x1; mov rdi, [rbx+0x*]; test r8, r8; jz 0x*")
+        .Find("mov rdi, [rbx+0x*]")
         .Disp();
 
     return LoadingScreenManager > 0 ? (TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>*)((uint8_t*)this + LoadingScreenManager) : nullptr;
