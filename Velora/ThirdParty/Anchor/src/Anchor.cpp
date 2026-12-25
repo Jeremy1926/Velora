@@ -1442,6 +1442,13 @@ namespace Anchor
 
         auto Width = (uint8_t)Instruction.Operands[0].size;
         auto Branch = Test + Instruction.Info.length;
+        Path.push_back(Test);
+
+        while (Decode(Branch, Instruction) && Instruction.Info.mnemonic == ZYDIS_MNEMONIC_MOV && Instruction.Operands[0].type == ZYDIS_OPERAND_TYPE_REGISTER && ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Instruction.Operands[0].reg.value) != Register)
+        {
+            Path.push_back(Branch);
+            Branch += Instruction.Info.length;
+        }
 
         if (!Decode(Branch, Instruction) || (Instruction.Info.mnemonic != ZYDIS_MNEMONIC_JZ && Instruction.Info.mnemonic != ZYDIS_MNEMONIC_JNZ) || Instruction.Operands[0].type != ZYDIS_OPERAND_TYPE_IMMEDIATE)
             return Empty;
@@ -1451,7 +1458,6 @@ namespace Anchor
         if (!ZYAN_SUCCESS(ZydisCalcAbsoluteAddress(&Instruction.Info, &Instruction.Operands[0], (ZyanU64)Branch, &Taken)))
             return Empty;
 
-        Path.push_back(Test);
         Path.push_back(Branch);
         Result.Steps[Result.Count++] = { FDecoder::EOperation::Test, Width, 0 };
 

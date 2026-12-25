@@ -6,6 +6,9 @@
 bool FParse::Param(const TCHAR* Stream, const TCHAR* Param)
 {
     static auto ParseParam = Anchor::Function<bool (*)(const TCHAR*, const TCHAR*)>(TEXT("FParse::Param"))
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:ParseParam"))
+        .Has("movzx eax, word ptr [rdx]; mov *, 0xfffd; sub ax, 0x2d")
+        .Or()
         .String(TEXT("NOCONSOLE"))
         .Call()
         .Or()
