@@ -2837,7 +2837,7 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
     const void* Functions[] =
     {
         HasPairLookups() ? GetSharedQueryEventBudget() : GetQueryEventBudget(),
-        HasPairLookups() ? GetReleaseEncounterEventInstances() : GetDestroyEncounterSpawnedActors(),
+        HasPairLookups() || HasValueLookups() ? GetReleaseEncounterEventInstances() : GetDestroyEncounterSpawnedActors(),
         HasPairLookups() || HasValueLookups() ? (const void*)GetFindTagDensityGrid() : (const void*)GetNativeGetTagDensityGrid(),
         (const void*)GetNativeGetCategoryActorBudget(),
         (const void*)GetNativeGetCategoryEventInstanceBudget(),
@@ -2849,7 +2849,7 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
         (const void*)GetIsConditionTrue(),
         (const void*)GetDestroyActor(),
         (const void*)GetOnSpawnedActorDestroy_Internal(),
-        HasPairLookups() ? (const void*)GetConditionSchema() : (const void*)GetIsEventInstanceAllocated(),
+        HasPairLookups() || HasValueLookups() ? (const void*)GetConditionSchema() : (const void*)GetIsEventInstanceAllocated(),
         (const void*)GetReleaseEventInstance(),
         (const void*)GetRemoveEventInstance(),
         (const void*)GetShouldSkipPhaseValidation(),
@@ -3044,7 +3044,7 @@ const uint8* UFortAthenaLivingWorldManager::GetNotifyActorSpawned()
 const uint8* UFortAthenaLivingWorldManager::GetSharedDestroyEncounterSpawnedActors()
 {
     static auto SharedDestroyEncounterSpawnedActors = Anchor::Address()
-        .If(HasPairLookups())
+        .If(HasPairLookups() || HasValueLookups())
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:EndEncounter"))
         .Find("mov rdx, [rsp+0x*]; mov rcx, r*; call 0x*")
         .Find("call 0x*")
@@ -3562,7 +3562,7 @@ int32 UFortAthenaLivingWorldManager::GetEncounterEventRuntimesOffset()
         .Find("lea rbx, [r8+0x*]")
         .Or()
         .At((const void*)GetReleaseEventInstance())
-        .If(HasPairLookups())
+        .If(HasPairLookups() || HasValueLookups())
         .Find("lea rcx, [rdx+0x*]")
         .Disp();
 
@@ -4779,7 +4779,7 @@ void UFortAthenaLivingWorldManager::ReleasePendingEventInstances()
         const int32 InstanceIndex = PendingReleases[Index].InstanceIndex;
 
         auto& Instances = *(TSparseArray<uint8>*)EventInstances;
-        const bool bAllocated = HasPairLookups() ? InstanceIndex >= 0 && InstanceIndex < Instances.GetMaxIndex() && Instances.IsAllocated(InstanceIndex) : IsAllocated(EventInstances, InstanceIndex);
+        const bool bAllocated = HasPairLookups() || HasValueLookups() ? InstanceIndex >= 0 && InstanceIndex < Instances.GetMaxIndex() && Instances.IsAllocated(InstanceIndex) : IsAllocated(EventInstances, InstanceIndex);
 
         if (bAllocated)
         {
@@ -5366,7 +5366,7 @@ int32 UFortAthenaLivingWorldManager::GetOnEventFinishedSlot()
         .Find("call [rax+0x*]")
         .Or()
         .At((const void*)GetReleaseEventInstance())
-        .If(HasPairLookups())
+        .If(HasPairLookups() || HasValueLookups())
         .Find("call [rax+0x*]")
         .Get();
 
