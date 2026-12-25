@@ -25,13 +25,13 @@ bool FParse::Param(const TCHAR* Stream, const TCHAR* Param)
 
 bool FParse::Value(const TCHAR* Stream, const TCHAR* Match, int32& Value)
 {
-    static auto ParseValue = Anchor::Function<bool (*)(const TCHAR*, const TCHAR*, int32&)>(TEXT("FParse::Value"))
+    static auto ParseValue = Anchor::Function<bool (*)(const TCHAR*, const TCHAR*, int32&, const TCHAR**)>(TEXT("FParse::Value"))
         .String(TEXT("MaxTeamSize="))
         .Find("call 0x*")
         .Target()
         .Get();
 
-    return ParseValue(Stream, Match, Value);
+    return ParseValue(Stream, Match, Value, nullptr);
 }
 
 bool FParse::Command(const TCHAR** Stream, const TCHAR* Match, bool bParseMightTriggerExecution)

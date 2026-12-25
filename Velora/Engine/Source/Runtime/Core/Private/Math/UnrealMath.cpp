@@ -8,6 +8,18 @@
 
 FVector FRotator::Vector() const
 {
+    static auto bInlined = Anchor::Exists()
+        .Exec(TEXT("/Script/Engine.KismetMathLibrary:Conv_RotatorToVector"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Get();
+
+    if (bInlined)
+    {
+        auto CP = cos(Pitch * 0.017453292519943295);
+
+        return FVector((float)(CP * cos(Yaw * 0.017453292519943295)), (float)(CP * sin(Yaw * 0.017453292519943295)), (float)sin(Pitch * 0.017453292519943295));
+    }
+
     static auto Vector = Anchor::Function<TGameValue<FVector>* (*)(const TGameValue<FRotator>&, TGameValue<FVector>*)>(TEXT("FRotator::Vector"))
         .Exec(TEXT("/Script/Engine.KismetMathLibrary:Conv_RotatorToVector"))
         .Find("setnz *; add r*, r*; mov [*+0x20], *; call 0x*; movaps xmm2, xmm0")
