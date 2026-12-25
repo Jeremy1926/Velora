@@ -282,8 +282,18 @@ uint32 GetTypeHash(FNameEntryId Id)
         .Is("mov ecx, [rcx]; test ecx, ecx; jnz 0x*")
         .Get();
 
+    static auto Value = Anchor::Field<NAME_INDEX>(TEXT("FNameEntryId::Value"))
+        .If(!ToUnstableInt)
+        .String(TEXT("Failed to bind native function %s.%s"))
+        .Start()
+        .Find("mov r*d, [r*]; test r*d, r*d; jz 0x*")
+        .Decoded()
+        .Get();
+
     if (ToUnstableInt)
         ToUnstableInt(&Id, &Id);
+    else if (Value)
+        Id = FNameEntryId::FromUnstableInt(Value(&Id));
 
     static auto bHashCombineFast = Anchor::Exists()
         .Exec(TEXT("/Script/Engine.DataTableFunctionLibrary:DoesDataTableRowExist"))
