@@ -4,7 +4,12 @@
 #include "Containers/Array.h"
 #include "UObject/UnrealType.h"
 
-struct FOutParmRec;
+struct FOutParmRec
+{
+    UProperty* Property;
+    uint8* PropAddr;
+    FOutParmRec* NextOutParm;
+};
 
 typedef uint32 CodeSkipSizeType;
 

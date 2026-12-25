@@ -50,6 +50,35 @@ void FFrame::Step(UObject* Context, void* const Result)
 
 void FFrame::StepExplicitProperty(void* const Result, UProperty* Property)
 {
+    static auto CopyCompleteValueToScriptVM = Anchor::VirtualFunction<void (*)(const UProperty*, void*, const void*)>(TEXT("FProperty::CopyCompleteValueToScriptVM_InContainer"))
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:IsValid"))
+        .Find("mov [r*+0x38], r*; mov [r*+0x40], r*; mov rax, [r*]; mov rax, [rax+0x*]")
+        .Find("mov rax, [rax+0x*]")
+        .Optional()
+        .Get();
+
+    if (CopyCompleteValueToScriptVM)
+    {
+        auto MostRecentPropertyContainer = &MostRecentPropertyAddress + 1;
+
+        for (auto Out = *(FOutParmRec**)(&GetPropertyChainForCompiledIn() - 1); Out; Out = Out->NextOutParm)
+        {
+            if (Out->Property != Property)
+                continue;
+
+            MostRecentPropertyAddress = Out->PropAddr;
+            *MostRecentPropertyContainer = nullptr;
+
+            return;
+        }
+
+        MostRecentPropertyAddress = Property->ContainerPtrToValuePtr<uint8>(Locals);
+        *MostRecentPropertyContainer = Locals;
+        CopyCompleteValueToScriptVM(Property, Result, Locals);
+
+        return;
+    }
+
     static auto StepExplicitProperty = Anchor::Function<void (*)(FFrame*, void*, UProperty*)>(TEXT("FFrame::StepExplicitProperty"))
         .Exec(TEXT("/Script/Engine.KismetSystemLibrary:IsValid"))
         .Find("mov [rdx+0x80], rax; lea rdx, *; call 0x*")
