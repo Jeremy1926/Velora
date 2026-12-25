@@ -690,6 +690,12 @@ FGameplayTagCountContainer& UAbilitySystemComponent::GetGameplayTagCountContaine
         .Start()
         .Find("or r8d, 0xffffffff; lea rcx, [*+0x*]; lea rdx, [*+0x*]; call 0x*")
         .Find("lea rcx, [*+0x*]")
+        .Or()
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
+        .Find("or r8d, 0xffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea rcx, [r*+0x???]")
         .Disp();
 
     return *(FGameplayTagCountContainer*)((uint8_t*)this + GameplayTagCountContainer);
