@@ -152,6 +152,15 @@ AFortPlayerPawn* IFortMountedWeaponInterface::GetInstigatorPawn()
         .Find("call 0x*")
         .Target()
         .Find("call [rax+0x*]", 2)
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRangedForVehicle:OnRep_MountedWeaponInfoRepped"))
+        .Find("jmp 0x*")
+        .Target()
+        .Find("test al, al; jz 0x*")
+        .Find("mov [rsp+0x20], r*")
+        .Find("call 0x*")
+        .Target()
+        .Find("call [rax+0x*]", 2)
         .Get();
 
     return GetInstigatorPawn(this);
