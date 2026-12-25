@@ -1696,6 +1696,14 @@ namespace Anchor
                 return true;
             }
 
+            if (Instruction.Info.mnemonic == ZYDIS_MNEMONIC_IMUL && Instruction.Info.operand_count_visible == 2 && FindConstant(Begin, Instruction.Address, ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value), Key) && (Key & 1))
+            {
+                bMerged = true;
+                Registers[Slot] = Commit(Whole(), FDecoder::EOperation::Mul, Width, Key);
+
+                return true;
+            }
+
             if ((Instruction.Info.mnemonic == ZYDIS_MNEMONIC_XOR || Instruction.Info.mnemonic == ZYDIS_MNEMONIC_ADD) && FindConstant(Begin, Instruction.Address, ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value), Key))
             {
                 bMerged = true;
@@ -1784,7 +1792,7 @@ namespace Anchor
 
             if (!Reads(Instruction))
             {
-                auto Moved = bMove ? Read(Instruction, Source) : FRegister();
+                auto Moved = bMove ? Truncate(Read(Instruction, Source), Target.size) : FRegister();
 
                 for (ZyanU8 Index = 0; Index < Instruction.Info.operand_count; Index++)
                 {
@@ -1804,6 +1812,7 @@ namespace Anchor
                 return false;
 
             auto Size = (uint8_t)Target.size;
+            auto bKeyed = !Holds(Target.reg.value) && Mnemonic != ZYDIS_MNEMONIC_AND && Mnemonic != ZYDIS_MNEMONIC_OR;
             FRegister Output;
 
             switch (Mnemonic)
@@ -1819,6 +1828,7 @@ namespace Anchor
             case ZYDIS_MNEMONIC_ADD:
             case ZYDIS_MNEMONIC_SUB:
                 Output = Combine(Mnemonic, Size, Read(Instruction, Target), Read(Instruction, Source));
+                bMerged |= bKeyed && Output.State == EState::Value;
                 break;
             case ZYDIS_MNEMONIC_IMUL:
                 Output = Visible == 1 ? FRegister() : Combine(Mnemonic, Size, Read(Instruction, Visible == 3 ? Source : Target), Read(Instruction, Instruction.Operands[Visible - 1]));
