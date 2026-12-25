@@ -262,6 +262,11 @@ void UAthenaMarkerComponent::ServerRemoveMapMarker_Implementation(FMarkerID Mark
 {
     DETOUR(UAthenaMarkerComponent, ServerRemoveMapMarker_Implementation, Anchor::Hook()
         .Exec(TEXT("/Script/FortniteGame.AthenaMarkerComponent:ServerRemoveMapMarker"))
+        .Find("ret")
+        .Last("call [r*+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__AthenaMarkerComponent"), "ret*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.AthenaMarkerComponent:ServerRemoveMapMarker"))
         .Optional()
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")

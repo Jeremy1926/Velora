@@ -6,7 +6,6 @@
 #include "GameFramework/Pawn.h"
 #include "Items/FortPickup.h"
 #include "UObject/Class.h"
-#include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UnrealType.h"
 #include "UObject/WeakObjectPtrTemplates.h"
