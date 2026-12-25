@@ -31,7 +31,18 @@ void AFortAthenaSupplyDrop::RegisterSpecialActor(const uint8* InSpecialActorTag,
         .Find("lea rdx, [*+0x44]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .FieldUserIn(TEXT("/Script/FortniteGame.Default__FortAthenaMutator_SupplyDropSpawningPolicyData"), "lea r9, [rdi+%x]; lea r8, [rdi+0x*]", ((UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortSupplyDropInfo")))->FindPropertyByName(FName(TEXT("SpecialActorMinimapIconBrush"))))
+        .FieldFind("lea r9, [rdi+%x]; lea r8, [rdi+0x*]", ((UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortSupplyDropInfo")))->FindPropertyByName(FName(TEXT("SpecialActorMinimapIconBrush"))))
+        .Find("call 0x*")
+        .Target()
         .Get();
+
+    static auto SpecialActorTag = ((UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortSupplyDropInfo")))->FindPropertyByName(FName(TEXT("SpecialActorTag")));
+    static auto MapLegendTag = ((UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortSupplyDropInfo")))->FindPropertyByName(FName(TEXT("MapLegendTag")));
+
+    if (MapLegendTag)
+        return ((void (*)(AFortAthenaSupplyDrop*, const uint8*, const uint8*, const uint8*, const uint8*, const uint8*, const uint8*, bool))RegisterSpecialActor)(this, InSpecialActorTag, MapLegendTag->ContainerPtrToValuePtr<uint8>(InSpecialActorTag - SpecialActorTag->GetOffset_ForInternal()), MinimapIconBrush, MinimapIconScale, CompassIconBrush, CompassIconScale, bShouldDrawCompassIcon);
 
     RegisterSpecialActor(this, InSpecialActorTag, MinimapIconBrush, MinimapIconScale, CompassIconBrush, CompassIconScale, bShouldDrawCompassIcon);
 }
@@ -102,6 +113,12 @@ void AFortAthenaSupplyDrop::execSpawnPickup(FFrame& Stack, void* const Z_Param__
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortAthenaSupplyDrop:SpawnPickup"))
         .Find("setnz *; add [*+0x20], *; call 0x*; mov [r*], rax")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaSupplyDrop:SpawnPickup"))
+        .Find("cmp r*, 0x1; sbb r*, *; mov [*+0x20], r*; mov qword ptr [r*], 0x0")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaSupplyDrop:SpawnPickup"))
+        .Find("cmp r*, 0x1; sbb r*, *; mov [*+0x20], r*; call 0x*; mov qword ptr [r*], 0x0")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortAthenaSupplyDrop:SpawnPickup")));
 

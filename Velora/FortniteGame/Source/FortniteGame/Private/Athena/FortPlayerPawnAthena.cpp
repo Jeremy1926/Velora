@@ -92,6 +92,9 @@ void AFortPlayerPawnAthena::PossessedBy(AController* NewController)
         .Or()
         .If(UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StaticClass())
         .FieldUserIn(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), "mov *, [*+%x]", StaticClass()->FindPropertyByName(FName(TEXT("SafeZoneAppliedGE"))), "inc al; and al, 0x3; mov rcx, *; mov [0x*], al")
+        .Or()
+        .If(UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StaticClass())
+        .FieldUserIn(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), "cmp qword ptr [r*+0x*], 0x0; jz 0x*; mov r*, [r*+%x]; test r*, r*", StaticClass()->FindPropertyByName(FName(TEXT("SafeZoneAppliedGE"))))
         .Optional()
         .InChildVTables(StaticClass()));
 
@@ -126,6 +129,11 @@ void AFortPlayerPawnAthena::OnPlayerPawnReady()
         .Start()
         .Reference("call 0x*; mov rcx, *; call 0x*; test *, *; jz *; mov rcx, *; call 0x*; test rax, rax; jz *; cmp *[rax+0x*], *")
         .Start()
+        .Or()
+        .String(TEXT("UpdateAbilitySystemActor with no profile/world, clearing [%s]"))
+        .Start()
+        .Reference("call 0x*; mov rcx, *; call 0x*; mov rax, [*]; lea rdx, [0x*]; mov rcx, *; call [rax+0x*]; test rax, rax")
+        .Start()
         .Inline());
 
     static auto bIsPlayerPawnReady = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bIsPlayerPawnReady")));
@@ -151,6 +159,11 @@ void AFortPlayerPawnAthena::OnPlayerPawnReady()
         .String(TEXT("UpdateAbilitySystemActor with no profile/world, clearing [%s]"))
         .Start()
         .Reference("call 0x*; mov rcx, *; call 0x*; test *, *; jz *; mov rcx, *; call 0x*; test rax, rax; jz *; cmp *[rax+0x*], *")
+        .Start()
+        .Or()
+        .String(TEXT("UpdateAbilitySystemActor with no profile/world, clearing [%s]"))
+        .Start()
+        .Reference("call 0x*; mov rcx, *; call 0x*; mov rax, [*]; lea rdx, [0x*]; mov rcx, *; call [rax+0x*]; test rax, rax")
         .Start()
         .Get();
 
