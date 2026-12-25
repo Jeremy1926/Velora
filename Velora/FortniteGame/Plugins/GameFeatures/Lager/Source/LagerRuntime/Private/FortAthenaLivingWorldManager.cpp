@@ -532,6 +532,10 @@ void UFortAthenaLivingWorldManager::TickComponent(float DeltaTime, ELevelTick Ti
         .Call()
         .Find("mulss xmm1, *")
         .Find("call [*+0x*]")
+        .Or()
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm1, *")
+        .Find("call [*+0x*]")
         .InChildVTablesCounted(StaticClass()));
 
     if (ThisTickFunction)
@@ -636,8 +640,7 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
 
     if (EncounterInstance)
     {
-        auto Encounter = EncounterInstance->GetEncounterDefinition().LoadSynchronous();
-        auto& Stages = Encounter->GetStages();
+        auto& Stages = *EncounterInstance->GetStages();
 
         CategoryBudget = FMath::Min(CategoryBudget, (int32)Stages[EncounterInstance->GetCurrentStageIndex()].GetMaximumConcurrentNumberOfAI().GetValueAtLevel(0.0f) - GetTotalEncounterInstanceActorCount(EncounterInstance));
     }
@@ -733,20 +736,20 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstances()
         if (!EncounterInstance || EncounterInstance->GetbIsPaused())
             continue;
 
-        auto Encounter = EncounterInstance->GetEncounterDefinition().LoadSynchronous();
+        auto IntervalBetweenEventGeneration = EncounterInstance->GetIntervalBetweenEventGeneration();
 
-        if (!Encounter)
+        if (!IntervalBetweenEventGeneration)
             continue;
 
         auto& LastGenerationTime = EncounterInstance->GetLastGenerationTime();
 
-        if ((LastGenerationTime == 0.0f && !EncounterInstance->GetRegisteredPointProviders().Num()) || TimeSeconds <= LastGenerationTime + Encounter->GetIntervalBetweenEventGeneration().GetValueAtLevel(0.0f))
+        if ((LastGenerationTime == 0.0f && !EncounterInstance->GetRegisteredPointProviders().Num()) || TimeSeconds <= LastGenerationTime + IntervalBetweenEventGeneration->GetValueAtLevel(0.0f))
             continue;
 
         LastGenerationTime = TimeSeconds;
 
         auto Category = EncounterInstance->GetCategory();
-        auto& Stages = Encounter->GetStages();
+        auto& Stages = *EncounterInstance->GetStages();
         const int32 CurrentStageIndex = EncounterInstance->GetCurrentStageIndex();
 
         if (!Category || CurrentStageIndex < 0 || CurrentStageIndex >= Stages.Num())
@@ -3403,14 +3406,14 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
         if (!EncounterInstance || EncounterInstance->GetbIsPaused())
             continue;
 
-        auto Encounter = EncounterInstance->GetEncounterDefinition().LoadSynchronous();
+        auto IntervalBetweenEventGeneration = EncounterInstance->GetIntervalBetweenEventGeneration();
 
-        if (!Encounter)
+        if (!IntervalBetweenEventGeneration)
             continue;
 
         auto& LastGenerationTime = EncounterInstance->GetLastGenerationTime();
 
-        if ((LastGenerationTime == 0.0f && !EncounterInstance->GetRegisteredPointProviders().Num()) || !(Now > LastGenerationTime + Encounter->GetIntervalBetweenEventGeneration().GetValueAtLevel(0.0f)))
+        if ((LastGenerationTime == 0.0f && !EncounterInstance->GetRegisteredPointProviders().Num()) || !(Now > LastGenerationTime + IntervalBetweenEventGeneration->GetValueAtLevel(0.0f)))
             continue;
 
         LastGenerationTime = Now;
@@ -3432,7 +3435,7 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
         if (!IsConditionTrue(GlobalConditionContainer->ContainerPtrToValuePtr<void>(this), CategoryRuntime->GetConditionHandle(), &ConditionContext))
             continue;
 
-        auto& Stages = Encounter->GetStages();
+        auto& Stages = *EncounterInstance->GetStages();
         const int32 CurrentStageIndex = EncounterInstance->GetCurrentStageIndex();
 
         if (CurrentStageIndex < 0 || CurrentStageIndex >= Stages.Num())
@@ -3453,6 +3456,9 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
         if (MaxSpawnCount > 0 && ActorBudget > MaxSpawnCount)
             ActorBudget = MaxSpawnCount;
         else if (ActorBudget <= 0)
+            continue;
+
+        if (Stage.GetbUseDataRegistry())
             continue;
 
         auto EventTable = Stage.GetEventTable().LoadSynchronous();
