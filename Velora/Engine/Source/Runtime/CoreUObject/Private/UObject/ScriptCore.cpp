@@ -2,7 +2,6 @@
 #include "UObject/Stack.h"
 #include "UObject/ScriptDelegates.h"
 #include "UObject/UObjectGlobals.h"
-#include "Misc/EngineVersion.h"
 #include "Scanner.h"
 
 void FFrame::Step(UObject* Context, void* const Result)
@@ -139,7 +138,15 @@ void FFrame::StepExplicitProperty(void* const Result, UProperty* Property)
 
 UField*& FFrame::GetPropertyChainForCompiledIn()
 {
-    return *(UField**)((uint8*)&PropertyChainForCompiledIn + (FEngineVersion::Current().GetChangelist() >= 19598943 ? sizeof(uint8*) : 0));
+    static auto PropertyChain = Anchor::Offset(TEXT("FFrame::PropertyChainForCompiledIn"))
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:IsValid"))
+        .Find("*[r*+0x20]*")
+        .Find("jz 0x*")
+        .Target()
+        .Is("mov r*, [r*+0x8?]")
+        .Disp();
+
+    return *(UField**)((uint8*)this + PropertyChain);
 }
 
 FFrame* FFrame::GetPreviousFrame() const
