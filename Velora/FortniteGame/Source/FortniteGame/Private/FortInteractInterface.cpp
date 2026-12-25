@@ -2,8 +2,12 @@
 #include "FortInteractInterface.h"
 #include "Building/BuildingGameplayActorConversationCompatible.h"
 #include "Building/BuildingProp_ConversationCompatible.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UnrealType.h"
+#include "UObject/WeakObjectPtrTemplates.h"
 #include "Scanner.h"
 #include "Detour.h"
 
@@ -114,7 +118,7 @@ FInteractionType::FInteractionType(AFortPlayerPawn* InRequestingPawn, ETInteract
 
 AController* FInteractionType::GetController() const
 {
-    static auto GetController = Anchor::Function<AController* (*)(const FInteractionType*)>(TEXT("FInteractionType::GetController"))
+    static auto GetController = Anchor::Optional<AController* (*)(const FInteractionType*)>(TEXT("FInteractionType::GetController"))
         .At(DETOUR_ORIGINAL(ABuildingGameplayActorConversationCompatible, ServerOnAttemptInteract))
         .Find("cmp byte ptr [rbx], 0x1; jnz 0x*; mov rcx, rbx; call 0x*")
         .Find("call 0x*")
@@ -126,7 +130,19 @@ AController* FInteractionType::GetController() const
         .Target()
         .Get();
 
-    return GetController(this);
+    if (GetController)
+        return GetController(this);
+
+    static auto InteractionTypeStruct = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.InteractionType"));
+    static auto RequestingPlayerController = InteractionTypeStruct ? InteractionTypeStruct->FindPropertyByName(FName(TEXT("RequestingPlayerController"))) : nullptr;
+    static auto RequestingPawn = InteractionTypeStruct ? InteractionTypeStruct->FindPropertyByName(FName(TEXT("RequestingPawn"))) : nullptr;
+
+    if (auto Controller = RequestingPlayerController ? RequestingPlayerController->ContainerPtrToValuePtr<TWeakObjectPtr<AController>>(this)->Get() : nullptr)
+        return Controller;
+
+    auto Pawn = RequestingPawn ? RequestingPawn->ContainerPtrToValuePtr<TWeakObjectPtr<APawn>>(this)->Get() : nullptr;
+
+    return Pawn ? Pawn->GetController() : nullptr;
 }
 
 UClass* IFortInteractInterface::StaticClass()

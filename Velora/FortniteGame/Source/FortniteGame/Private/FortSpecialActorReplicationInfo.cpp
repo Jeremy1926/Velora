@@ -17,6 +17,10 @@ FSpecialActorInitData::FSpecialActorInitData()
         .Exec(TEXT("/Script/FortniteGame.BuildingProp_CaptureItemSpawner:RegisterSpecialActor"))
         .Find("lea r*, [rsp+0x*]; mov rcx, r*; call 0x*; mov [r*], r*")
         .Call()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.BuildingProp_CaptureItemSpawner:RegisterSpecialActor"))
+        .Find("lea r*, [rsp+0x*]; mov rcx, r*; call 0x*; mov [r*], r*")
+        .Call()
         .Get();
 
     Constructor(this);
