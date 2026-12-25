@@ -28,3 +28,20 @@ void AFortOctopusVehicle::ServerUpdateTowhook_Implementation(const TGameValue<FV
 
     NetTowhookAimDir->SetPropertyValue_InContainer<FVector>(this, GameNetTowhookAimDir.Get());
 }
+
+void AFortOctopusVehicle::ServerBreakTowhook_Implementation()
+{
+    DETOUR(AFortOctopusVehicle, ServerBreakTowhook_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortOctopusVehicle:ServerBreakTowhook"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortOctopusVehicle"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortOctopusVehicle")));
+
+    static auto BreakTowhook = Anchor::Function<void (*)(AFortOctopusVehicle*)>(TEXT("AFortOctopusVehicle::BreakTowhook"))
+        .Body(TEXT("/Script/FortniteGame.FortOctopusVehicle:BreakTowhook"))
+        .Get();
+
+    BreakTowhook(this);
+}

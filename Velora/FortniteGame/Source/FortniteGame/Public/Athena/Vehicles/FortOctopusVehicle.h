@@ -7,4 +7,6 @@ class AFortOctopusVehicle : public AFortAthenaVehicle
 {
 public:
     void ServerUpdateTowhook_Implementation(const TGameValue<FVector>& GameNetTowhookAimDir);
+
+    void ServerBreakTowhook_Implementation();
 };

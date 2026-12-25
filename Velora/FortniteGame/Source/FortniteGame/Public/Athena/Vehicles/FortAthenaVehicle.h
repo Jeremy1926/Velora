@@ -94,4 +94,10 @@ public:
     TRuntimeSizedArray<FVehicleDamageablePart>& GetDamageableParts();
 
     UPrimitiveComponent* GetVehicleBulletCollisionComponent() const;
+
+    void ServerSetMoveStickAcceleratesVehicles_Implementation(bool bNewValue);
+
+    void ServerSetIgnoreAllFallingDamage_Implementation(bool InIgnoreAllFallingDamage);
+
+    void ServerSetIgnoreNextFallingDamage_Implementation(bool InIgnoreNextFallingDamage);
 };

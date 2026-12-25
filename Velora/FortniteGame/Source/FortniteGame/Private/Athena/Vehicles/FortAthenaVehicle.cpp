@@ -1081,3 +1081,48 @@ UPrimitiveComponent* AFortAthenaVehicle::GetVehicleBulletCollisionComponent() co
 
     return GetVehicleBulletCollisionComponent(this);
 }
+
+void AFortAthenaVehicle::ServerSetMoveStickAcceleratesVehicles_Implementation(bool bNewValue)
+{
+    DETOUR(AFortAthenaVehicle, ServerSetMoveStickAcceleratesVehicles_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:ServerSetMoveStickAcceleratesVehicles"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bMoveStickAcceleratesVehicles = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bMoveStickAcceleratesVehicles")));
+
+    bMoveStickAcceleratesVehicles->SetPropertyValue_InContainer(this, bNewValue);
+}
+
+void AFortAthenaVehicle::ServerSetIgnoreAllFallingDamage_Implementation(bool InIgnoreAllFallingDamage)
+{
+    DETOUR(AFortAthenaVehicle, ServerSetIgnoreAllFallingDamage_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:ServerSetIgnoreAllFallingDamage"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bIgnoreAllFallingDamage = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bIgnoreAllFallingDamage")));
+
+    bIgnoreAllFallingDamage->SetPropertyValue_InContainer(this, InIgnoreAllFallingDamage);
+}
+
+void AFortAthenaVehicle::ServerSetIgnoreNextFallingDamage_Implementation(bool InIgnoreNextFallingDamage)
+{
+    DETOUR(AFortAthenaVehicle, ServerSetIgnoreNextFallingDamage_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:ServerSetIgnoreNextFallingDamage"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bIgnoreNextFallingDamage = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bIgnoreNextFallingDamage")));
+
+    bIgnoreNextFallingDamage->SetPropertyValue_InContainer(this, InIgnoreNextFallingDamage);
+}
