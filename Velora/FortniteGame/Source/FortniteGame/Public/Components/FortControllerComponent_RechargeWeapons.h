@@ -56,4 +56,6 @@ public:
     FCachedRechargeAmmoData* FindRechargeDataForItem(const FGuid& ItemGuid);
 
     bool GetPreventRecharging() const;
+
+    void ServerSetPreventRecharging_Implementation(bool bInPreventRecharging);
 };

@@ -351,3 +351,22 @@ bool UFortControllerComponent_RechargeWeapons::GetPreventRecharging() const
 
     return bPreventRecharging && bPreventRecharging->GetPropertyValue_InContainer(this);
 }
+
+void UFortControllerComponent_RechargeWeapons::ServerSetPreventRecharging_Implementation(bool bInPreventRecharging)
+{
+    DETOUR(UFortControllerComponent_RechargeWeapons, ServerSetPreventRecharging_Implementation, Anchor::Hook()
+        .If(StaticClass())
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_RechargeWeapons:ServerSetPreventRecharging"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bPreventRecharging = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bPreventRecharging")));
+
+    bPreventRecharging->SetPropertyValue_InContainer(this, bInPreventRecharging);
+
+    if (bInPreventRecharging)
+        SetComponentTickEnabled(false);
+}
