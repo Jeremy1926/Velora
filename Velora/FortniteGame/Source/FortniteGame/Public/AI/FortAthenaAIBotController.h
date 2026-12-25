@@ -53,6 +53,8 @@ public:
 
     static bool HasRuntimeInventoryRestrictions();
 
+    static bool EquipBestWeaponUpdatesBlackboard();
+
     static const TArray<FItemAndCount>* InitializingInventoryItems;
 
     AFortWeapon* EquipBestWeapon(bool bUpdateBB);

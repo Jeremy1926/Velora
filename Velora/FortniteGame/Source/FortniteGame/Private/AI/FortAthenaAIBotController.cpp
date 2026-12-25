@@ -195,6 +195,7 @@ void AFortAthenaAIBotController::GiveInventory(const TArray<FItemAndCount>& Item
         .Find("call 0x*")
         .Target()
         .Or()
+        .If(EquipBestWeaponUpdatesBlackboard())
         .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
         .Find("add rcx, [r*+0x*]; call 0x*")
         .Find("call 0x*")
@@ -354,7 +355,7 @@ AFortWeapon* AFortAthenaAIBotController::EquipBestWeaponAfterStartingItems(bool 
         .Find("mov dl, 0x1; lea rcx, [r*-0x*]; call 0x*; lea rax, [r*+0x*]; mov *[rax], *")
         .Find("call 0x*")
         .Or()
-        .If(HasRuntimeInventoryRestrictions())
+        .If(HasRuntimeInventoryRestrictions() && EquipBestWeaponUpdatesBlackboard())
         .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
         .FindCall(Anchor::Address()
             .Native(TEXT("/Script/FortniteGame.FortAthenaAIBotController:EquipBestWeapon"))
@@ -371,6 +372,14 @@ bool AFortAthenaAIBotController::HasRuntimeInventoryRestrictions()
     static auto bHasRuntimeInventoryRestrictions = UFortAthenaAIRuntimeParameters_Inventory::StaticClass() && UFortAthenaAIRuntimeParameters_Inventory::StaticClass()->FindPropertyByName(FName(TEXT("bDefaultInventoryIgnoresRestrictions")));
 
     return bHasRuntimeInventoryRestrictions;
+}
+
+bool AFortAthenaAIBotController::EquipBestWeaponUpdatesBlackboard()
+{
+    static auto EquipBestWeapon = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaAIBotController:EquipBestWeapon"));
+    static auto bUpdateBB = EquipBestWeapon ? EquipBestWeapon->FindPropertyByName(FName(TEXT("bUpdateBB"))) : nullptr;
+
+    return bUpdateBB != nullptr;
 }
 
 void AFortAthenaAIBotController::InitializeSkills(const float* InSkill, const TArray<UClass*>* InSkillSets)
