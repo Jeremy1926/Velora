@@ -1596,6 +1596,471 @@ namespace Anchor
         return Empty;
     }
 
+    class FTracer
+    {
+    public:
+        FTracer(const uint8_t* InBegin)
+            : Begin(InBegin)
+        {
+        }
+
+        bool Load(const FInstruction& Instruction)
+        {
+            auto& Target = Instruction.Operands[0];
+            auto& Source = Instruction.Operands[1];
+            auto Slot = SlotOf(Target.reg.value);
+            uint64_t Key = 0;
+
+            if (Slot < 0 || (Target.size != 32 && Target.size != 64) || (Source.size != 32 && Source.size != 64))
+                return false;
+
+            Home = Slot;
+            Width = (uint8_t)Source.size;
+
+            if (Instruction.Info.mnemonic == ZYDIS_MNEMONIC_XOR && FindConstant(Begin, Instruction.Address, ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value), Key))
+            {
+                bMerged = true;
+                Registers[Slot] = Commit(Whole(), FDecoder::EOperation::Xor, Width, Key);
+
+                return true;
+            }
+
+            Registers[Slot] = Whole();
+
+            return Instruction.Info.mnemonic == ZYDIS_MNEMONIC_MOV || Instruction.Info.mnemonic == ZYDIS_MNEMONIC_MOVSXD;
+        }
+
+        bool Tag(const FInstruction& Instruction)
+        {
+            auto& Target = Instruction.Operands[0];
+            auto& Source = Instruction.Operands[1];
+
+            if (Result.Count || Width != 64 || Target.type != ZYDIS_OPERAND_TYPE_REGISTER || Source.type != ZYDIS_OPERAND_TYPE_IMMEDIATE || Instruction.Info.mnemonic != ZYDIS_MNEMONIC_TEST || Source.imm.value.u != 1 || SlotOf(Target.reg.value) < 0 || Registers[SlotOf(Target.reg.value)].State != EState::Value)
+                return false;
+
+            Home = SlotOf(Target.reg.value);
+            Push(FDecoder::EOperation::Tagged, 64, 0);
+
+            return true;
+        }
+
+        bool Step(const FInstruction& Instruction)
+        {
+            auto& Target = Instruction.Operands[0];
+            auto& Source = Instruction.Operands[1];
+            auto Mnemonic = Instruction.Info.mnemonic;
+            auto Visible = Instruction.Info.operand_count_visible;
+            auto Slot = Visible && Target.type == ZYDIS_OPERAND_TYPE_REGISTER && (Target.size == 32 || Target.size == 64) ? SlotOf(Target.reg.value) : -1;
+            auto bMove = Mnemonic == ZYDIS_MNEMONIC_MOV && Slot >= 0 && Source.type != ZYDIS_OPERAND_TYPE_MEMORY;
+
+            if (!Reads(Instruction))
+            {
+                auto Moved = bMove ? Read(Instruction, Source) : FRegister();
+
+                for (ZyanU8 Index = 0; Index < Instruction.Info.operand_count; Index++)
+                {
+                    auto& Operand = Instruction.Operands[Index];
+
+                    if (Operand.type == ZYDIS_OPERAND_TYPE_REGISTER && (Operand.actions & ZYDIS_OPERAND_ACTION_MASK_WRITE) && SlotOf(Operand.reg.value) >= 0)
+                        Registers[SlotOf(Operand.reg.value)] = FRegister();
+                }
+
+                if (bMove)
+                    Registers[Slot] = Moved;
+
+                return true;
+            }
+
+            if (Slot < 0)
+                return false;
+
+            auto Size = (uint8_t)Target.size;
+            FRegister Output;
+
+            switch (Mnemonic)
+            {
+            case ZYDIS_MNEMONIC_MOV:
+            case ZYDIS_MNEMONIC_MOVZX:
+                Output = Read(Instruction, Source);
+                break;
+            case ZYDIS_MNEMONIC_AND:
+            case ZYDIS_MNEMONIC_OR:
+            case ZYDIS_MNEMONIC_XOR:
+            case ZYDIS_MNEMONIC_ADD:
+            case ZYDIS_MNEMONIC_SUB:
+                Output = Combine(Mnemonic, Size, Read(Instruction, Target), Read(Instruction, Source));
+                break;
+            case ZYDIS_MNEMONIC_IMUL:
+                Output = Visible == 1 ? FRegister() : Combine(Mnemonic, Size, Read(Instruction, Visible == 3 ? Source : Target), Read(Instruction, Instruction.Operands[Visible - 1]));
+                break;
+            case ZYDIS_MNEMONIC_SHL:
+            case ZYDIS_MNEMONIC_SHR:
+            case ZYDIS_MNEMONIC_ROL:
+            case ZYDIS_MNEMONIC_ROR:
+                if (Visible == 2 && Source.type == ZYDIS_OPERAND_TYPE_IMMEDIATE)
+                    Output = Shift(Mnemonic, Size, Read(Instruction, Target), (uint32_t)Source.imm.value.u & (Size - 1));
+                break;
+            case ZYDIS_MNEMONIC_BSWAP:
+                Output = Swap(Size, Read(Instruction, Target));
+                break;
+            case ZYDIS_MNEMONIC_NOT:
+                Output = Commit(Read(Instruction, Target), FDecoder::EOperation::Not, Size, 0);
+                break;
+            case ZYDIS_MNEMONIC_NEG:
+                Output = Commit(Read(Instruction, Target), FDecoder::EOperation::Neg, Size, 0);
+                break;
+            case ZYDIS_MNEMONIC_INC:
+                Output = Commit(Read(Instruction, Target), FDecoder::EOperation::Add, Size, 1);
+                break;
+            case ZYDIS_MNEMONIC_DEC:
+                Output = Commit(Read(Instruction, Target), FDecoder::EOperation::Sub, Size, 1);
+                break;
+            case ZYDIS_MNEMONIC_LEA:
+                if (Source.mem.base != ZYDIS_REGISTER_NONE && Source.mem.index == ZYDIS_REGISTER_NONE && SlotOf(Source.mem.base) >= 0)
+                    Output = Commit(Registers[SlotOf(Source.mem.base)], FDecoder::EOperation::Add, Size, (uint64_t)Source.mem.disp.value);
+                break;
+            default:
+                break;
+            }
+
+            if (Output.State == EState::Unknown)
+                return false;
+
+            Registers[Slot] = Truncate(Output, Size);
+
+            return true;
+        }
+
+        bool Clobber()
+        {
+            for (auto Slot : { 0, 1, 2, 8, 9, 10, 11 })
+                Registers[Slot] = FRegister();
+
+            return !Result.Count && Registers[Home].State == EState::Value;
+        }
+
+        bool IsMerged() const
+        {
+            return bMerged && !bFull;
+        }
+
+        bool IsMultiplied() const
+        {
+            return !bFull && Result.Count > 1 && Result.Steps[Result.Count - 1].Operation == FDecoder::EOperation::Mul;
+        }
+
+        bool Finish()
+        {
+            int32_t Keys = 0;
+
+            if (Registers[Home].State != EState::Value)
+                return false;
+
+            Flush(Registers[Home], 64);
+
+            for (int32_t Index = 0; Index < Result.Count; Index++)
+                Keys += Result.Steps[Index].Operation == FDecoder::EOperation::Xor || Result.Steps[Index].Operation == FDecoder::EOperation::Add || Result.Steps[Index].Operation == FDecoder::EOperation::Sub || Result.Steps[Index].Operation == FDecoder::EOperation::Mul;
+
+            return !bFull && Keys > 1;
+        }
+
+        FDecoder Result;
+
+    private:
+        enum class EState : uint8_t
+        {
+            Unknown,
+            Constant,
+            Value
+        };
+
+        struct FRegister
+        {
+            EState State = EState::Unknown;
+            uint64_t Constant = 0;
+            std::vector<std::pair<uint32_t, uint64_t>> Terms;
+        };
+
+        static int32_t SlotOf(ZydisRegister Register)
+        {
+            auto Largest = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Register);
+            auto bHigh = Register == ZYDIS_REGISTER_AH || Register == ZYDIS_REGISTER_CH || Register == ZYDIS_REGISTER_DH || Register == ZYDIS_REGISTER_BH;
+
+            return ZydisRegisterGetClass(Largest) == ZYDIS_REGCLASS_GPR64 && !bHigh ? ZydisRegisterGetId(Largest) : -1;
+        }
+
+        FRegister Whole() const
+        {
+            return { EState::Value, 0, { { 0, Width == 64 ? ~0ull : 0xFFFFFFFFull } } };
+        }
+
+        bool Holds(ZydisRegister Register) const
+        {
+            auto Slot = Register == ZYDIS_REGISTER_NONE ? -1 : SlotOf(Register);
+
+            return Slot >= 0 && Registers[Slot].State == EState::Value;
+        }
+
+        bool Reads(const FInstruction& Instruction) const
+        {
+            for (ZyanU8 Index = 0; Index < Instruction.Info.operand_count; Index++)
+            {
+                auto& Operand = Instruction.Operands[Index];
+
+                if ((Operand.type == ZYDIS_OPERAND_TYPE_REGISTER && (Operand.actions & ZYDIS_OPERAND_ACTION_MASK_READ) && Holds(Operand.reg.value)) || (Operand.type == ZYDIS_OPERAND_TYPE_MEMORY && (Holds(Operand.mem.base) || Holds(Operand.mem.index))))
+                    return true;
+            }
+
+            return false;
+        }
+
+        FRegister Read(const FInstruction& Instruction, const ZydisDecodedOperand& Operand) const
+        {
+            if (Operand.type == ZYDIS_OPERAND_TYPE_IMMEDIATE)
+                return { EState::Constant, Operand.imm.value.u, {} };
+
+            if (Operand.type != ZYDIS_OPERAND_TYPE_REGISTER || SlotOf(Operand.reg.value) < 0)
+                return FRegister();
+
+            auto Output = Registers[SlotOf(Operand.reg.value)];
+
+            if (Output.State == EState::Unknown && FindConstant(Begin, Instruction.Address, ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Operand.reg.value), Output.Constant))
+                Output.State = EState::Constant;
+
+            return Truncate(Output, Operand.size);
+        }
+
+        static FRegister Truncate(FRegister Input, uint32_t Size)
+        {
+            auto Mask = Size >= 64 ? ~0ull : (1ull << Size) - 1;
+            std::vector<std::pair<uint32_t, uint64_t>> Terms;
+            Input.Constant &= Mask;
+
+            for (auto [Rotation, Part] : Input.Terms)
+            {
+                auto Found = std::find_if(Terms.begin(), Terms.end(), [Rotation](auto& Term) { return Term.first == (Rotation & 63); });
+
+                if (Found != Terms.end())
+                    Found->second |= Part & Mask;
+                else if (Part & Mask)
+                    Terms.emplace_back(Rotation & 63, Part & Mask);
+            }
+
+            Input.Terms = Terms;
+
+            return Input;
+        }
+
+        bool IsAlone(uint8_t Size, const FRegister& Input) const
+        {
+            return Size == Width && Input.Terms == Whole().Terms && std::count_if(std::begin(Registers), std::end(Registers), [](auto& Register) { return Register.State == EState::Value; }) == 1;
+        }
+
+        FRegister Shift(ZydisMnemonic Mnemonic, uint8_t Size, const FRegister& Input, uint32_t Amount)
+        {
+            if (Input.State != EState::Value)
+                return FRegister();
+
+            if ((Mnemonic == ZYDIS_MNEMONIC_ROL || Mnemonic == ZYDIS_MNEMONIC_ROR) && IsAlone(Size, Input))
+                return Commit(Input, Mnemonic == ZYDIS_MNEMONIC_ROL ? FDecoder::EOperation::Rol : FDecoder::EOperation::Ror, Size, Amount);
+
+            auto Left = Mnemonic == ZYDIS_MNEMONIC_ROR ? (Size - Amount) & (Size - 1) : Amount;
+            FRegister Output = { EState::Value, 0, {} };
+
+            for (auto [Rotation, Part] : Input.Terms)
+            {
+                if (Mnemonic != ZYDIS_MNEMONIC_SHR)
+                    Output.Terms.emplace_back(Rotation + Left, Part << Left);
+
+                if (Mnemonic == ZYDIS_MNEMONIC_SHR)
+                    Output.Terms.emplace_back(Rotation - Amount, Part >> Amount);
+                else if (Mnemonic != ZYDIS_MNEMONIC_SHL && Left)
+                    Output.Terms.emplace_back(Rotation - (Size - Left), Part >> (Size - Left));
+            }
+
+            return Truncate(Output, Size);
+        }
+
+        FRegister Swap(uint8_t Size, const FRegister& Input)
+        {
+            if (Input.State != EState::Value)
+                return FRegister();
+
+            if (IsAlone(Size, Input))
+                return Commit(Input, FDecoder::EOperation::Bswap, Size, 0);
+
+            FRegister Output = { EState::Value, 0, {} };
+
+            for (auto [Rotation, Part] : Input.Terms)
+            {
+                for (int32_t Byte = 0; Byte < Size; Byte += 8)
+                {
+                    auto Distance = Size - 8 - 2 * Byte;
+                    auto Field = Part & (0xFFull << Byte);
+                    Output.Terms.emplace_back(Rotation + (uint32_t)Distance, Distance < 0 ? Field >> -Distance : Field << Distance);
+                }
+            }
+
+            return Truncate(Output, Size);
+        }
+
+        FRegister Combine(ZydisMnemonic Mnemonic, uint8_t Size, FRegister Left, FRegister Right)
+        {
+            if (Left.State == EState::Value && Right.State == EState::Value)
+            {
+                uint64_t Covered = 0;
+                uint64_t Added = 0;
+
+                for (auto& Term : Left.Terms)
+                    Covered |= Term.second;
+
+                for (auto& Term : Right.Terms)
+                    Added |= Term.second;
+
+                if ((Covered & Added) || (Mnemonic != ZYDIS_MNEMONIC_OR && Mnemonic != ZYDIS_MNEMONIC_XOR && Mnemonic != ZYDIS_MNEMONIC_ADD))
+                    return FRegister();
+
+                Left.Terms.insert(Left.Terms.end(), Right.Terms.begin(), Right.Terms.end());
+
+                return Truncate(Left, Size);
+            }
+
+            if (Left.State == EState::Unknown || Right.State == EState::Unknown || (Left.State == EState::Constant && Mnemonic == ZYDIS_MNEMONIC_SUB))
+                return FRegister();
+
+            if (Left.State == EState::Constant)
+                std::swap(Left, Right);
+
+            switch (Mnemonic)
+            {
+            case ZYDIS_MNEMONIC_AND:
+                for (auto& Term : Left.Terms)
+                    Term.second &= Right.Constant;
+
+                return Truncate(Left, Size);
+            case ZYDIS_MNEMONIC_XOR:
+                return Commit(Left, FDecoder::EOperation::Xor, Size, Right.Constant);
+            case ZYDIS_MNEMONIC_ADD:
+                return Commit(Left, FDecoder::EOperation::Add, Size, Right.Constant);
+            case ZYDIS_MNEMONIC_SUB:
+                return Commit(Left, FDecoder::EOperation::Sub, Size, Right.Constant);
+            case ZYDIS_MNEMONIC_IMUL:
+                return Right.Constant & 1 ? Commit(Left, FDecoder::EOperation::Mul, Size, Right.Constant) : FRegister();
+            default:
+                return FRegister();
+            }
+        }
+
+        void Push(FDecoder::EOperation Operation, uint8_t Size, uint64_t Value)
+        {
+            if (Result.Count < (int32_t)std::size(Result.Steps))
+                Result.Steps[Result.Count++] = { Operation, Size, Value };
+            else
+                bFull = true;
+        }
+
+        void Flush(const FRegister& Input, uint8_t Size)
+        {
+            auto Mask = std::min<uint8_t>(Size, Width) == 64 ? ~0ull : 0xFFFFFFFFull;
+
+            if (Input.Terms.size() == 1 && !Input.Terms[0].first && (Input.Terms[0].second & Mask) == Mask)
+                return;
+
+            for (auto [Rotation, Part] : Input.Terms)
+                Push(FDecoder::EOperation::Gather, (uint8_t)Rotation, Part);
+        }
+
+        FRegister Commit(const FRegister& Input, FDecoder::EOperation Operation, uint8_t Size, uint64_t Value)
+        {
+            if (Input.State != EState::Value)
+                return FRegister();
+
+            Flush(Truncate(Input, Size), Size);
+            Push(Operation, Size, Size == 64 ? Value : (uint32_t)Value);
+            Width = Size;
+
+            for (auto& Register : Registers)
+            {
+                if (Register.State == EState::Value)
+                    Register = FRegister();
+            }
+
+            return Whole();
+        }
+
+        const uint8_t* Begin;
+        FRegister Registers[16];
+        uint8_t Width = 64;
+        int32_t Home = 0;
+        bool bMerged = false;
+        bool bFull = false;
+    };
+
+    FDecoder FCode::DecoderTracing() const
+    {
+        FInstruction Instruction;
+        Instruction.Address = Address;
+        auto Begin = FindRange(Address).first;
+        FTracer Tracer(Begin ? Begin : Address);
+
+        if (!Decode(Address, Instruction) || !Tracer.Load(Instruction))
+            return FDecoder();
+
+        auto Next = Address + Instruction.Info.length;
+        const uint8_t* Join = nullptr;
+        auto bTested = false;
+        auto bAway = false;
+
+        for (int32_t Steps = 0; Steps < 128 && Next != Join && Decode(Next, Instruction); Steps++)
+        {
+            Instruction.Address = Next;
+            auto Category = Instruction.Info.meta.category;
+            auto After = Next + Instruction.Info.length;
+
+            if (Category == ZYDIS_CATEGORY_UNCOND_BR && bAway)
+            {
+                Join = Next;
+                break;
+            }
+
+            if (Category == ZYDIS_CATEGORY_COND_BR && bTested && !Join && !bAway && (Instruction.Info.mnemonic == ZYDIS_MNEMONIC_JZ || Instruction.Info.mnemonic == ZYDIS_MNEMONIC_JNZ))
+            {
+                auto Target = After + Instruction.Operands[0].imm.value.s;
+                bAway = Instruction.Info.mnemonic == ZYDIS_MNEMONIC_JNZ;
+                Join = bAway ? nullptr : Target;
+                Next = bAway ? Target : After;
+
+                if (Join && Join <= Next)
+                    return FDecoder();
+
+                continue;
+            }
+
+            if (Category == ZYDIS_CATEGORY_CALL && !bTested && Tracer.Clobber())
+            {
+                Next = After;
+                continue;
+            }
+
+            if (!bTested && Tracer.Tag(Instruction))
+            {
+                bTested = true;
+                Next = After;
+                continue;
+            }
+
+            if (Category == ZYDIS_CATEGORY_COND_BR || Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_CALL || Category == ZYDIS_CATEGORY_RET || !Tracer.Step(Instruction))
+                return !bTested && Tracer.IsMerged() ? Tracer.Result : FDecoder();
+
+            if (!bTested && Tracer.IsMultiplied())
+                return Tracer.Result;
+
+            Next = After;
+        }
+
+        return Join && Next == Join && Tracer.Finish() ? Tracer.Result : FDecoder();
+    }
+
     FDecoder FCode::Decoder() const
     {
         FDecoder Result;
@@ -1603,6 +2068,9 @@ namespace Anchor
 
         if (!Address || !Decode(Address, Load) || Load.Info.operand_count_visible != 2 || Load.Operands[0].type != ZYDIS_OPERAND_TYPE_REGISTER || Load.Operands[1].type != ZYDIS_OPERAND_TYPE_MEMORY)
             return Result;
+
+        if (auto Traced = DecoderTracing(); Traced.Num())
+            return Traced;
 
         auto Register = ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Load.Operands[0].reg.value);
         auto Begin = FindRange(Address).first;
@@ -1699,9 +2167,21 @@ namespace Anchor
 
     uint64_t FDecoder::operator()(uint64_t Value) const
     {
+        uint64_t Source = 0;
+        uint64_t Gathered = 0;
+
         for (int32_t Index = 0; Index < Count; Index++)
         {
             auto& Step = Steps[Index];
+
+            if (Step.Operation == EOperation::Gather)
+            {
+                Source = Index && Steps[Index - 1].Operation == EOperation::Gather ? Source : Value;
+                Gathered = (Index && Steps[Index - 1].Operation == EOperation::Gather ? Gathered : 0) | (std::rotl(Source, Step.Width) & Step.Value);
+                Value = Gathered;
+                continue;
+            }
+
             auto Mask = Step.Width == 64 ? ~0ull : 0xFFFFFFFFull;
             auto Low = Value & Mask;
 
@@ -1739,6 +2219,15 @@ namespace Anchor
                 if (!Low)
                     Low = Step.Value;
                 break;
+            case EOperation::Mul:
+                Low *= Step.Value;
+                break;
+            case EOperation::Tagged:
+                if (!(Low & 1))
+                    return Value;
+                break;
+            default:
+                break;
             }
 
             Value = Low & Mask;
@@ -1749,7 +2238,7 @@ namespace Anchor
 
     int32_t FDecoder::Describe(wchar_t* Text, int32_t Size) const
     {
-        static const wchar_t* const Names[] = { L"xor", L"add", L"sub", L"ror", L"rol", L"not", L"neg", L"bswap", L"test", L"select" };
+        static const wchar_t* const Names[] = { L"xor", L"add", L"sub", L"ror", L"rol", L"not", L"neg", L"bswap", L"test", L"select", L"mul", L"tagged", L"gather" };
         int32_t Length = 0;
 
         if (Size > 0)
@@ -1758,7 +2247,7 @@ namespace Anchor
         for (int32_t Index = 0; Index < Count && Length >= 0 && Length < Size; Index++)
         {
             auto& Step = Steps[Index];
-            auto Written = Step.Operation >= EOperation::Not && Step.Operation != EOperation::Select ? _snwprintf_s(Text + Length, Size - Length, _TRUNCATE, L"%s%s%d", Index ? L", " : L"", Names[(int32_t)Step.Operation], Step.Width) : _snwprintf_s(Text + Length, Size - Length, _TRUNCATE, L"%s%s%d 0x%llX", Index ? L", " : L"", Names[(int32_t)Step.Operation], Step.Width, (unsigned long long)Step.Value);
+            auto Written = ((Step.Operation >= EOperation::Not && Step.Operation <= EOperation::Test) || Step.Operation == EOperation::Tagged) ? _snwprintf_s(Text + Length, Size - Length, _TRUNCATE, L"%s%s%d", Index ? L", " : L"", Names[(int32_t)Step.Operation], Step.Width) : _snwprintf_s(Text + Length, Size - Length, _TRUNCATE, L"%s%s%d 0x%llX", Index ? L", " : L"", Names[(int32_t)Step.Operation], Step.Width, (unsigned long long)Step.Value);
 
             Length = Written < 0 ? Size : Length + Written;
         }

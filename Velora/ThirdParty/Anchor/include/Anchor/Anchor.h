@@ -49,6 +49,7 @@ namespace Anchor
 
     private:
         friend class FCode;
+        friend class FTracer;
 
         enum class EOperation : uint8_t
         {
@@ -61,7 +62,10 @@ namespace Anchor
             Neg,
             Bswap,
             Test,
-            Select
+            Select,
+            Mul,
+            Tagged,
+            Gather
         };
 
         struct FStep
@@ -71,7 +75,7 @@ namespace Anchor
             uint64_t Value;
         };
 
-        FStep Steps[8] = {};
+        FStep Steps[24] = {};
         int32_t Count = 0;
     };
 
@@ -111,6 +115,7 @@ namespace Anchor
 
     private:
         FDecoder DecoderKeepingZero(const uint8_t* Test) const;
+        FDecoder DecoderTracing() const;
 
         const uint8_t* Address;
         bool bEntry;
