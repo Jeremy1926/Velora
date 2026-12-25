@@ -2,12 +2,14 @@
 #include "Movement/FortMovementComp_Character.h"
 #include "Abilities/FortMovementSet.h"
 #include "Pawns/FortPawn.h"
+#include "Containers/Map.h"
 #include "HAL/IConsoleManager.h"
 #include "Templates/SharedPointer.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/WeakObjectPtr.h"
 #include "Scanner.h"
 #include "Detour.h"
 
@@ -303,6 +305,22 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Start()
             .Get();
 
+        struct FMMERuntimeContext
+        {
+            float DeltaTime;
+            float TimeDilation;
+            FWeakObjectPtr RuntimeData;
+        };
+
+        static auto RuntimeAddedLastTickProperty = GetClass()->FindPropertyByName(FName(TEXT("MovementModeExtensionRuntimeAddedLastTick")));
+        static auto LogicClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortMovementMode_BaseExtLogic"));
+        static auto RegisteredLogicProperty = AFortPawn::StaticClass()->FindPropertyByName(FName(TEXT("RegisteredMovementModeExtensionLogic")));
+        static auto OnExtensionPushed = Anchor::Optional<void (*)(UObject*, const FMMERuntimeContext&)>(TEXT("UFortMovementMode_BaseExtLogic::OnExtensionPushed"))
+            .If(LogicClass && RegisteredLogicProperty && RuntimeAddedLastTickProperty)
+            .FieldPattern("F3 0F 10 ? %o F3 0F 5D ? ? ? ? ? F3 0F 5F ? ? ? ? ? F3 0F 11 ? %o", LogicClass ? LogicClass->FindPropertyByName(FName(TEXT("MaxSpeedThresholdCombine"))) : nullptr)
+            .Start()
+            .Get();
+
         static int32 ObjectForceManualEndSlot = 0;
         static int32 ObjectCopyFromMoveDataSlot = 0;
 
@@ -365,8 +383,30 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
         {
             for (auto& NewExtension : NewlyPushedObjects)
             {
-                if (auto RuntimeData = CreateRuntimeData(this, &NewExtension.LogicID, NewExtension.RuntimeID))
-                    PushedObjects.Add(RuntimeData);
+                auto RuntimeData = CreateRuntimeData(this, &NewExtension.LogicID, NewExtension.RuntimeID);
+
+                if (!RuntimeData)
+                    continue;
+
+                PushedObjects.Add(RuntimeData);
+
+                if (!OnExtensionPushed)
+                    continue;
+
+                for (auto ReceivedData : ReceivedObjects)
+                {
+                    if (ObjectCopyFromMoveDataSlot && ReceivedData && *LogicID->ContainerPtrToValuePtr<int32>(ReceivedData) == NewExtension.LogicID && !((*RuntimeID->ContainerPtrToValuePtr<uint8>(ReceivedData) ^ NewExtension.RuntimeID) & RuntimeIDMask))
+                        Scanner::Virtual<void (*)(UObject*, const UObject*)>(RuntimeData, ObjectCopyFromMoveDataSlot)(RuntimeData, ReceivedData);
+                }
+
+                RuntimeAddedLastTickProperty->ContainerPtrToValuePtr<TArray<UObject*>>(this)->Add(RuntimeData);
+
+                auto Logic = RegisteredLogicProperty->ContainerPtrToValuePtr<TMap<int32, UObject*>>(Owner)->Find(NewExtension.LogicID);
+
+                UE_LOG(LogVelora, Log, TEXT("Pushing movement mode extension %s, runtime id %d, logic %s"), *RuntimeData->GetName(), NewExtension.RuntimeID, Logic && *Logic ? *(*Logic)->GetName() : TEXT("None"));
+
+                if (Logic && *Logic)
+                    OnExtensionPushed(*Logic, FMMERuntimeContext{ 0.0f, 1.0f, RuntimeData });
             }
 
             for (auto PushedData : PushedObjects)
