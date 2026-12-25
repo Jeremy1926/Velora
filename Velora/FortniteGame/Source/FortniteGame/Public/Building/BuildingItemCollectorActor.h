@@ -5,10 +5,12 @@
 #include "Math/Vector.h"
 #include "UObject/NameTypes.h"
 
+class AController;
 class AFortPlayerController;
 class UFortWorldItemDefinition;
 class UScriptStruct;
 struct FFortItemEntry;
+struct FItemVariantHandle;
 struct FScalableFloat;
 
 struct FColletorUnitInfo
@@ -43,6 +45,14 @@ public:
     void BeginPlay();
 
     void AthenaPostApplyPlaylistDataTables();
+
+    int32 GetDepositGoal(AFortPlayerController* Player, UFortWorldItemDefinition* Item);
+
+    int32 GetDepositedAmount(AFortPlayerController* Player, UFortWorldItemDefinition* Item);
+
+    void DepositItem(AFortPlayerController* Player, UFortWorldItemDefinition* Item);
+
+    static int32 RemoveDepositItem(AController* Player, const FItemVariantHandle& ItemVariantHandle);
 
     void CheckDepositGoalReached(AFortPlayerController* Player, UFortWorldItemDefinition* Item);
 

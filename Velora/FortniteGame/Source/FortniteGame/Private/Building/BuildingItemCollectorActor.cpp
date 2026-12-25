@@ -31,6 +31,8 @@ struct FPendingOutput
 };
 
 static TArray<FPendingOutput> PendingOutputs;
+static AFortPlayerController* DepositingPlayer = nullptr;
+static int32 DepositAmount = 0;
 
 
 UScriptStruct* FColletorUnitInfo::StaticStruct()
@@ -209,6 +211,79 @@ void ABuildingItemCollectorActor::AthenaPostApplyPlaylistDataTables()
     }
 
     ForceNetUpdate();
+}
+
+int32 ABuildingItemCollectorActor::GetDepositGoal(AFortPlayerController* Player, UFortWorldItemDefinition* Item)
+{
+    static auto GetDepositGoal = Anchor::Function<int32 (*)(ABuildingItemCollectorActor*, AFortPlayerController*, UFortWorldItemDefinition*)>(TEXT("ABuildingItemCollectorActor::GetDepositGoal"))
+        .Native(TEXT("/Script/FortniteGame.BuildingItemCollectorActor:GetDepositGoal"))
+        .Get();
+
+    return GetDepositGoal(this, Player, Item);
+}
+
+int32 ABuildingItemCollectorActor::GetDepositedAmount(AFortPlayerController* Player, UFortWorldItemDefinition* Item)
+{
+    static auto GetDepositedAmount = Anchor::Function<int32 (*)(ABuildingItemCollectorActor*, AFortPlayerController*, UFortWorldItemDefinition*)>(TEXT("ABuildingItemCollectorActor::GetDepositedAmount"))
+        .Native(TEXT("/Script/FortniteGame.BuildingItemCollectorActor:GetDepositGoal"))
+        .Reference("call 0x*; *; *; *; *; call 0x*; sub ebx, eax")
+        .Find("call 0x*; sub ebx, eax")
+        .Target()
+        .Get();
+
+    return GetDepositedAmount(this, Player, Item);
+}
+
+void ABuildingItemCollectorActor::DepositItem(AFortPlayerController* Player, UFortWorldItemDefinition* Item)
+{
+    DETOUR(ABuildingItemCollectorActor, DepositItem, Anchor::Hook()
+        .If(FColletorUnitInfo::StaticStruct())
+        .If(::Anchor::Exists()
+            .Native(TEXT("/Script/FortniteGame.BuildingItemCollectorActor:GetDepositGoal"))
+            .Reference("call 0x*; *; *; *; *; call 0x*; sub ebx, eax")
+            .Find("sub ebx, eax")
+            .Find("call 0x*")
+            .Target()
+            .Find("call 0x*; mov esi, eax; test eax, eax; jle 0x*")
+            .Target()
+            .Has("call 0x*; xor eax, eax")
+            .Or()
+            .Native(TEXT("/Script/FortniteGame.BuildingItemCollectorActor:GetDepositGoal"))
+            .Reference("call 0x*; *; *; *; *; call 0x*; sub ebx, eax")
+            .Find("sub ebx, eax")
+            .Find("call 0x*")
+            .Target()
+            .Find("call 0x*; test eax, eax; mov esi, eax; jle 0x*")
+            .Target()
+            .Has("call 0x*; xor eax, eax")
+            .Get())
+        .Native(TEXT("/Script/FortniteGame.BuildingItemCollectorActor:GetDepositGoal"))
+        .Reference("call 0x*; *; *; *; *; call 0x*; sub ebx, eax")
+        .Find("sub ebx, eax")
+        .Find("call 0x*")
+        .Optional()
+        .AtCall());
+
+    DepositingPlayer = Player;
+    DepositAmount = GetDepositGoal(Player, Item) - GetDepositedAmount(Player, Item);
+
+    Original(Player, Item);
+
+    DepositingPlayer = nullptr;
+}
+
+int32 ABuildingItemCollectorActor::RemoveDepositItem(AController* Player, const FItemVariantHandle& ItemVariantHandle)
+{
+    DETOUR(ABuildingItemCollectorActor, RemoveDepositItem, Anchor::Hook()
+        .At(DETOUR_ORIGINAL(ABuildingItemCollectorActor, DepositItem))
+        .Find("call 0x*; mov esi, eax; test eax, eax; jle 0x*")
+        .Or()
+        .At(DETOUR_ORIGINAL(ABuildingItemCollectorActor, DepositItem))
+        .Find("call 0x*; test eax, eax; mov esi, eax; jle 0x*")
+        .Optional()
+        .AtCall());
+
+    return DepositAmount > 0 ? UFortKismetLibrary::RemoveItemFromPlayer(DepositingPlayer, ItemVariantHandle, DepositAmount, false) : 0;
 }
 
 void ABuildingItemCollectorActor::CheckDepositGoalReached(AFortPlayerController* Player, UFortWorldItemDefinition* Item)
