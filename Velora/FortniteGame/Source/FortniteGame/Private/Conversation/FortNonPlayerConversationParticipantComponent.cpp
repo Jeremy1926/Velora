@@ -135,7 +135,7 @@ FGameplayTag UFortNonPlayerConversationParticipantComponent::GetServiceProviderT
     if (auto NPCConversationParticipantComponent = Cast<UFortNPCConversationParticipantComponent>(this))
         return NPCConversationParticipantComponent->GetNPCTag();
 
-    static auto ServiceProviderIDTag = StaticClass()->FindPropertyByName(FName(TEXT("ServiceProviderIDTag")));
+    static auto ServiceProviderIDTag = StaticClass()->FindPropertyByName(FName(TEXT("ServicePricingKeyRemappingsTag"))) ? StaticClass()->FindPropertyByName(FName(TEXT("ServiceProviderIDTag"))) : nullptr;
 
     const FGameplayTag ProviderIDTag = ServiceProviderIDTag ? ServiceProviderIDTag->GetPropertyValue_InContainer<FGameplayTag>(this) : FGameplayTag();
 
