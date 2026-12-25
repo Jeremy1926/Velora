@@ -85,7 +85,7 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
     {
         State = TEXT("Not Started");
     }
-    else if (auto GameFeaturePluginManager = GIsServer ? nullptr : UFortGameFeaturePluginManager::Get(); GameFeaturePluginManager && !GameFeaturePluginManager->LoadDeferredBuiltInGameFeaturePlugins())
+    else if (auto GameFeaturePluginManager = GIsServer ? nullptr : UFortGameFeaturePluginManager::Get(); GameFeaturePluginManager && !GameFeaturePluginManager->InstallBattleRoyale())
     {
         State = TEXT("Loading Plugins");
     }

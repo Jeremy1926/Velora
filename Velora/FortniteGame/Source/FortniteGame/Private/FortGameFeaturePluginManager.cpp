@@ -4,8 +4,11 @@
 #include "GameFeaturesSubsystem.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
+#include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
+
+static bool bBattleRoyaleInstalled = false;
 
 UClass* UFortGameFeaturePluginManager::StaticClass()
 {
@@ -26,35 +29,60 @@ UFortGameFeaturePluginManager* UFortGameFeaturePluginManager::Get()
     return GameFeaturesSubsystem ? Cast<UFortGameFeaturePluginManager>(GameFeaturesSubsystem->GetGameSpecificPolicies()) : nullptr;
 }
 
-bool UFortGameFeaturePluginManager::LoadDeferredBuiltInGameFeaturePlugins()
+bool UFortGameFeaturePluginManager::IsLoadingBuiltInGameFeaturePlugins() const
 {
-    static auto LoadDeferredBuiltInGameFeaturePlugins = Anchor::Function<void (*)(UFortGameFeaturePluginManager*)>(TEXT("UFortGameFeaturePluginManager::LoadDeferredBuiltInGameFeaturePlugins"))
-        .Pattern("E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 80 BE ? ? 00 00 00 0F 85 ? ? ? ? C6 86 ? ? 00 00 01 80 3D ? ? ? ? 04")
+    static auto NumBuiltInGameFeaturePluginLoads = Anchor::Offset(TEXT("UFortGameFeaturePluginManager::NumBuiltInGameFeaturePluginLoads"))
+        .String(TEXT("LoadBuiltInGameFeaturePlugins"))
         .Start()
+        .Find("inc dword ptr [rcx+0x*]")
         .Optional()
         .Get();
 
-    if (!LoadDeferredBuiltInGameFeaturePlugins)
+    return NumBuiltInGameFeaturePluginLoads > 0 && *(const int32*)((const uint8*)this + NumBuiltInGameFeaturePluginLoads) > 0;
+}
+
+void UFortGameFeaturePluginManager::OnBattleRoyaleInstalled(const void* Result)
+{
+    UE_LOG(LogVelora, Log, TEXT("Battle Royale game features installed"));
+
+    bBattleRoyaleInstalled = true;
+}
+
+bool UFortGameFeaturePluginManager::InstallBattleRoyale()
+{
+    static auto InitialAllowedClientBuiltInGFPRoots = StaticClass()->FindPropertyByName(FName(TEXT("InitialAllowedClientBuiltInGFPRoots")));
+    static bool bRequested = false;
+    static bool bLoadStarted = false;
+
+    if (!InitialAllowedClientBuiltInGFPRoots)
         return true;
 
-    static auto DeferredLoadState = (int32)Anchor::Offset(TEXT("UFortGameFeaturePluginManager::DeferredLoadState"))
-        .At((const void*)LoadDeferredBuiltInGameFeaturePlugins)
-        .Find("cmp byte ptr [r*+0x*], 0x0; jnz 0x*")
-        .Disp();
+    if (IsLoadingBuiltInGameFeaturePlugins())
+        return false;
 
-    if (DeferredLoadState <= 0)
-        return true;
-
-    auto& State = *((uint8*)this + DeferredLoadState);
-
-    if (State == 0)
+    if (!bRequested)
     {
-        LoadDeferredBuiltInGameFeaturePlugins(this);
+        bRequested = true;
 
-        UE_LOG(LogVelora, Log, TEXT("Loading the deferred game feature plugins, state %d"), State);
+        TArray<FString> VerseURIs;
+        VerseURIs.Add(FString(TEXT("/Fortnite.com/GameFeatures/BRRoot")));
+
+        if (!UFortGlobals::InstallVerseURIs(VerseURIs, TDelegate<void(const void*)>::CreateStatic(&OnBattleRoyaleInstalled)))
+            bBattleRoyaleInstalled = bLoadStarted = true;
+
+        return bLoadStarted;
     }
 
-    return State != 1;
+    if (!bBattleRoyaleInstalled)
+        return false;
+
+    if (!bLoadStarted)
+    {
+        bLoadStarted = true;
+        return false;
+    }
+
+    return true;
 }
 
 void UFortGameFeaturePluginManager::GetGameFeatureDataForActivePlugins(TArray<UFortGameFeatureData*>& OutGameFeatureDatas) const

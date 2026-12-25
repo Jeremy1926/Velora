@@ -12,7 +12,12 @@ public:
 
     static UFortGameFeaturePluginManager* Get();
 
-    bool LoadDeferredBuiltInGameFeaturePlugins();
+    bool IsLoadingBuiltInGameFeaturePlugins() const;
+
+    bool InstallBattleRoyale();
 
     void GetGameFeatureDataForActivePlugins(TArray<UFortGameFeatureData*>& OutGameFeatureDatas) const;
+
+private:
+    static void OnBattleRoyaleInstalled(const void* Result);
 };

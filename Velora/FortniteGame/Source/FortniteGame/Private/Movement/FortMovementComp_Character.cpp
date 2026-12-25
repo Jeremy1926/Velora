@@ -396,7 +396,17 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
                 }
 
                 if (ObjectForceManualEndSlot && (bEndedOnClient || (!bUpdateReceived && EndOnServerIfNoUpdateReceived && EndOnServerIfNoUpdateReceived->GetInt() != 0 && Owner->GetRemoteRole() == ROLE_AutonomousProxy)))
+                {
+                    UE_LOG(LogVelora, Log, TEXT("Ending movement mode extension %s, logic id %d, runtime id %d, ended on client %d, updates received %d"), *PushedData->GetName(), *LogicID->ContainerPtrToValuePtr<int32>(PushedData), *RuntimeID->ContainerPtrToValuePtr<uint8>(PushedData), bEndedOnClient, ReceivedObjects.Num());
+
+                    for (auto ReceivedData : ReceivedObjects)
+                    {
+                        if (ReceivedData)
+                            UE_LOG(LogVelora, Log, TEXT("Received logic id %d, runtime id %d"), *LogicID->ContainerPtrToValuePtr<int32>(ReceivedData), *RuntimeID->ContainerPtrToValuePtr<uint8>(ReceivedData));
+                    }
+
                     Scanner::Virtual<void (*)(UObject*)>(PushedData, ObjectForceManualEndSlot)(PushedData);
+                }
             }
         }
 
