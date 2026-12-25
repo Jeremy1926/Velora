@@ -535,11 +535,6 @@ void AFortPlayerControllerAthena::ServerUpdateLevelStreamingHandshakeData_Implem
         .Find("sbb r*, *")
         .Find("call [rax+0x*]")
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
-        .Or()
-        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerUpdateLevelStreamingHandshakeData"))
-        .Find("sbb r*, *")
-        .Find("call [rax+0x*]", 2)
-        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
         .Optional()
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
 

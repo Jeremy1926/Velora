@@ -101,10 +101,6 @@ EObjectFlags UObjectBase::GetFlags() const
 {
     static auto Flags = Anchor::Field<EObjectFlags>(TEXT("UObjectBase::ObjectFlags"))
         .If(FField::IsClassEncoded())
-        .Pattern("40 53 48 83 EC 20 48 8D 59 ? 48 83 3B 00 74 ? 8B 41 ? 33 D2 0F BA E0 1C")
-        .Find("mov eax, [rcx+0x*]")
-        .Or()
-        .If(FField::IsClassEncoded())
         .String(TEXT("(garbage) "))
         .Last("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov r*, [rsp+0x*]; mov e*, [r*+0x*]; mov [rsp+0x*], e*")
         .Find("mov e*, [r*+0x*]")

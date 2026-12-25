@@ -3880,11 +3880,6 @@ void AFortPlayerController::ServerFinishedLevelStreaming_Implementation(UActorCo
         .Find("sbb r*, *")
         .Find("call [rax+0x*]")
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
-        .Or()
-        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerFinishedLevelStreaming"))
-        .Find("sbb r*, *")
-        .Find("call [rax+0x*]", 2)
-        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
         .Optional()
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
 

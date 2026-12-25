@@ -195,14 +195,6 @@ UObject* StaticConstructObject_Internal(UClass* Class, UObject* InOuter, FName N
         .Or()
         .Pattern("8B 81 80 00 00 00 33 DB ? 8B 51 08 ? 8B 29 ? 8D 4B 2A ? 8B 79 14 ? 8B F1 ? 8B 61 20")
         .Start()
-        .Or()
-        .Exec(TEXT("/Script/Engine.GameplayStatics:SpawnObject"))
-        .Find("mov rdx, *; lea rcx, [rsp+0x*]; call 0x*")
-        .Find("call 0x*")
-        .Target()
-        .Find("mov dword ptr [rsp+0x*], 0x1000000; mov byte ptr [rsp+0x*], 0x0; call 0x*")
-        .Find("call 0x*")
-        .Target()
         .Get();
 
     if (StaticConstructObject_InternalWithParams)
@@ -257,14 +249,6 @@ UObject* StaticConstructObject_Internal(UClass* Class, UObject* InOuter, FName N
         .Target()
         .FindCallToString(TEXT("NewObject with empty name can't be used to create default subobjects (inside of UObject derived class constructor) as it produces inconsistent object names. Use ObjectInitializer.CreateDefaultSubobject<> instead."))
         .Start()
-        .Or()
-        .Exec(TEXT("/Script/Engine.GameplayStatics:SpawnObject"))
-        .Find("mov rdx, *; lea rcx, [rsp+0x*]; call 0x*")
-        .Find("call 0x*")
-        .Target()
-        .Find("mov r9d, 0x1000000")
-        .Find("call 0x*")
-        .Target()
         .Get();
 
     if (NewObject && FName::IsOutlineNumber() && InternalSetFlags == EInternalObjectFlags::None && !bCopyTransientsFromClassDefaults && !InstanceGraph && !bAssumeTemplateIsArchetype)

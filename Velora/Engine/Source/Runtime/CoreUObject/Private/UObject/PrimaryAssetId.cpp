@@ -85,12 +85,6 @@ FPrimaryAssetId FPrimaryAssetId::ParseTypeAndName(const FString& TypeAndName)
         .Target()
         .Find("call 0x*")
         .Target()
-        .Or()
-        .Pattern("66 83 38 3A 74 ? FF C7 48 83 C0 02 3B FE 72 ? 83 21 00 83 61 04 00")
-        .Start()
-        .Or()
-        .Pattern("66 83 38 3A 74 ? FF C7 48 83 E8 FE 3B FE 72 ? 83 21 00 83 61 04 00")
-        .Start()
         .Get();
 
     ParseTypeAndNameView(&Result, *TypeAndName, TypeAndName.Len());

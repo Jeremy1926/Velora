@@ -184,18 +184,6 @@ int32 UStruct::GetPropertiesSize() const
         .Last("mov *, [r*+0x*]; ror *, 0x*")
         .Decoded()
         .Or()
-        .String(TEXT("STAT_AllocateObject"))
-        .Start()
-        .Find("movsx e*, word ptr [r*+0x*]; mov e*, 0x4; cmp e*, e*; cmovl e*, e*")
-        .Last("mov *, [r*+0x*]; xor *, 0x*")
-        .Decoded()
-        .Or()
-        .String(TEXT("STAT_AllocateObject"))
-        .Start()
-        .Find("movsx e*, word ptr [r*+0x*]; cmp e*, e*; cmovl e*, e*")
-        .Last("mov *, [r*+0x*]; ror *, 0x*")
-        .Decoded()
-        .Or()
         .If(FField::IsClassEncoded())
         .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
         .Find("sbb r*, 0xffffffffffffffff")
@@ -248,24 +236,36 @@ int32 UStruct::GetPropertiesSize() const
     if (PropertiesSize)
         return PropertiesSize(this) + (AlignedBias ? (int32)AlignedBias + 1 : 0);
 
+    static auto NegatedSize = Anchor::Offset(TEXT("UStruct::PropertiesSize"))
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("movsx e*, word ptr [r*+0x*]; mov e*, e*; sub e*, [r*+0x*]; add e*, 0x*")
+        .Find("sub e*, [r*+0x*]; add e*, 0x*")
+        .Optional()
+        .Disp();
+
+    if (NegatedSize)
+    {
+        static auto NegatedBias = Anchor::Offset(TEXT("UStruct::PropertiesSize negated bias"))
+            .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+            .Find("sbb r*, 0xffffffffffffffff")
+            .Find("call 0x*")
+            .Target()
+            .Find("sub e*, [r*+0x*]; add e*, 0x*")
+            .Find("add e*, 0x*")
+            .Value();
+
+        return (int32)NegatedBias + 1 - *(const int32*)((const uint8*)this + NegatedSize);
+    }
+
     return FField::StaticClass() ? ((const UStruct*)((const uint8*)GetStruct() + sizeof(FField*)))->PropertiesSize : GetStruct()->PropertiesSize;
 }
 
 int32 UStruct::GetMinAlignment() const
 {
-    static auto ShortMinAlignment = Anchor::Field<int16>(TEXT("UStruct::MinAlignment"))
-        .String(TEXT("STAT_AllocateObject"))
-        .Start()
-        .Find("movsx *, word ptr [r*+0x*]; *; cmp *, e*; cmovl *, e*")
-        .Or()
-        .String(TEXT("STAT_AllocateObject"))
-        .Start()
-        .Find("movsx *, word ptr [r*+0x*]; cmp *, e*; cmovl *, e*")
-        .Get();
-
-    if (ShortMinAlignment)
-        return ShortMinAlignment(this);
-
     static auto PackedAlignment = Anchor::Offset(TEXT("UStruct::MinAlignment"))
         .If(FField::IsClassEncoded())
         .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))

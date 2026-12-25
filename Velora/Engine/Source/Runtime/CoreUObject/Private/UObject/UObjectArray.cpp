@@ -144,22 +144,12 @@ FUObjectItem* FUObjectArray::IndexToObject(int32 Index)
         .Optional()
         .Stride();
 
-    static auto PackedItemSize = Anchor::Offset(TEXT("sizeof(FUObjectItem)"))
-        .If(!Objects)
-        .String(TEXT("UObject serial numbers overflowed (trying to allocate serial number %d)."))
-        .Start()
-        .Find("cmp e*, [0x*]; jnl 0x*")
-        .Find("movzx e*, *; shr r*, 0x10; lea r*, [r*+r*4]; mov r*, [0x*]; mov r*, [r*+r*8]; lea r*, [r*+r*4]")
-        .Optional()
-        .Stride();
     if (Index >= GetObjectArrayNum())
         return nullptr;
 
     if (Objects && ChunkShift && ItemSize)
         return (FUObjectItem*)((uint8*)Objects(&ObjObjects)[Index >> ChunkShift] + (Index & ((1 << ChunkShift) - 1)) * ItemSize);
 
-    if (PackedItemSize)
-        return (FUObjectItem*)((uint8*)((const FChunkedFixedUObjectArray&)ObjObjects).Objects[Index >> 16] + (Index & 0xFFFF) * PackedItemSize);
     auto& Version = FEngineVersion::Current();
 
     return const_cast<FUObjectItem*>(Version.GetMajor() > 4 || Version.GetMinor() >= 21 ? &((const FChunkedFixedUObjectArray&)ObjObjects)[Index] : &ObjObjects[Index]);
@@ -225,12 +215,6 @@ int32 FUObjectArray::AllocateSerialNumber(int32 Index)
         .Find("mov r*, [0x*]")
         .Decoded()
         .Find("mov e*, [r*]; test e*, e*")
-        .Or()
-        .String(TEXT("UObject serial numbers overflowed (trying to allocate serial number %d)."))
-        .Start()
-        .Find("cmp e*, [0x*]; jnl 0x*")
-        .Find("movzx e*, *; shr r*, 0x10; lea r*, [r*+r*4]; mov r*, [0x*]; mov r*, [r*+r*8]; lea r*, [r*+r*4]")
-        .Find("mov e*, [r*+0x*]; test e*, e*")
         .Get();
 
     auto SerialNumberPtr = (volatile long*)((uint8*)IndexToObject(Index) + (SerialNumberField ? SerialNumberField.Offset : (int32)offsetof(FUObjectItem, SerialNumber)));
@@ -285,18 +269,12 @@ int32 FUObjectItem::GetSerialNumber() const
         .Find("mov r*, [0x*]")
         .Decoded()
         .Find("mov e*, [r*]; test e*, e*")
-        .Or()
-        .String(TEXT("UObject serial numbers overflowed (trying to allocate serial number %d)."))
-        .Start()
-        .Find("cmp e*, [0x*]; jnl 0x*")
-        .Find("movzx e*, *; shr r*, 0x10; lea r*, [r*+r*4]; mov r*, [0x*]; mov r*, [r*+r*8]; lea r*, [r*+r*4]")
-        .Find("mov e*, [r*+0x*]; test e*, e*")
         .Get();
 
     return SerialNumberField ? SerialNumberField(this) : SerialNumber;
 }
 
-int32 FUObjectItem::GetFlagsOffset()
+UObjectBase* FUObjectItem::GetObject() const
 {
     static auto FlagsAndRefCount = Anchor::Field<uint64>(TEXT("FUObjectItem::FlagsAndRefCount"))
         .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
@@ -307,59 +285,6 @@ int32 FUObjectItem::GetFlagsOffset()
         .Find("mov r*, [r*]")
         .Get();
 
-    if (FlagsAndRefCount)
-        return FlagsAndRefCount.Offset + (int32)sizeof(int32);
-    static auto PackedFlagsField = Anchor::Field<int32>(TEXT("FUObjectItem::FlagsAndRefCount"))
-        .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
-        .Start()
-        .Find("and edx, 0x3fff")
-        .Last("mov ?dx, [r*")
-        .Or()
-        .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
-        .Start()
-        .Find("and eax, 0x3fff")
-        .Last("mov ?ax, [r*")
-        .Or()
-        .String(TEXT("Changing GameSessionId from '%s' to '%s'"))
-        .Start()
-        .Find("mov ecx, [r*+0x*]; mov eax, [r*]; and ecx, 0x3fff")
-        .Get();
-
-    static auto bRefCountFirst = Anchor::Exists()
-        .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
-        .Start()
-        .Find("and edx, 0x3fff")
-        .Last("mov ?dx, [r*")
-        .Is("mov r*")
-        .Or()
-        .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
-        .Start()
-        .Find("and eax, 0x3fff")
-        .Last("mov ?ax, [r*")
-        .Is("mov r*")
-        .Get();
-
-    if (PackedFlagsField)
-        return PackedFlagsField.Offset + (bRefCountFirst ? (int32)sizeof(int32) : 0);
-
-    static auto FlagsField = Anchor::Field<int32>(TEXT("FUObjectItem::Flags"))
-        .If(FField::IsClassEncoded())
-        .String(TEXT("(garbage) "))
-        .Last("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov r*, [rsp+0x*]; mov e*, [r*+0x*]; mov [rsp+0x*], e*")
-        .Or()
-        .String(TEXT("STAT_AllocateObject"))
-        .Start()
-        .Find("cmp *, e*; jnl 0x*")
-        .Find("mov r*, [0x*]")
-        .Decoded()
-        .Find("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov e*, [r*+0x*]")
-        .Get();
-
-    return FlagsField ? FlagsField.Offset : (int32)offsetof(FUObjectItem, Flags);
-}
-
-UObjectBase* FUObjectItem::GetObject() const
-{
     static auto ObjectPtrLow = Anchor::Field<uint32>(TEXT("FUObjectItem::ObjectPtrLow"))
         .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
         .Start()
@@ -368,27 +293,10 @@ UObjectBase* FUObjectItem::GetObject() const
         .Find("xor e*, e*")
         .Find("* e*, [r*+0x*]")
         .Decoded()
-        .Or()
-        .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
-        .Start()
-        .Find("and edx, 0x3fff")
-        .Last("mov eax, [r*")
-        .Decoded()
-        .Or()
-        .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
-        .Start()
-        .Find("and eax, 0x3fff")
-        .Last("mov edx, [r*")
-        .Decoded()
-        .Or()
-        .String(TEXT("Changing GameSessionId from '%s' to '%s'"))
-        .Start()
-        .Find("mov ecx, [r*+0x*]; mov eax, [r*]; and ecx, 0x3fff")
-        .Find("mov eax, [r*]")
         .Get();
 
-    if (ObjectPtrLow)
-        return (UObjectBase*)(((uint64)(*(const uint32*)((const uint8*)this + GetFlagsOffset()) & 0x3FFF) << 32 | ObjectPtrLow(this)) << 3);
+    if (FlagsAndRefCount && ObjectPtrLow)
+        return (UObjectBase*)(((FlagsAndRefCount(this) & 0x3FFF00000000) | ObjectPtrLow(this)) << 3);
 
     static auto ObjectField = Anchor::Field<UObjectBase*>(TEXT("FUObjectItem::Object"))
         .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
@@ -421,12 +329,65 @@ UObjectBase* FUObjectItem::GetObject() const
 
 int32 FUObjectItem::GetFlags() const
 {
-    return *(const int32*)((const uint8*)this + GetFlagsOffset());
+    static auto FlagsAndRefCount = Anchor::Field<uint64>(TEXT("FUObjectItem::FlagsAndRefCount"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("xor e*, e*")
+        .Find("mov r*, [r*]")
+        .Get();
+
+    if (FlagsAndRefCount)
+        return (int32)(FlagsAndRefCount(this) >> 32);
+
+    static auto FlagsField = Anchor::Field<int32>(TEXT("FUObjectItem::Flags"))
+        .If(FField::IsClassEncoded())
+        .String(TEXT("(garbage) "))
+        .Last("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov r*, [rsp+0x*]; mov e*, [r*+0x*]; mov [rsp+0x*], e*")
+        .Or()
+        .String(TEXT("STAT_AllocateObject"))
+        .Start()
+        .Find("cmp *, e*; jnl 0x*")
+        .Find("mov r*, [0x*]")
+        .Decoded()
+        .Find("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov e*, [r*+0x*]")
+        .Get();
+
+    return FlagsField ? FlagsField(this) : Flags;
 }
 
 void FUObjectItem::SetRootSet()
 {
-    *(int32*)((uint8*)this + GetFlagsOffset()) |= int32(EInternalObjectFlags::RootSet);
+    static auto FlagsAndRefCount = Anchor::Field<uint64>(TEXT("FUObjectItem::FlagsAndRefCount"))
+        .String(TEXT("Removing object (0x%016llx) at index %d but the index points to a different object (0x%016llx)!"))
+        .Start()
+        .Has("mov r*, 0x3fff00000000")
+        .Find("cmp e*, e*; jnl 0x*")
+        .Find("xor e*, e*")
+        .Find("mov r*, [r*]")
+        .Get();
+
+    if (FlagsAndRefCount)
+    {
+        *(int32*)((uint8*)this + FlagsAndRefCount.Offset + sizeof(int32)) |= int32(EInternalObjectFlags::RootSet);
+        return;
+    }
+
+    static auto FlagsField = Anchor::Field<int32>(TEXT("FUObjectItem::Flags"))
+        .If(FField::IsClassEncoded())
+        .String(TEXT("(garbage) "))
+        .Last("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov r*, [rsp+0x*]; mov e*, [r*+0x*]; mov [rsp+0x*], e*")
+        .Or()
+        .String(TEXT("STAT_AllocateObject"))
+        .Start()
+        .Find("cmp *, e*; jnl 0x*")
+        .Find("mov r*, [0x*]")
+        .Decoded()
+        .Find("mov e*, [r*+0x*]; mov [rsp+0x*], e*; mov e*, [r*+0x*]")
+        .Get();
+
+    *(int32*)((uint8*)this + (FlagsField ? FlagsField.Offset : (int32)offsetof(FUObjectItem, Flags))) |= int32(EInternalObjectFlags::RootSet);
 }
 
 bool FUObjectItem::IsPendingKill() const
