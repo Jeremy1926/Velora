@@ -9,6 +9,7 @@
 #include "Engine/PackageMapClient.h"
 #include "Engine/ReplicationDriver.h"
 #include "Engine/World.h"
+#include "Containers/ArrayView.h"
 #include "GameFramework/GameNetworkManager.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
@@ -499,6 +500,10 @@ bool UNetDriver::InitListen(FNetworkNotify* InNotify, FURL& ListenURL, bool bReu
         .String(TEXT("RecordReplay: failed to create demo net driver!"))
         .Find("lea r8, [rbp-0x*]; call [rax+0x*]")
         .Find("call [*+0x*]")
+        .Or()
+        .String(TEXT("UNetDriver::InitListen"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
         .Get();
 
     return InitListen(this, InNotify, ListenURL, bReuseAddressAndPort, Error);
@@ -552,6 +557,11 @@ void UNetDriver::SetWorld(UWorld* InWorld)
         .Start()
         .Find("call r8; mov rdx, r*; mov rax, [r*]; mov rcx, r*; call [rax+0x*]")
         .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("UNetDriver::GetSocketSubsystem"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), 0x8)
         .Get();
 
     VirtualSetWorld(this, InWorld);
@@ -570,6 +580,11 @@ void UNetDriver::TickFlush(float DeltaSeconds)
         .String("STAT_NetTickFlush")
         .Start()
         .Log(TEXT("UNetDriver::TickFlush"))
+        .Or()
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
         .Inline());
 
     static auto FlushNetDormancy = THook(TEXT("UNetDriver::FlushActorDormancy"), &UNetDriver::FlushActorDormancy)
@@ -661,6 +676,13 @@ UReplicationSystem* UNetDriver::GetReplicationSystem() const
         .Or()
         .String("STAT_NetTickFlush")
         .Find("mov rcx, [*+0x*]; movapd xmm1, *; call 0x*; mov dword ptr [*+0x*], 0x0; cmp qword ptr [*+0x*], 0x0")
+        .Or()
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Find("test al, al; jnz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Find("cmp qword ptr [r*+0x*], 0x0", 2)
         .Optional()
         .Disp();
 
@@ -696,9 +718,105 @@ void UNetDriver::UpdateIrisReplicationViews() const
         .Find("cmp [*+0x*], *; jz 0x*; cmp [*+0x*], *; jz 0x*; mov rcx, *; call 0x*; lea rdx, [rsp+0x*]; mov rcx, [*+0x*]")
         .Find("call 0x*")
         .Target()
+        .Optional()
         .Get();
 
-    UpdateIrisReplicationViews(this);
+    if (UpdateIrisReplicationViews)
+    {
+        UpdateIrisReplicationViews(this);
+        return;
+    }
+
+    struct FReplicationViewContext
+    {
+        const UE::Net::FReplicationView::FView* DefaultView;
+        bool bIsServer;
+    };
+
+    static auto FillReplicationView = Anchor::Function<void (*)(const FReplicationViewContext&, const TArrayView<UNetConnection*>&, UE::Net::FReplicationView&)>(TEXT("UNetDriver::FillReplicationView"))
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Find("test al, al; jnz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Find("lea rcx, [rsp+0x*]; lea rdx, [rsp+0x*]; lea r*, [rsp+0x*]; mov r8, r*; call 0x*; mov *, [r*+0x*]; mov *, [*]; mov *, [*]")
+        .Call()
+        .Get();
+
+    static auto ConnectionId = Anchor::Offset(TEXT("UNetConnection::ConnectionId"))
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Find("test al, al; jnz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Find("lea rcx, [rsp+0x*]; lea rdx, [rsp+0x*]; lea r*, [rsp+0x*]; mov r8, r*; call 0x*; mov *, [r*+0x*]; mov *, [*]; mov *, [*]")
+        .Find("mov edx, [r*+0x*]")
+        .Disp();
+
+    static auto SetReplicationView = Anchor::Function<void (*)(void*, uint32, const UE::Net::FReplicationView&)>(TEXT("UReplicationSystem::SetReplicationView"))
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Find("test al, al; jnz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Find("lea rcx, [rsp+0x*]; lea rdx, [rsp+0x*]; lea r*, [rsp+0x*]; mov r8, r*; call 0x*; mov *, [r*+0x*]; mov *, [*]; mov *, [*]")
+        .Find("mov edx, [r*+0x*]")
+        .Call()
+        .Get();
+
+    static auto ReplicationSystemInternal = Anchor::Offset(TEXT("UReplicationSystem::ReplicationSystemInternal"))
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Find("test al, al; jnz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Find("lea rcx, [rsp+0x*]; lea rdx, [rsp+0x*]; lea r*, [rsp+0x*]; mov r8, r*; call 0x*; mov *, [r*+0x*]; mov *, [*]; mov *, [*]")
+        .Find("mov edx, [r*+0x*]; mov rcx, [rax+0x*]; mov eax, 0x*; add rcx, rax")
+        .Find("mov rcx, [rax+0x*]")
+        .Optional()
+        .Disp();
+
+    static auto ReplicationConnections = Anchor::Offset(TEXT("FReplicationSystemInternal::Connections"))
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Find("test al, al; jnz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Find("lea rcx, [rsp+0x*]; lea rdx, [rsp+0x*]; lea r*, [rsp+0x*]; mov r8, r*; call 0x*; mov *, [r*+0x*]; mov *, [*]; mov *, [*]")
+        .Find("mov edx, [r*+0x*]; mov rcx, [rax+0x*]; mov eax, 0x*; add rcx, rax")
+        .Find("mov eax, 0x*")
+        .Optional()
+        .Imm();
+
+    if (ConnectionId <= 0)
+        return;
+
+    static auto PlayerCameraManager = StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.Default__PlayerCameraManager"));
+    static auto DefaultFOV = PlayerCameraManager->GetClass()->FindPropertyByName(FName(TEXT("DefaultFOV")));
+
+    UE::Net::FReplicationView::FView DefaultView;
+    DefaultView.FoVRadians = *DefaultFOV->ContainerPtrToValuePtr<float>(PlayerCameraManager) * 0.017453292f;
+
+    const FReplicationViewContext Context = { &DefaultView, IsServer() };
+    void* ReplicationSystem = GetReplicationSystem();
+
+    if (ReplicationSystemInternal && ReplicationConnections)
+        ReplicationSystem = *(uint8**)((uint8*)ReplicationSystem + ReplicationSystemInternal) + ReplicationConnections;
+
+    for (UNetConnection* ClientConnection : const_cast<UNetDriver*>(this)->GetClientConnections())
+    {
+        TArray<UNetConnection*, TInlineAllocator<4>> Connections;
+        Connections.Add(ClientConnection);
+
+        for (UNetConnection* ChildConnection : ClientConnection->GetChildren())
+            Connections.Add(ChildConnection);
+
+        UE::Net::FReplicationView ReplicationView;
+        ReplicationView.Views.Reserve(4);
+
+        FillReplicationView(Context, TArrayView<UNetConnection*>(Connections.GetData(), Connections.Num()), ReplicationView);
+        SetReplicationView(ReplicationSystem, *(uint32*)((uint8*)ClientConnection + ConnectionId), ReplicationView);
+    }
 }
 
 void UNetDriver::SendClientMoveAdjustments()
@@ -796,6 +914,14 @@ void UReplicationSystem::PreSendUpdate(float DeltaSeconds)
         .Is("mov rcx, *; call 0x*; mov rcx, [*+0x*]; movaps xmm1, *; call 0x*")
         .Find("call 0x*", 2)
         .Target()
+        .Or()
+        .String(TEXT("UNetDriver::LowLevelSend"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Find("test al, al; jnz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; cmp qword ptr [r*+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Find("mov rcx, [r*+0x*]; mova* xmm1, xmm*; call 0x*")
+        .Call()
         .Get();
 
     PreSendUpdate(this, DeltaSeconds);
@@ -908,6 +1034,12 @@ void UNetDriver::FlushActorDormancy(AActor* Actor, bool bWasDormInitial)
 bool UNetDriver::IsServer() const
 {
     static auto IsServer = Anchor::VirtualFunction<bool (*)(const UNetDriver*)>(TEXT("UNetDriver::IsServer"))
+        .String(TEXT("UNetDriver::GetSocketSubsystem"))
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__NetDriver"))
+        .SlotShift(TEXT("/Script/Engine.Default__NetDriver"), -0x10)
+        .Is("cmp qword ptr [rcx+0x*], 0x0; setz al; ret")
+        .Or()
         .String(TEXT("STAT_NetTickFlush"))
         .Start()
         .Find("call [rax+0x*]")

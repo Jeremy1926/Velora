@@ -151,6 +151,20 @@ namespace UE::Net
     };
 
     class FNetTokenStore;
+
+    struct FReplicationView
+    {
+        struct FView
+        {
+            uint64 Controller = 0;
+            uint64 ViewTarget = 0;
+            FVector3d Pos = FVector3d(FVector(0.f, 0.f, 0.f));
+            FVector3d Dir = FVector3d(FVector(1.f, 0.f, 0.f));
+            float FoVRadians = 0.f;
+        };
+
+        TArray<FView, TInlineAllocator<4>> Views;
+    };
 }
 
 class UReplicationSystem : public UObject
