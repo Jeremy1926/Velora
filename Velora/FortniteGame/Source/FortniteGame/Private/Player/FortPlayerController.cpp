@@ -2323,12 +2323,12 @@ ABuildingSMActor* AFortPlayerController::ServerCreateBuildingActorInternal(FBuil
 
     FText Message;
 
-    if (bBuildingRestricted)
-        Message = *BuildingIsRestrictedText;
-    else
+    if (!bBuildingRestricted)
         Message = GetErrorMessageFromStructuralQuery(QueryResults);
+    else if (BuildingIsRestrictedText)
+        Message = *BuildingIsRestrictedText;
 
-    if (Message.IsEmpty())
+    if (Message.IsEmpty() && UnableToAfford)
     {
         auto BuildingSMActor = (ABuildingSMActor*)BuildingClass->GetDefaultObject();
 
@@ -2588,14 +2588,18 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
 
     if (!bNeedsRepair && !bHasPermissionToEditWorld)
     {
-        ClientSendMessage(*NoEditPermissionText);
+        if (NoEditPermissionText)
+            ClientSendMessage(*NoEditPermissionText);
+
         TriggerUIFeedbackEvent(FName(TEXT("BuildPreviewUnableToPlace")));
         return;
     }
 
     if ((!bNeedsRepair || bHasPermissionToEditWorld) && BuildingActorToRepair->IsBeingEdited())
     {
-        ClientSendMessage(*BuildingLocked);
+        if (BuildingLocked)
+            ClientSendMessage(*BuildingLocked);
+
         TriggerUIFeedbackEvent(FName(TEXT("BuildPreviewUnableToPlace")));
         return;
     }
@@ -2605,7 +2609,9 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
 
     if (!CanAffordToRepair(BuildingActorToRepair))
     {
-        ClientSendMessage(*UnableToAffordRepair);
+        if (UnableToAffordRepair)
+            ClientSendMessage(*UnableToAffordRepair);
+
         TriggerUIFeedbackEvent(FName(TEXT("BuildPreviewUnableToAfford")));
         return;
     }
