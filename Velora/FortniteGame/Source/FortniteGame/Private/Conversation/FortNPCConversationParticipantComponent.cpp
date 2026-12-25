@@ -64,6 +64,11 @@ void UFortNPCConversationParticipantComponent::UpdateCanStartConversation()
         .Find("setnz *; add [*+0x20], *; mov rax, [*]; mov rcx, *; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortNPCConversationParticipantComponent"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortNPCConversationParticipantComponent:OnBotControllerDBNOStatusChanged"))
+        .Find("setnz *; add [*+0x20], *; mov rax, [*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortNPCConversationParticipantComponent"))
         .Get();
 
     UpdateCanStartConversation(this);
