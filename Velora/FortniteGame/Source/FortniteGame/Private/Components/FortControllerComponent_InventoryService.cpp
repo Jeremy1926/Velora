@@ -7,6 +7,7 @@
 #include "Items/FortResourceItemDefinition.h"
 #include "Pawns/FortPawn.h"
 #include "Player/FortPlayerController.h"
+#include "Containers/UnrealString.h"
 #include "Engine/CurveTable.h"
 #include "GameFramework/Controller.h"
 #include "HAL/IConsoleManager.h"
@@ -126,6 +127,7 @@ int32 UFortControllerComponent_InventoryService::GetCurrencyPayoutsValueForRow(c
 
     static auto Value = FScalableFloat::StaticStruct()->FindPropertyByName(FName(TEXT("Value")));
     static auto Curve = FScalableFloat::StaticStruct()->FindPropertyByName(FName(TEXT("Curve")));
+    static auto RegistryType = FScalableFloat::StaticStruct()->FindPropertyByName(FName(TEXT("RegistryType")));
 
     TArray<uint8> CurrencyPayout;
     CurrencyPayout.AddUninitialized(FScalableFloat::StaticStruct()->GetPropertiesSize());
@@ -137,6 +139,9 @@ int32 UFortControllerComponent_InventoryService::GetCurrencyPayoutsValueForRow(c
     CurrencyPayoutCurve = FCurveTableRowHandle{ CurrencyPayoutTable, RowName };
 
     const float Payout = ((FScalableFloat*)CurrencyPayout.GetData())->GetValueAtLevel(EvalInput);
+
+    if (RegistryType)
+        return CurrencyPayoutTable->FindCurve(RowName, TEXT("UFortControllerComponent_InventoryService::GetCurrencyPayoutsValueForRow")) ? (int32)Payout : 0;
 
     return *(const void* const*)(&CurrencyPayoutCurve + 1) ? (int32)Payout : 0;
 }
