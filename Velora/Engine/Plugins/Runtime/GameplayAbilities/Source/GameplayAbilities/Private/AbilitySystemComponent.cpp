@@ -189,11 +189,17 @@ FGameplayEffectSpecHandle UAbilitySystemComponent::MakeOutgoingSpec(TSubclassOf<
         .Or()
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:MakeOutgoingSpec"))
         .Find("add [*+0x20], *")
-        .Find("lea r8, [rbp*]")
+        .Find("mov [rsp+0x20], *")
+        .Find("call *")
+        .Last("* r8, *")
+        .Is("lea r8, [rbp*]")
         .Or()
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:MakeOutgoingSpec"))
         .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
-        .Find("lea r8, [rsp*]")
+        .Find("mov [rsp+0x20], *")
+        .Find("call *")
+        .Last("* r8, *")
+        .Is("lea r8, [rsp*]")
         .Get();
 
     FGameplayEffectSpecHandle SpecHandle;
@@ -352,11 +358,17 @@ FActiveGameplayEffectHandle UAbilitySystemComponent::BP_ApplyGameplayEffectToTar
         .Or()
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:BP_ApplyGameplayEffectToTarget"))
         .Find("add [*+0x20], *")
-        .Find("lea r8, [rbp*]")
+        .Find("movss [rsp+0x20], xmm*")
+        .Find("call 0x*")
+        .Last("* r8, *")
+        .Is("lea r8, [rbp*]")
         .Or()
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:BP_ApplyGameplayEffectToTarget"))
         .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
-        .Find("lea r8, [rsp*]")
+        .Find("movss [rsp+0x20], xmm*")
+        .Find("call 0x*")
+        .Last("* r8, *")
+        .Is("lea r8, [rsp*]")
         .Get();
 
     FActiveGameplayEffectHandle ActiveGameplayEffectHandle;
@@ -430,11 +442,17 @@ FActiveGameplayEffectHandle UAbilitySystemComponent::BP_ApplyGameplayEffectToSel
         .Or()
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:BP_ApplyGameplayEffectToSelf"))
         .Find("add [*+0x20], *")
-        .Find("lea r8, [rbp*]")
+        .Find("mov [rsp+0x20], *")
+        .Find("call 0x*")
+        .Last("* r8, *")
+        .Is("lea r8, [rbp*]")
         .Or()
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:BP_ApplyGameplayEffectToSelf"))
         .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
-        .Find("lea r8, [rsp*]")
+        .Find("mov [rsp+0x20], *")
+        .Find("call 0x*")
+        .Last("* r8, *")
+        .Is("lea r8, [rsp*]")
         .Get();
 
     FActiveGameplayEffectHandle ActiveGameplayEffectHandle;
