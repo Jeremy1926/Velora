@@ -328,6 +328,21 @@
     <Filter Include="FortniteGame\Plugins\GameFeatures\WeaponMods\Source\WeaponModsCodeRuntime\Private">
       <UniqueIdentifier>{27a88108-92e9-40b9-88fa-7499601737b3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DynamicCapsule">
+      <UniqueIdentifier>{5e096c5f-471a-4d42-a5c3-3ae797aca0d7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source">
+      <UniqueIdentifier>{abf7de0d-8fed-45f0-b983-4a6eef90ca5b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source\DynamicCapsuleCodeRuntime">
+      <UniqueIdentifier>{1ddd4038-afe5-4bd1-9952-baf2588b114e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source\DynamicCapsuleCodeRuntime\Public">
+      <UniqueIdentifier>{e51ef318-24df-4a3a-a879-7d2f978b41d3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source\DynamicCapsuleCodeRuntime\Private">
+      <UniqueIdentifier>{dcff54fc-cd93-49e0-92e8-3ac38e660c4c}</UniqueIdentifier>
+    </Filter>
     <Filter Include="FortniteGame\Plugins\GameFeatures\Milkshake\Source">
       <UniqueIdentifier>{25CF6D73-DE36-4C12-AA20-6CF9A65ED032}</UniqueIdentifier>
     </Filter>
@@ -1869,6 +1884,9 @@
     <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\WeaponMods\Source\WeaponModsCodeRuntime\Public\FortWeaponModStationComponent.h">
       <Filter>FortniteGame\Plugins\GameFeatures\WeaponMods\Source\WeaponModsCodeRuntime\Public</Filter>
     </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source\DynamicCapsuleCodeRuntime\Public\DynamicCapsuleComponent.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source\DynamicCapsuleCodeRuntime\Public</Filter>
+    </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Weapons\FortDecoTool.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Weapons</Filter>
     </ClInclude>
@@ -3064,6 +3082,9 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\WeaponMods\Source\WeaponModsCodeRuntime\Private\FortWeaponModStationComponent.cpp">
       <Filter>FortniteGame\Plugins\GameFeatures\WeaponMods\Source\WeaponModsCodeRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source\DynamicCapsuleCodeRuntime\Private\DynamicCapsuleComponent.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\DynamicCapsule\Source\DynamicCapsuleCodeRuntime\Private</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Weapons\FortDecoTool.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Weapons</Filter>
