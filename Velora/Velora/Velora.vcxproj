@@ -570,6 +570,10 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\AthenaAIServicePlayerBots.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_JumpOffBus.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_PerceptionCheck.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_AlertLevel.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortPawnComponent_AlertLevel.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortAIController.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotAimingDigestedSkillSet.h" />
@@ -1049,6 +1053,10 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\AthenaAIServicePlayerBots.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_JumpOffBus.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_PerceptionCheck.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_AlertLevel.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortPawnComponent_AlertLevel.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortAIController.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotAimingDigestedSkillSet.cpp" />

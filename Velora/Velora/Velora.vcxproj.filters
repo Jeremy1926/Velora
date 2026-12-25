@@ -49,6 +49,9 @@
     <Filter Include="FortniteGame\Source\FortniteAI\Private">
       <UniqueIdentifier>{C8700D49-5ECC-4975-9BD0-4344F9DE1605}</UniqueIdentifier>
     </Filter>
+    <Filter Include="FortniteGame\Source\FortniteAI\Private\AI">
+      <UniqueIdentifier>{20BE10C3-EC07-48B6-AF8C-668F407C8D65}</UniqueIdentifier>
+    </Filter>
     <Filter Include="FortniteGame\Source\FortniteAI\Private\Athena">
       <UniqueIdentifier>{545E8DA0-AE3B-4D64-9EA7-84467ECD20DA}</UniqueIdentifier>
     </Filter>
@@ -57,6 +60,9 @@
     </Filter>
     <Filter Include="FortniteGame\Source\FortniteAI\Public">
       <UniqueIdentifier>{D358CD83-63F8-421C-9F16-4825A8B484BF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Source\FortniteAI\Public\AI">
+      <UniqueIdentifier>{C37CE362-0528-4425-B2BE-B75D16C1C3C1}</UniqueIdentifier>
     </Filter>
     <Filter Include="FortniteGame\Source\FortniteAI\Public\Athena">
       <UniqueIdentifier>{20F6C649-439F-40B7-B89B-01495D4FEB61}</UniqueIdentifier>
@@ -2237,6 +2243,19 @@
       <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Storm.h">
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortAIController.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\AI\FortPawnComponent_AlertLevel.h">
+      <Filter>FortniteGame\Source\FortniteAI\Public\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_AlertLevel.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_PerceptionCheck.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_JumpOffBus.h">
@@ -3551,6 +3570,19 @@
       <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Storm.cpp">
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortAIController.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\AI\FortPawnComponent_AlertLevel.cpp">
+      <Filter>FortniteGame\Source\FortniteAI\Private\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_AlertLevel.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_PerceptionCheck.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_JumpOffBus.cpp">

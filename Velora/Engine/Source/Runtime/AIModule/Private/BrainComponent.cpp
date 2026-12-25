@@ -17,3 +17,10 @@ UBlackboardComponent* UBrainComponent::GetBlackboardComponent() const
 
     return *BlackboardComp->ContainerPtrToValuePtr<UBlackboardComponent*>(this);
 }
+
+AAIController* UBrainComponent::GetAIOwner() const
+{
+    static auto AIOwner = StaticClass()->FindPropertyByName(FName(TEXT("AIOwner")));
+
+    return *AIOwner->ContainerPtrToValuePtr<AAIController*>(this);
+}

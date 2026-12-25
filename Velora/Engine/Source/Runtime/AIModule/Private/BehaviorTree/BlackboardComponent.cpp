@@ -142,6 +142,13 @@ UClass* UBlackboardKeyType_Enum::StaticClass()
     return Class;
 }
 
+UClass* UBlackboardKeyType_Float::StaticClass()
+{
+    static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/AIModule.BlackboardKeyType_Float"));
+
+    return Class;
+}
+
 UClass* UBlackboardKeyType_Vector::StaticClass()
 {
     static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/AIModule.BlackboardKeyType_Vector"));
@@ -176,6 +183,32 @@ FVector UBlackboardComponent::GetValue<UBlackboardKeyType_Vector>(uint16 KeyID) 
     TGameValue<FVector> Value;
 
     return GetValue(this, &Value, KeyID)->Get();
+}
+
+template<>
+bool UBlackboardComponent::SetValue<UBlackboardKeyType_Bool>(uint16 KeyID, bool Value)
+{
+    static auto SetValue = Anchor::Function<bool (*)(UBlackboardComponent*, uint16, bool)>(TEXT("UBlackboardComponent::SetValue<UBlackboardKeyType_Bool>"))
+        .Native(TEXT("/Script/AIModule.BlackboardComponent:SetValueAsBool"))
+        .Find("movzx edx, word ptr [r*]")
+        .Find("jmp 0x*")
+        .Target()
+        .Get();
+
+    return SetValue(this, KeyID, Value);
+}
+
+template<>
+bool UBlackboardComponent::SetValue<UBlackboardKeyType_Float>(uint16 KeyID, float Value)
+{
+    static auto SetValue = Anchor::Function<bool (*)(UBlackboardComponent*, uint16, float)>(TEXT("UBlackboardComponent::SetValue<UBlackboardKeyType_Float>"))
+        .Native(TEXT("/Script/AIModule.BlackboardComponent:SetValueAsFloat"))
+        .Find("movzx edx, word ptr [r*]")
+        .Find("jmp 0x*")
+        .Target()
+        .Get();
+
+    return SetValue(this, KeyID, Value);
 }
 
 template<>

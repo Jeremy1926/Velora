@@ -32,6 +32,14 @@ public:
     static UClass* StaticClass();
 };
 
+class UBlackboardKeyType_Float
+{
+public:
+    typedef float FDataType;
+
+    static UClass* StaticClass();
+};
+
 class UBlackboardKeyType_Object
 {
 public:
@@ -63,6 +71,14 @@ public:
 
     uint16 GetKeyID(const FName& KeyName) const;
 
+    template<class TDataClass>
+    uint16 GetKeyID(const FName& KeyName) const
+    {
+        const uint16 KeyID = GetKeyID(KeyName);
+
+        return KeyID != 0xFFFF && GetKeyType(KeyID) == TDataClass::StaticClass() ? KeyID : 0xFFFF;
+    }
+
     UClass* GetKeyType(uint16 KeyID) const;
 
     UBrainComponent* GetBrainComponent() const;
@@ -89,6 +105,12 @@ bool UBlackboardComponent::SetValue<UBlackboardKeyType_Vector>(uint16 KeyID, FVe
 
 template<>
 FVector UBlackboardComponent::GetValue<UBlackboardKeyType_Vector>(uint16 KeyID) const;
+
+template<>
+bool UBlackboardComponent::SetValue<UBlackboardKeyType_Bool>(uint16 KeyID, bool Value);
+
+template<>
+bool UBlackboardComponent::SetValue<UBlackboardKeyType_Float>(uint16 KeyID, float Value);
 
 template<>
 bool UBlackboardComponent::SetValue<UBlackboardKeyType_Object>(uint16 KeyID, UObject* Value);
