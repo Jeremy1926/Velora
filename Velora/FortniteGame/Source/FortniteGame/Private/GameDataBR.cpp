@@ -67,15 +67,17 @@ UObject* UGameDataBR::GetFortWeaponPickupSpawnAmmoData() const
 const TArray<TAssetPtr<UDataTable>>& UGameDataBR::GetLootTierDataTablesBR() const
 {
     static auto LootTierDataTablesBR = GetClass()->FindPropertyByName(FName(TEXT("LootTierDataTablesBR")));
+    static const TArray<TAssetPtr<UDataTable>> NoTables;
 
-    return *LootTierDataTablesBR->ContainerPtrToValuePtr<TArray<TAssetPtr<UDataTable>>>(this);
+    return LootTierDataTablesBR ? *LootTierDataTablesBR->ContainerPtrToValuePtr<TArray<TAssetPtr<UDataTable>>>(this) : NoTables;
 }
 
 const TArray<TAssetPtr<UDataTable>>& UGameDataBR::GetLootPackageDataTablesBR() const
 {
     static auto LootPackageDataTablesBR = GetClass()->FindPropertyByName(FName(TEXT("LootPackageDataTablesBR")));
+    static const TArray<TAssetPtr<UDataTable>> NoTables;
 
-    return *LootPackageDataTablesBR->ContainerPtrToValuePtr<TArray<TAssetPtr<UDataTable>>>(this);
+    return LootPackageDataTablesBR ? *LootPackageDataTablesBR->ContainerPtrToValuePtr<TArray<TAssetPtr<UDataTable>>>(this) : NoTables;
 }
 
 const TAssetPtr<UClass>* UGameDataBR::GetAIDirectorBR() const
