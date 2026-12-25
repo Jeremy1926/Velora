@@ -311,7 +311,9 @@ int32 UFortAthenaLivingWorldManager::GetEventInstancesOffset()
 {
     static auto bAnchorMissed = StaticClass() && StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned")) && (GetPendingActorSpawnEventRequestsOffset() <= 0 || FLivingWorldEventInstance::GetRespawnTimeOffset() <= 0 || FLivingWorldEventInstance::GetSpawnedActorsOffset() <= 0);
 
-    if (bAnchorMissed)
+    static auto bHasEventRuntimeMap = StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("EventRuntimeMap")));
+
+    if (bAnchorMissed || bHasEventRuntimeMap)
         return 0;
 
     static auto EventInstances = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::EventInstances"))
@@ -528,11 +530,13 @@ void UFortAthenaLivingWorldManager::TickComponent(float DeltaTime, ELevelTick Ti
         .Find("mulss xmm1, *")
         .Find("call [*+0x*]")
         .Or()
+        .If(StaticClass() && (GetEventInstancesOffset() > 0 || HasEventRuntimes()))
         .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*)))
         .Call()
         .Find("mulss xmm1, *")
         .Find("call [*+0x*]")
         .Or()
+        .If(StaticClass() && (GetEventInstancesOffset() > 0 || HasEventRuntimes()))
         .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
         .Find("mulss xmm1, *")
         .Find("call [*+0x*]")
@@ -2622,7 +2626,7 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .Is("push rbx; sub rsp, 0x20; sub rcx, 0x*; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]; xor r11d, r11d")
         .Get();
 
-    return bHasEventRuntimes;
+    return bHasEventRuntimes && !UE::CompactSet::IsEnabled();
 }
 
 const uint8* UFortAthenaLivingWorldManager::GetQueryEventBudget()
