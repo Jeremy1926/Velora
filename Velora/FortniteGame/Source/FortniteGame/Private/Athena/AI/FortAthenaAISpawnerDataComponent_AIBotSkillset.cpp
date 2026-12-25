@@ -35,7 +35,26 @@ void UFortAthenaAISpawnerDataComponent_AIBotSkillset::OnSpawned(APawn* SpawnedPa
         .Or()
         .If(::Anchor::Exists().String(TEXT("UFortAthenaAISpawnerDataComponent_InventoryBase::OnSpawned Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)")).Get() || ::Anchor::Exists().String(TEXT("[%hs] Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)")).Get() || ::Anchor::Exists().String(TEXT("[%s] Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)")).Get())
         .LogSlot(TEXT("UFortAthenaAISpawnerDataComponent::OnSpawned"))
-        .InVTable(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_AIBotSkillset")));
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_AIBotSkillset")), Anchor::Hook()
+        .If(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_PlayerBotSkillset")) && Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_PlayerBotSkillset")) != Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_AIBotSkillset")))
+        .String(TEXT("UFortAthenaAISpawnerDataComponent_InventoryBase::OnSpawned Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)"))
+        .Start()
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_AIBotInventory"))
+        .LogSlot(TEXT("UFortAthenaAISpawnerDataComponent::OnSpawned"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_PlayerBotSkillset"), "ret*")
+        .Or()
+        .String(TEXT("[%hs] Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)"))
+        .Start()
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_AIBotInventory"))
+        .LogSlot(TEXT("UFortAthenaAISpawnerDataComponent::OnSpawned"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_PlayerBotSkillset"), "ret*")
+        .Or()
+        .String(TEXT("[%s] Failed to initialize Inventory on Pawn=%s Controller=%s (Can't create/initialize inventory on AI)"))
+        .Start()
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_AIBotInventory"))
+        .LogSlot(TEXT("UFortAthenaAISpawnerDataComponent::OnSpawned"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_PlayerBotSkillset"), "ret*")
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortAthenaAISpawnerDataComponent_PlayerBotSkillset")));
 
     auto BotController = SpawnedPawn ? Cast<AFortAthenaAIBotController>(SpawnedPawn->GetController()) : nullptr;
 
