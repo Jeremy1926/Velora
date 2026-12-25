@@ -103,12 +103,6 @@ bool UInventoryManagementLibrary::RemoveItem(TScriptInterface<IFortInventoryOwne
     DETOUR(UInventoryManagementLibrary, RemoveItem, Anchor::Hook()
         .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
         .Is("sub rsp, 0x28; cmp qword ptr [rcx], 0x0; jnz 0x*; xor al, al; add rsp, 0x28; ret")
-        .Or()
-        .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
-        .Has("lea rdx, [rsp+0x*]; call [rax+0x*]; mov al, 0x1; jmp 0x*; xor eax, eax")
-        .Or()
-        .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
-        .Has("lea rdx, [rsp+0x*]; call [rax+0x*]; mov sil, 0x1")
         .AtCallsIn(Anchor::Address()
             .Exec(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
             .Get()));
@@ -132,4 +126,31 @@ bool UInventoryManagementLibrary::RemoveItem(TScriptInterface<IFortInventoryOwne
     }
 
     return true;
+}
+
+void UInventoryManagementLibrary::execRemoveItem(FFrame& Stack, void* const Z_Param__Result)
+{
+    DETOUR(UInventoryManagementLibrary, execRemoveItem, Anchor::Hook()
+        .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
+        .Has("lea rdx, [rsp+0x*]; call [rax+0x*]; mov al, 0x1; jmp 0x*; xor eax, eax")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
+        .Has("lea rdx, [rsp+0x*]; call [rax+0x*]; mov sil, 0x1")
+        .Optional()
+        .InExec(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem")));
+
+    TScriptInterface<IFortInventoryOwnerInterface> InventoryOwner;
+    FGuid ItemGuid;
+    int32 Count = 0;
+    uint32 bForceRemoval = 0;
+    uint32 bForcePersistWhenEmpty = 0;
+
+    Stack.StepCompiledIn(&InventoryOwner);
+    Stack.StepCompiledIn(&ItemGuid);
+    Stack.StepCompiledIn(&Count);
+    Stack.StepCompiledIn(&bForceRemoval);
+    Stack.StepCompiledIn(&bForcePersistWhenEmpty);
+    Stack.Code += !!Stack.Code;
+
+    *(bool*)Z_Param__Result = RemoveItem(InventoryOwner, ItemGuid, Count);
 }
