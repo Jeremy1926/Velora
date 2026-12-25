@@ -149,6 +149,9 @@ FBodyInstance* UPrimitiveComponent::GetBodyInstance(FName BoneName, bool bGetWel
     static auto PhysicsComponent = Anchor::Offset(TEXT("UPrimitiveComponent::IPhysicsComponent"))
         .Body(TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts"))
         .Find("add rax, 0x*; mov r10, [rcx+0x*]; mov rcx, rax; xor edx, edx; mov r8b, 0x1; mov r9d, 0xffffffff; call [r10+0x*]")
+        .Or()
+        .Body(TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts"))
+        .Find("add rcx, 0x*; mov rax, [rax+0x*]; xor edx, edx; mov r8b, 0x1; mov r9d, 0xffffffff; call [rax+0x*]")
         .Optional()
         .Get();
 

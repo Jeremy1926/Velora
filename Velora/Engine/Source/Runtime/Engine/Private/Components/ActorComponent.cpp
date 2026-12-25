@@ -40,6 +40,11 @@ void UActorComponent::RegisterComponent()
         .Find("cmp qword ptr [rcx+0x*], 0x0; jnz 0x*; ret")
         .Find("jnz 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:RegisterComponent"))
+        .Find("cmp qword ptr [rax+0x*], 0x0; jz 0x*; mov rcx, rax; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     RegisterComponent(this);
