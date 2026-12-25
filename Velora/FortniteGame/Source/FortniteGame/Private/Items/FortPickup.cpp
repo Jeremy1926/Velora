@@ -869,11 +869,11 @@ FFortPickupLocationData& AFortPickup::GetPickupLocationData()
     return *PickupLocationData->ContainerPtrToValuePtr<FFortPickupLocationData>(this);
 }
 
-bool& AFortPickup::GetTossedFromContainer()
+FBoolPropertyReference AFortPickup::GetTossedFromContainer()
 {
-    static auto bTossedFromContainer = GetClass()->FindPropertyByName(FName(TEXT("bTossedFromContainer")));
+    static auto bTossedFromContainer = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bTossedFromContainer")));
 
-    return *bTossedFromContainer->ContainerPtrToValuePtr<bool>(this);
+    return FBoolPropertyReference(bTossedFromContainer, this);
 }
 
 AFortPawn* AFortPickup::GetPawnWhoDroppedPickup() const

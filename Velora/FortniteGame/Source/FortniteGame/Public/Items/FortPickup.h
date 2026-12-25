@@ -9,6 +9,7 @@
 class AFortPawn;
 class AFortPickup;
 class AFortPlayerController;
+class FBoolPropertyReference;
 class IFortInventoryOwnerInterface;
 class UFortItemDefinition;
 class UScriptStruct;
@@ -107,7 +108,7 @@ public:
 
     FFortPickupLocationData& GetPickupLocationData();
 
-    bool& GetTossedFromContainer();
+    FBoolPropertyReference GetTossedFromContainer();
 
     AFortPawn* GetPawnWhoDroppedPickup() const;
 
