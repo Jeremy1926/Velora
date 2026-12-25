@@ -140,6 +140,7 @@ FMulticastScriptDelegate* AFortVehicleManager::GetOnVehicleSpawnsUpdated()
         .Start()
         .CallSite()
         .Last("add r*, 0x*")
+        .Optional()
         .Get();
 
     return OnVehicleSpawnsUpdated > 0 ? (FMulticastScriptDelegate*)((uint8*)this + OnVehicleSpawnsUpdated) : nullptr;
