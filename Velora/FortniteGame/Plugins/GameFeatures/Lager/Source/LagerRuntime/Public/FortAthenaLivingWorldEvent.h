@@ -34,6 +34,19 @@ struct FFortAthenaLivingWorldEventDespawnCondition
     bool* GetbCanDespawnInTheStorm();
 };
 
+struct FFortAthenaLivingWorldDespawnCondition
+{
+    static UScriptStruct* StaticStruct();
+
+    float GetTimeAsCandidateBeforeDespawn();
+
+    float GetTimeAsCandidateBeforeDespawnDeviation();
+
+    bool GetbUseCustomDeathTag();
+
+    FGameplayTagContainer& GetDeathTagContainer();
+};
+
 struct FFortAthenaLivingWorldEvent : public FTableRowBase
 {
     static UScriptStruct* StaticStruct();

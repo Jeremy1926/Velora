@@ -61,6 +61,41 @@ bool* FFortAthenaLivingWorldEventDespawnCondition::GetbCanDespawnInTheStorm()
     return bCanDespawnInTheStorm ? bCanDespawnInTheStorm->ContainerPtrToValuePtr<bool>(this) : nullptr;
 }
 
+UScriptStruct* FFortAthenaLivingWorldDespawnCondition::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldDespawnCondition"));
+
+    return Struct;
+}
+
+float FFortAthenaLivingWorldDespawnCondition::GetTimeAsCandidateBeforeDespawn()
+{
+    static auto TimeAsCandidateBeforeDespawn = StaticStruct()->FindPropertyByName(FName(TEXT("TimeAsCandidateBeforeDespawn")));
+
+    return *TimeAsCandidateBeforeDespawn->ContainerPtrToValuePtr<float>(this);
+}
+
+float FFortAthenaLivingWorldDespawnCondition::GetTimeAsCandidateBeforeDespawnDeviation()
+{
+    static auto TimeAsCandidateBeforeDespawnDeviation = StaticStruct()->FindPropertyByName(FName(TEXT("TimeAsCandidateBeforeDespawnDeviation")));
+
+    return *TimeAsCandidateBeforeDespawnDeviation->ContainerPtrToValuePtr<float>(this);
+}
+
+bool FFortAthenaLivingWorldDespawnCondition::GetbUseCustomDeathTag()
+{
+    static auto bUseCustomDeathTag = StaticStruct()->FindPropertyByName(FName(TEXT("bUseCustomDeathTag")));
+
+    return *bUseCustomDeathTag->ContainerPtrToValuePtr<bool>(this);
+}
+
+FGameplayTagContainer& FFortAthenaLivingWorldDespawnCondition::GetDeathTagContainer()
+{
+    static auto DeathTagContainer = StaticStruct()->FindPropertyByName(FName(TEXT("DeathTagContainer")));
+
+    return *DeathTagContainer->ContainerPtrToValuePtr<FGameplayTagContainer>(this);
+}
+
 UScriptStruct* FFortAthenaLivingWorldEvent::StaticStruct()
 {
     static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEvent"));

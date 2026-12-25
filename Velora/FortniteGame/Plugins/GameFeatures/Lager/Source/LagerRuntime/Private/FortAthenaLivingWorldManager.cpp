@@ -4225,12 +4225,82 @@ void (*UFortAthenaLivingWorldManager::GetOnSpawnedActorDestroy_Internal())(UFort
     return OnSpawnedActorDestroy_Internal;
 }
 
+void UFortAthenaLivingWorldManager::FActorUpdateHandler::BuildWorldConditionContextData(FConditionContextData& OutContextData, AActor* Actor)
+{
+    static auto ConditionSchema = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldDespawnConditionSchema"));
+    static auto ContextDataDescs = (UArrayProperty*)((UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/WorldConditions.WorldConditionSchema")))->FindPropertyByName(FName(TEXT("ContextDataDescs")));
+    static auto ContextDataDesc = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/WorldConditions.WorldConditionContextDataDesc"));
+    static auto Struct = ContextDataDesc->FindPropertyByName(FName(TEXT("Struct")));
+    static auto Type = ContextDataDesc->FindPropertyByName(FName(TEXT("Type")));
+    static auto ContextDataDescSize = ContextDataDescs->GetInner()->GetSize();
+
+    OutContextData.Schema = ConditionSchema->GetDefaultObject();
+
+    auto& Descs = *ContextDataDescs->ContainerPtrToValuePtr<TArray<uint8>>(OutContextData.Schema);
+
+    for (int32 Index = 0; Index < Descs.Num(); Index++)
+    {
+        auto Desc = Descs.GetData() + Index * ContextDataDescSize;
+        const bool bIsContextActor = Actor->IsA(*Struct->ContainerPtrToValuePtr<UClass*>(Desc));
+
+        OutContextData.Views.Add({ bIsContextActor ? Actor->GetClass() : nullptr, bIsContextActor ? Actor : nullptr, *Type->ContainerPtrToValuePtr<uint8>(Desc) });
+    }
+}
+
+bool UFortAthenaLivingWorldManager::FActorUpdateHandler::IsDespawnStateTrue(FDespawnState& DespawnState, FConditionContextData& ContextData)
+{
+    static auto IsConditionTrue = GetIsConditionTrue();
+
+    struct
+    {
+        void* Owner;
+        FDespawnState* Conditions;
+        int32 ConditionCount;
+    } ConditionContainer{ nullptr, &DespawnState, 1 };
+
+    return IsConditionTrue(&ConditionContainer, 0, &ContextData);
+}
+
+bool UFortAthenaLivingWorldManager::FActorUpdateHandler::ConfirmDespawnStatus(FActorInfo& ActorInfo, AActor* Actor, float Now, FFortAthenaLivingWorldDespawnCondition*& OutDespawnCondition)
+{
+    if (ActorInfo.Event && ActorInfo.DespawnCandidateTimestamp > 0.0f && Now >= ActorInfo.DespawnCandidateTimestamp)
+    {
+        if (LivingWorldManager->IsActorCandidateForDespawn(Actor, ActorInfo.Event->GetDespawnCondition()))
+            return true;
+
+        ActorInfo.DespawnCandidateTimestamp = -1.0f;
+    }
+
+    if (ActorInfo.DespawnStates.Num() <= 0)
+        return false;
+
+    FConditionContextData ContextData{};
+    BuildWorldConditionContextData(ContextData, Actor);
+
+    for (auto& DespawnState : ActorInfo.DespawnStates)
+    {
+        if (!(DespawnState.CandidateTimestamp > 0.0f) || Now < DespawnState.CandidateTimestamp)
+            continue;
+
+        if (IsDespawnStateTrue(DespawnState, ContextData))
+        {
+            OutDespawnCondition = DespawnState.Condition;
+            return true;
+        }
+
+        DespawnState.CandidateTimestamp = -1.0f;
+    }
+
+    return false;
+}
+
 void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
 {
     static auto DestroyActor = GetDestroyActor();
     static auto OnSpawnedActorDestroy_Internal = GetOnSpawnedActorDestroy_Internal();
     static auto ActorUpdateHandler = StaticClass()->FindPropertyByName(FName(TEXT("ActorUpdateHandler")));
     static auto bIsDying = (UBoolProperty*)AFortPawn::StaticClass()->FindPropertyByName(FName(TEXT("bIsDying")));
+    static auto bHasForceKillWithTags = AFortPawn::StaticClass()->FindFunctionByName(FName(TEXT("ForceKillWithTags"))) != nullptr;
 
     auto World = GetWorld();
 
@@ -4284,31 +4354,67 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
                 TagDensityGrid->UpdateActor(Actor);
         }
 
-        if (!Event)
-            continue;
-
         if (ActorInfo.bIsPawn && bIsDying && Cast<AFortPawn>(Actor) && bIsDying->GetPropertyValue_InContainer(Actor))
             continue;
 
-        if (IsActorCandidateForDespawn(Actor, Event->GetDespawnCondition()))
+        bool bIsDespawnCandidate = false;
+        bool bWasDespawnCandidate = false;
+
+        if (Event)
         {
-            if (DespawnCandidateTimestamp < 0.0f)
-                DespawnCandidateTimestamp = Now + Event->GetDespawnCondition()->GetTimeAsCandidateBeforeDespawn();
+            if (IsActorCandidateForDespawn(Actor, Event->GetDespawnCondition()))
+            {
+                if (DespawnCandidateTimestamp < 0.0f)
+                    DespawnCandidateTimestamp = Now + Event->GetDespawnCondition()->GetTimeAsCandidateBeforeDespawn();
 
-            if (Now >= DespawnCandidateTimestamp)
-                DespawnCandidates.AddUnique(Index);
-
-            continue;
+                bIsDespawnCandidate = Now >= DespawnCandidateTimestamp;
+            }
+            else
+            {
+                bWasDespawnCandidate = DespawnCandidateTimestamp > 0.0f;
+                DespawnCandidateTimestamp = -1.0f;
+            }
         }
 
-        if (DespawnCandidateTimestamp > 0.0f)
+        if (ActorInfo.DespawnStates.Num() > 0)
+        {
+            FActorUpdateHandler::FConditionContextData ContextData{};
+            FActorUpdateHandler::BuildWorldConditionContextData(ContextData, Actor);
+
+            for (auto& DespawnState : ActorInfo.DespawnStates)
+            {
+                if (!FActorUpdateHandler::IsDespawnStateTrue(DespawnState, ContextData))
+                {
+                    if (DespawnCandidateTimestamp > 0.0f)
+                        bWasDespawnCandidate = true;
+
+                    DespawnState.CandidateTimestamp = -1.0f;
+                    continue;
+                }
+
+                if (DespawnState.CandidateTimestamp < 0.0f)
+                {
+                    const float TimeAsCandidate = DespawnState.Condition->GetTimeAsCandidateBeforeDespawn();
+                    const float Deviation = DespawnState.Condition->GetTimeAsCandidateBeforeDespawnDeviation();
+
+                    DespawnState.CandidateTimestamp = FMath::Max(FMath::FRandRange(TimeAsCandidate - Deviation, TimeAsCandidate + Deviation), 0.0f) + Now;
+                }
+
+                if (Now >= DespawnState.CandidateTimestamp)
+                    bIsDespawnCandidate = true;
+            }
+        }
+
+        if (bIsDespawnCandidate)
+        {
+            DespawnCandidates.AddUnique(Index);
+        }
+        else if (bWasDespawnCandidate)
         {
             while (DespawnCandidates.RemoveSingle(Index) > 0)
             {
             }
         }
-
-        DespawnCandidateTimestamp = -1.0f;
     }
 
     const int32 DespawnCount = FMath::Min(DespawnCandidates.Num(), UpdateState.MaxDespawnCount);
@@ -4324,20 +4430,23 @@ void UFortAthenaLivingWorldManager::UpdateSpawnedActors()
 
         auto& ActorInfo = ActorInfos[Index];
         auto Actor = (AActor*)ActorInfo.Actor.Get();
-        auto Event = ActorInfo.Event;
-        auto& DespawnCandidateTimestamp = ActorInfo.DespawnCandidateTimestamp;
+        FFortAthenaLivingWorldDespawnCondition* DespawnCondition = nullptr;
 
-        if (!Actor || !Event || !(DespawnCandidateTimestamp > 0.0f) || Now < DespawnCandidateTimestamp)
+        if (!Actor || !Handler->ConfirmDespawnStatus(ActorInfo, Actor, Now, DespawnCondition))
             continue;
-
-        if (!IsActorCandidateForDespawn(Actor, Event->GetDespawnCondition()))
-        {
-            DespawnCandidateTimestamp = -1.0f;
-            continue;
-        }
 
         if (Config::bLogLivingWorld)
             UE_LOG(LogVelora, Log, TEXT("LivingWorld despawn %s"), *Actor->GetName());
+
+        auto Pawn = Cast<AFortPawn>(Actor);
+
+        if (Pawn && bHasForceKillWithTags && DespawnCondition && DespawnCondition->GetbUseCustomDeathTag())
+        {
+            const FGameplayTagContainer DeathTags = DespawnCondition->GetDeathTagContainer();
+
+            Pawn->ForceKillWithTags(DeathTags, nullptr, nullptr);
+            continue;
+        }
 
         DestroyActor(this, Actor);
         OnSpawnedActorDestroy_Internal(this, Actor, false);

@@ -23,6 +23,7 @@ class UFortAthenaLivingWorldEventData;
 class UWorld;
 struct FFortAthenaLivingWorldCategory;
 struct FFortAthenaLivingWorldDensityGrid;
+struct FFortAthenaLivingWorldDespawnCondition;
 struct FFortAthenaLivingWorldEvent;
 struct FFortAthenaLivingWorldEventDespawnCondition;
 struct FFortAthenaLivingWorldEventDataActorSpawnDescription;
@@ -285,10 +286,30 @@ public:
 
     struct FActorUpdateHandler
     {
+        struct FDespawnState
+        {
+            FFortAthenaLivingWorldDespawnCondition* Condition;
+            uint8 QueryState[0x30];
+            float CandidateTimestamp;
+        };
+
+        struct FConditionContextData
+        {
+            struct FDataView
+            {
+                UStruct* Struct;
+                void* Object;
+                uint8 Type;
+            };
+
+            UObject* Schema;
+            TArray<FDataView> Views;
+        };
+
         struct FActorInfo
         {
             TArray<int32, TInlineAllocator<2>> DensityTags;
-            uint8 Pad18[0x10];
+            TArray<FDespawnState> DespawnStates;
             FWeakObjectPtr Actor;
             FFortAthenaLivingWorldEvent* Event;
             float DespawnCandidateTimestamp;
@@ -307,6 +328,12 @@ public:
         {
             return *(FUpdateState*)((uint8*)&ActorInfoIndices + TGameLayout<TMap<FWeakObjectPtr, int32>>::Size());
         }
+
+        static void BuildWorldConditionContextData(FConditionContextData& OutContextData, AActor* Actor);
+
+        static bool IsDespawnStateTrue(FDespawnState& DespawnState, FConditionContextData& ContextData);
+
+        bool ConfirmDespawnStatus(FActorInfo& ActorInfo, AActor* Actor, float Now, FFortAthenaLivingWorldDespawnCondition*& OutDespawnCondition);
 
         UFortAthenaLivingWorldManager* LivingWorldManager;
         TSparseArray<FActorInfo> ActorInfos;
