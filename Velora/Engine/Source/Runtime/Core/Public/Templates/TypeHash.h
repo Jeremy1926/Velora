@@ -22,6 +22,17 @@ inline uint32 HashCombine(uint32 A, uint32 C)
     return C;
 }
 
+inline uint32 MurmurFinalize32(uint32 Hash)
+{
+    Hash ^= Hash >> 16;
+    Hash *= 0x85ebca6b;
+    Hash ^= Hash >> 13;
+    Hash *= 0xc2b2ae35;
+    Hash ^= Hash >> 16;
+
+    return Hash;
+}
+
 inline uint64 MurmurFinalize64(uint64 Hash)
 {
     Hash ^= Hash >> 33;
@@ -45,15 +56,7 @@ inline uint32 PointerHash(const void* Key)
     auto PtrInt = (uint32)(reinterpret_cast<UPTRINT>(Key) >> 4);
 
     if (Version.GetMajor() > 5 || (Version.GetMajor() == 5 && Version.GetMinor() >= 1))
-    {
-        PtrInt ^= PtrInt >> 16;
-        PtrInt *= 0x85ebca6b;
-        PtrInt ^= PtrInt >> 13;
-        PtrInt *= 0xc2b2ae35;
-        PtrInt ^= PtrInt >> 16;
-
-        return PtrInt;
-    }
+        return MurmurFinalize32(PtrInt);
 
     return HashCombine(PtrInt, 0);
 }

@@ -249,10 +249,37 @@ uint32 GetTypeHash(FNameEntryId Id)
         .Find("call 0x*; movzx e*, word ptr [*]; mov e*, [*]")
         .Call()
         .Is("mov ecx, [rcx]; test ecx, ecx; jnz 0x*")
+        .Or()
+        .String(TEXT("RecordReplay: failed to create demo net driver!"))
+        .Last("lea rcx, [rax+0x*]")
+        .Find("call 0x*")
+        .Target()
+        .Is("mov ecx, [rcx]; test ecx, ecx; jnz 0x*")
         .Get();
 
     if (ToUnstableInt)
         ToUnstableInt(&Id, &Id);
+
+    static auto bHashCombineFast = Anchor::Exists()
+        .Exec(TEXT("/Script/Engine.DataTableFunctionLibrary:DoesDataTableRowExist"))
+        .Find("add e*, 0x9e3779b9; xor e*, e*")
+        .Get();
+
+    if (bHashCombineFast)
+    {
+        static auto bMurmurFinalize32 = Anchor::Exists()
+            .Exec(TEXT("/Script/Engine.DataTableFunctionLibrary:DoesDataTableRowExist"))
+            .Find("add e*, 0x9e3779b9; xor e*, e*; call 0x*")
+            .Find("call 0x*")
+            .Target()
+            .Is("mov eax, ecx; shr eax, 0x10")
+            .Get();
+
+        const uint32 Index = Id.ToUnstableInt();
+        const uint32 Hash = Index ^ (Index + 0x9e3779b9 + (Index << 6) + (Index >> 2));
+
+        return bMurmurFinalize32 ? MurmurFinalize32(Hash) : Hash;
+    }
 
     const uint32 Block = Id.ToUnstableInt() >> 16;
     const uint32 Offset = Id.ToUnstableInt() & 0xFFFF;
