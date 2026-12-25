@@ -72,6 +72,9 @@ APawn* AFortPlayerState::GetCurrentPawn() const
         .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortPlayerState:GetCurrentPawn")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *").Get())
         .Exec(TEXT("/Script/FortniteGame.FortPlayerState:GetCurrentPawn"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerState:GetCurrentPawn"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *; mov r*, [rcx+0x*]; test r*, r*; jnz 0x*")
         .Get();
 
     if (bInlined)
