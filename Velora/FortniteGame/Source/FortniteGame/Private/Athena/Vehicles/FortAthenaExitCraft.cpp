@@ -2,7 +2,7 @@
 #include "Athena/Vehicles/FortAthenaExitCraft.h"
 #include "Scanner.h"
 
-TMulticastDelegate<void, AFortAthenaExitCraft*, float>& AFortAthenaExitCraft::GetOnExitVehicleCullDistChange()
+TMulticastDelegate<void, AFortAthenaExitCraft*, float>* AFortAthenaExitCraft::GetOnExitVehicleCullDistChange()
 {
     static auto OnExitVehicleCullDistChange = Anchor::Data<TMulticastDelegate<void, AFortAthenaExitCraft*, float>*>(TEXT("AFortAthenaExitCraft::OnExitVehicleCullDistChange"))
         .String(TEXT("ReceiveBeginPlay"))
@@ -41,5 +41,5 @@ TMulticastDelegate<void, AFortAthenaExitCraft*, float>& AFortAthenaExitCraft::Ge
         .Target()
         .Get();
 
-    return *OnExitVehicleCullDistChange;
+    return OnExitVehicleCullDistChange;
 }

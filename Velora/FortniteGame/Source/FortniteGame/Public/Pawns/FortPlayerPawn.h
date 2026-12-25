@@ -157,15 +157,15 @@ class AFortPlayerPawn : public AFortPawn
 public:
     static UClass* StaticClass();
 
-    static TMulticastDelegate<void, AFortPlayerPawn*, AFortPlayerPetRepState*, AFortPlayerPetRepState*>& GetNotifyPetStateChange();
+    static TMulticastDelegate<void, AFortPlayerPawn*, AFortPlayerPetRepState*, AFortPlayerPetRepState*>* GetNotifyPetStateChange();
 
-    static TMulticastDelegate<void, AFortPlayerPawn*, ABuildingGameplayActor*, ABuildingGameplayActor*>& GetNotifyBalloonStateChange();
+    static TMulticastDelegate<void, AFortPlayerPawn*, ABuildingGameplayActor*, ABuildingGameplayActor*>* GetNotifyBalloonStateChange();
 
     static TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>* GetNotifyPossessedPropStateChange();
 
-    static TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>& GetVehicleStateChange();
+    static TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>* GetVehicleStateChange();
 
-    static TMulticastDelegate<void, AFortPlayerPawn*, bool>& GetNotifyPawnHighFrequencyUpdateChange();
+    static TMulticastDelegate<void, AFortPlayerPawn*, bool>* GetNotifyPawnHighFrequencyUpdateChange();
 
     static FMulticastScriptDelegate* GetOnVehicleSpawnedEvent();
 

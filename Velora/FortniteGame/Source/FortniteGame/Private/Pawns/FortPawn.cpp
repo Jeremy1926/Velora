@@ -22,7 +22,7 @@ UClass* AFortPawn::StaticClass()
     return Class;
 }
 
-TMulticastDelegate<void, AFortPawn*, AFortWeapon*, AFortWeapon*>& AFortPawn::GetNotifyWeaponChange()
+TMulticastDelegate<void, AFortPawn*, AFortWeapon*, AFortWeapon*>* AFortPawn::GetNotifyWeaponChange()
 {
     static auto NotifyWeaponChange = Anchor::Data<TMulticastDelegate<void, AFortPawn*, AFortWeapon*, AFortWeapon*>*>(TEXT("AFortPawn::NotifyWeaponChange"))
         .String(TEXT("EquipWeapon - Weapon %s is owned by %s but %s attempted to being equip it."))
@@ -45,10 +45,10 @@ TMulticastDelegate<void, AFortPawn*, AFortWeapon*, AFortWeapon*>& AFortPawn::Get
         .Target()
         .Get();
 
-    return *NotifyWeaponChange;
+    return NotifyWeaponChange;
 }
 
-TMulticastDelegate<void, AFortPawn*, float>& AFortPawn::GetNotifyPawnNetCullDistanceChanged()
+TMulticastDelegate<void, AFortPawn*, float>* AFortPawn::GetNotifyPawnNetCullDistanceChanged()
 {
     static auto NotifyPawnNetCullDistanceChanged = Anchor::Data<TMulticastDelegate<void, AFortPawn*, float>*>(TEXT("AFortPawn::NotifyPawnNetCullDistanceChanged"))
         .FieldPattern("F3 0F 11 83 %o F3 0F 10 93 %o 48 8D 0D", AActor::StaticClass() ? AActor::StaticClass()->FindPropertyByName(FName(TEXT("NetCullDistanceSquared"))) : nullptr)
@@ -68,7 +68,7 @@ TMulticastDelegate<void, AFortPawn*, float>& AFortPawn::GetNotifyPawnNetCullDist
         .Target()
         .Get();
 
-    return *NotifyPawnNetCullDistanceChanged;
+    return NotifyPawnNetCullDistanceChanged;
 }
 
 AFortWeapon* AFortPawn::GetCurrentWeapon() const

@@ -27,9 +27,9 @@ class AFortPawn : public ACharacter
 public:
     static UClass* StaticClass();
 
-    static TMulticastDelegate<void, AFortPawn*, AFortWeapon*, AFortWeapon*>& GetNotifyWeaponChange();
+    static TMulticastDelegate<void, AFortPawn*, AFortWeapon*, AFortWeapon*>* GetNotifyWeaponChange();
 
-    static TMulticastDelegate<void, AFortPawn*, float>& GetNotifyPawnNetCullDistanceChanged();
+    static TMulticastDelegate<void, AFortPawn*, float>* GetNotifyPawnNetCullDistanceChanged();
 
     AFortWeapon* GetCurrentWeapon() const;
 

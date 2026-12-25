@@ -30,7 +30,7 @@ TMulticastDelegate<void, UFortPhysicsObjectComponent*>& UFortPhysicsObjectCompon
     return *NotifyPhysicsObjectComponentActivated;
 }
 
-TMulticastDelegate<void, UFortPhysicsObjectComponent*>& UFortPhysicsObjectComponent::GetNotifyPhysicsObjectComponentDeactivated()
+TMulticastDelegate<void, UFortPhysicsObjectComponent*>* UFortPhysicsObjectComponent::GetNotifyPhysicsObjectComponentDeactivated()
 {
     static auto NotifyPhysicsObjectComponentDeactivated = Anchor::Data<TMulticastDelegate<void, UFortPhysicsObjectComponent*>*>(TEXT("UFortPhysicsObjectComponent::NotifyPhysicsObjectComponentDeactivated"))
         .Exec(TEXT("/Script/Engine.ActorComponent:Deactivate"))
@@ -57,7 +57,7 @@ TMulticastDelegate<void, UFortPhysicsObjectComponent*>& UFortPhysicsObjectCompon
         .Target()
         .Get();
 
-    return *NotifyPhysicsObjectComponentDeactivated;
+    return NotifyPhysicsObjectComponentDeactivated;
 }
 
 float UFortPhysicsObjectComponent::GetInactivateStateNetUpdateFrequency() const

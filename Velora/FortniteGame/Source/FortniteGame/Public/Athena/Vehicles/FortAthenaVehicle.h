@@ -64,7 +64,7 @@ class AFortAthenaVehicle : public AActor
 public:
     static UClass* StaticClass();
 
-    static TMulticastDelegate<void, AActor*>& GetNotifyNetCullDistanceChange();
+    static TMulticastDelegate<void, AActor*>* GetNotifyNetCullDistanceChange();
 
     static void InitializeServerImplementations();
 

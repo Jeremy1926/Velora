@@ -6,5 +6,5 @@
 class ASimObject : public AActor
 {
 public:
-    static TMulticastDelegate<void, AActor*>& GetNotifyNetCullDistanceChange();
+    static TMulticastDelegate<void, AActor*>* GetNotifyNetCullDistanceChange();
 };

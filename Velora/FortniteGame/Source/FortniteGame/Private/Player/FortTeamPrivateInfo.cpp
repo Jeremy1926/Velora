@@ -11,7 +11,7 @@ UClass* AFortTeamPrivateInfo::StaticClass()
     return Class;
 }
 
-TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>& AFortTeamPrivateInfo::GetNotifyPlayerAdded()
+TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>* AFortTeamPrivateInfo::GetNotifyPlayerAdded()
 {
     static auto NotifyPlayerAdded = Anchor::Data<TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>*>(TEXT("AFortTeamPrivateInfo::NotifyPlayerAdded"))
         .String(TEXT("Adding %s to team %s"))
@@ -106,7 +106,7 @@ TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>& AFortTeamPri
         .Target()
         .Get();
 
-    return *NotifyPlayerAdded;
+    return NotifyPlayerAdded;
 }
 
 TMulticastDelegate<void, AFortTeamPrivateInfo*, AFortPlayerState*>& AFortTeamPrivateInfo::GetNotifyPlayerRemoved()

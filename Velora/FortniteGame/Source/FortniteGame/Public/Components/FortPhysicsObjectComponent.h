@@ -8,7 +8,7 @@ class UFortPhysicsObjectComponent : public UActorComponent
 public:
     static TMulticastDelegate<void, UFortPhysicsObjectComponent*>& GetNotifyPhysicsObjectComponentActivated();
 
-    static TMulticastDelegate<void, UFortPhysicsObjectComponent*>& GetNotifyPhysicsObjectComponentDeactivated();
+    static TMulticastDelegate<void, UFortPhysicsObjectComponent*>* GetNotifyPhysicsObjectComponentDeactivated();
 
     float GetInactivateStateNetUpdateFrequency() const;
 };

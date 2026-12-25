@@ -780,25 +780,44 @@ void UFortReplicationGraph::InitGlobalActorClassSettings()
         NotifyPlayerStateSquadAssignment->AddUObject(this, &UFortReplicationGraph::OnPlayerStateSquadAssign);
 
     AFortGameModeAthena::GetNotifyNewAIClass().AddUObject(this, &UFortReplicationGraph::OnAIClassAdditionRequest);
-    AFortTeamPrivateInfo::GetNotifyPlayerAdded().AddUObject(this, &UFortReplicationGraph::OnPlayerAddedTeam);
+
+    if (auto NotifyPlayerAdded = AFortTeamPrivateInfo::GetNotifyPlayerAdded())
+        NotifyPlayerAdded->AddUObject(this, &UFortReplicationGraph::OnPlayerAddedTeam);
+
     AFortTeamPrivateInfo::GetNotifyPlayerRemoved().AddUObject(this, &UFortReplicationGraph::OnPlayerRemovedTeam);
-    AFortPawn::GetNotifyWeaponChange().AddUObject(this, &UFortReplicationGraph::OnPawnWeaponChange);
-    AFortPlayerPawn::GetVehicleStateChange().AddUObject(this, &UFortReplicationGraph::OnVehicleChanged);
-    AFortPlayerPawn::GetNotifyPetStateChange().AddUObject(this, &UFortReplicationGraph::OnPetStateChange);
-    AFortPlayerPawn::GetNotifyBalloonStateChange().AddUObject(this, &UFortReplicationGraph::OnBalloonStateChange);
+
+    if (auto NotifyWeaponChange = AFortPawn::GetNotifyWeaponChange())
+        NotifyWeaponChange->AddUObject(this, &UFortReplicationGraph::OnPawnWeaponChange);
+
+    if (auto VehicleStateChange = AFortPlayerPawn::GetVehicleStateChange())
+        VehicleStateChange->AddUObject(this, &UFortReplicationGraph::OnVehicleChanged);
+
+    if (auto NotifyPetStateChange = AFortPlayerPawn::GetNotifyPetStateChange())
+        NotifyPetStateChange->AddUObject(this, &UFortReplicationGraph::OnPetStateChange);
+
+    if (auto NotifyBalloonStateChange = AFortPlayerPawn::GetNotifyBalloonStateChange())
+        NotifyBalloonStateChange->AddUObject(this, &UFortReplicationGraph::OnBalloonStateChange);
 
     if (auto NotifyPossessedPropStateChange = AFortPlayerPawn::GetNotifyPossessedPropStateChange())
         NotifyPossessedPropStateChange->AddUObject(this, &UFortReplicationGraph::OnPossessedPropStateChange);
 
-    AFortPawn::GetNotifyPawnNetCullDistanceChanged().AddUObject(this, &UFortReplicationGraph::OnPawnCullDistSqChange);
-    AFortAthenaExitCraft::GetOnExitVehicleCullDistChange().AddUObject(this, &UFortReplicationGraph::OnExitVehicleCullDistChange);
+    if (auto NotifyPawnNetCullDistanceChanged = AFortPawn::GetNotifyPawnNetCullDistanceChanged())
+        NotifyPawnNetCullDistanceChanged->AddUObject(this, &UFortReplicationGraph::OnPawnCullDistSqChange);
+
+    if (auto OnExitVehicleCullDistChange = AFortAthenaExitCraft::GetOnExitVehicleCullDistChange())
+        OnExitVehicleCullDistChange->AddUObject(this, &UFortReplicationGraph::OnExitVehicleCullDistChange);
 
     if (auto NotifyPickupCullDistanceChange = AFortPickup::GetNotifyPickupCullDistanceChange())
         NotifyPickupCullDistanceChange->AddUObject(this, &UFortReplicationGraph::OnPickupCullDistanceChanged);
 
     ABuildingActor::GetNotifyBuildingNetCullDistChange().AddUObject(this, &UFortReplicationGraph::OnBuildingDistSqChange);
-    AFortAthenaVehicle::GetNotifyNetCullDistanceChange().AddUObject(this, &UFortReplicationGraph::OnActorNetCullDistanceChange);
-    ASimObject::GetNotifyNetCullDistanceChange().AddUObject(this, &UFortReplicationGraph::OnActorNetCullDistanceChange);
+
+    if (auto NotifyNetCullDistanceChange = AFortAthenaVehicle::GetNotifyNetCullDistanceChange())
+        NotifyNetCullDistanceChange->AddUObject(this, &UFortReplicationGraph::OnActorNetCullDistanceChange);
+
+    if (auto NotifyNetCullDistanceChange = ASimObject::GetNotifyNetCullDistanceChange())
+        NotifyNetCullDistanceChange->AddUObject(this, &UFortReplicationGraph::OnActorNetCullDistanceChange);
+
     AFortGameModeAthena::GetNotifyLiveSpectatorJoined().AddUObject(this, &UFortReplicationGraph::OnLiveSpectatorJoined);
 
     if (auto NotifySquadRebootCardSpawned = AFortPlayerStateAthena::GetNotifySquadRebootCardSpawned())
@@ -821,12 +840,14 @@ void UFortReplicationGraph::InitGlobalActorClassSettings()
     AFortGameModeAthena::GetNotifyAddReplicatedNonPlayerInventory().AddUObject(this, &UFortReplicationGraph::OnNotifyAddReplicatedNonPlayerInventory);
     AFortGameModeAthena::GetNotifyRemoveReplicatedNonPlayerInventory().AddUObject(this, &UFortReplicationGraph::OnNotifyRemoveReplicatedNonPlayerInventory);
     UFortPhysicsObjectComponent::GetNotifyPhysicsObjectComponentActivated().AddUObject(this, &UFortReplicationGraph::OnPhysicsObjectComponentActivated);
-    UFortPhysicsObjectComponent::GetNotifyPhysicsObjectComponentDeactivated().AddUObject(this, &UFortReplicationGraph::OnPhysicsObjectComponentDeactivated);
+
+    if (auto NotifyPhysicsObjectComponentDeactivated = UFortPhysicsObjectComponent::GetNotifyPhysicsObjectComponentDeactivated())
+        NotifyPhysicsObjectComponentDeactivated->AddUObject(this, &UFortReplicationGraph::OnPhysicsObjectComponentDeactivated);
 
     static auto HighFrequencyPawnUpdates = IConsoleManager::Get().FindConsoleVariable(TEXT("FortRepGraph.HighFrequencyPawnUpdates"));
 
-    if (HighFrequencyPawnUpdates->GetInt() > 0)
-        AFortPlayerPawn::GetNotifyPawnHighFrequencyUpdateChange().AddUObject(this, &UFortReplicationGraph::OnPlayerPawnHighFrequencyChange);
+    if (auto NotifyPawnHighFrequencyUpdateChange = HighFrequencyPawnUpdates->GetInt() > 0 ? AFortPlayerPawn::GetNotifyPawnHighFrequencyUpdateChange() : nullptr)
+        NotifyPawnHighFrequencyUpdateChange->AddUObject(this, &UFortReplicationGraph::OnPlayerPawnHighFrequencyChange);
 
     static auto OverrideActorDiscoveryBudget = IConsoleManager::Get().FindConsoleVariable(TEXT("FortRepGraph.OverrideActorDiscoveryBudget"));
 
@@ -1756,10 +1777,15 @@ void UFortReplicationGraph::OnSpecialRelevancyEnabled(bool bEnabled)
     if (HighFrequencyPawnUpdates->GetInt() <= 0)
         return;
 
+    auto NotifyPawnHighFrequencyUpdateChange = AFortPlayerPawn::GetNotifyPawnHighFrequencyUpdateChange();
+
+    if (!NotifyPawnHighFrequencyUpdateChange)
+        return;
+
     if (GetSpecialRelevancyEnabled())
-        AFortPlayerPawn::GetNotifyPawnHighFrequencyUpdateChange().RemoveAll(this);
+        NotifyPawnHighFrequencyUpdateChange->RemoveAll(this);
     else
-        AFortPlayerPawn::GetNotifyPawnHighFrequencyUpdateChange().AddUObject(this, &UFortReplicationGraph::OnPlayerPawnHighFrequencyChange);
+        NotifyPawnHighFrequencyUpdateChange->AddUObject(this, &UFortReplicationGraph::OnPlayerPawnHighFrequencyChange);
 }
 
 void UFortReplicationGraph::OnGameStatePlaylistLoaded(FName PlaylistName, const FGameplayTagContainer& GameplayTags)
@@ -2481,8 +2507,11 @@ void UFortReplicationGraphNode_PlayerStateFrequencyLimiter::InitNode(UWorld* Wor
             OnPlayerStateAdded((APlayerState*)PlayerState);
     }
 
-    AFortGameStateAthena::GetNotifyOnPlayerStateAdded().AddUObject(this, &UFortReplicationGraphNode_PlayerStateFrequencyLimiter::OnPlayerStateAdded);
-    AFortGameStateAthena::GetNotifyOnPlayerStateRemoved().AddUObject(this, &UFortReplicationGraphNode_PlayerStateFrequencyLimiter::OnPlayerStateRemoved);
+    if (auto NotifyOnPlayerStateAdded = AFortGameStateAthena::GetNotifyOnPlayerStateAdded())
+        NotifyOnPlayerStateAdded->AddUObject(this, &UFortReplicationGraphNode_PlayerStateFrequencyLimiter::OnPlayerStateAdded);
+
+    if (auto NotifyOnPlayerStateRemoved = AFortGameStateAthena::GetNotifyOnPlayerStateRemoved())
+        NotifyOnPlayerStateRemoved->AddUObject(this, &UFortReplicationGraphNode_PlayerStateFrequencyLimiter::OnPlayerStateRemoved);
 }
 
 void UFortReplicationGraphNode_PlayerStateFrequencyLimiter::OnPlayerStateAdded(APlayerState* AddedPlayerState)

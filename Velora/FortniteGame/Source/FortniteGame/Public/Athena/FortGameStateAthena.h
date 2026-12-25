@@ -79,11 +79,11 @@ class AFortGameStateAthena : public AFortGameStateZone
 public:
     static UClass* StaticClass();
 
-    static TMulticastDelegate<void, APlayerState*>& GetNotifyOnPlayerStateAdded();
+    static TMulticastDelegate<void, APlayerState*>* GetNotifyOnPlayerStateAdded();
 
     AFortGameplayMutator* GetMutatorByClass_Implementation(const AActor* ContextActor, TSubclassOf<AFortGameplayMutator> MutatorClass);
 
-    static TMulticastDelegate<void, APlayerState*>& GetNotifyOnPlayerStateRemoved();
+    static TMulticastDelegate<void, APlayerState*>* GetNotifyOnPlayerStateRemoved();
 
     EAthenaGamePhase GetGamePhase() const;
 

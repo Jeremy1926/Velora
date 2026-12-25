@@ -47,7 +47,7 @@ UClass* AFortPlayerPawn::StaticClass()
     return Class;
 }
 
-TMulticastDelegate<void, AFortPlayerPawn*, AFortPlayerPetRepState*, AFortPlayerPetRepState*>& AFortPlayerPawn::GetNotifyPetStateChange()
+TMulticastDelegate<void, AFortPlayerPawn*, AFortPlayerPetRepState*, AFortPlayerPetRepState*>* AFortPlayerPawn::GetNotifyPetStateChange()
 {
     static auto NotifyPetStateChange = Anchor::Data<TMulticastDelegate<void, AFortPlayerPawn*, AFortPlayerPetRepState*, AFortPlayerPetRepState*>*>(TEXT("AFortPlayerPawn::NotifyPetStateChange"))
         .FieldPattern("4C 8B 89 %o 48 8B F2 48 8B F9 4D 85 C9 0F 85", StaticClass() ? StaticClass()->FindPropertyByName(FName(TEXT("PetState"))) : nullptr)
@@ -121,10 +121,10 @@ TMulticastDelegate<void, AFortPlayerPawn*, AFortPlayerPetRepState*, AFortPlayerP
         .Target()
         .Get();
 
-    return *NotifyPetStateChange;
+    return NotifyPetStateChange;
 }
 
-TMulticastDelegate<void, AFortPlayerPawn*, ABuildingGameplayActor*, ABuildingGameplayActor*>& AFortPlayerPawn::GetNotifyBalloonStateChange()
+TMulticastDelegate<void, AFortPlayerPawn*, ABuildingGameplayActor*, ABuildingGameplayActor*>* AFortPlayerPawn::GetNotifyBalloonStateChange()
 {
     static auto NotifyBalloonStateChange = Anchor::Data<TMulticastDelegate<void, AFortPlayerPawn*, ABuildingGameplayActor*, ABuildingGameplayActor*>*>(TEXT("AFortPlayerPawn::NotifyBalloonStateChange"))
         .Native(TEXT("/Script/FortniteGame.FortPlayerPawn:SetBalloonRope"))
@@ -148,7 +148,7 @@ TMulticastDelegate<void, AFortPlayerPawn*, ABuildingGameplayActor*, ABuildingGam
         .Target()
         .Get();
 
-    return *NotifyBalloonStateChange;
+    return NotifyBalloonStateChange;
 }
 
 TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>* AFortPlayerPawn::GetNotifyPossessedPropStateChange()
@@ -191,7 +191,7 @@ TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>* AFortPlayerPawn::G
     return NotifyPossessedPropStateChange;
 }
 
-TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>& AFortPlayerPawn::GetVehicleStateChange()
+TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>* AFortPlayerPawn::GetVehicleStateChange()
 {
     static auto VehicleStateChange = Anchor::Data<TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>*>(TEXT("AFortPlayerPawn::VehicleStateChange"))
         .Body(TEXT("/Script/FortniteGame.FortVehicleSeatComponent:OnRep_PlayerSlots"))
@@ -266,10 +266,10 @@ TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>& AFortPlayerPawn::G
         .Target()
         .Get();
 
-    return *VehicleStateChange;
+    return VehicleStateChange;
 }
 
-TMulticastDelegate<void, AFortPlayerPawn*, bool>& AFortPlayerPawn::GetNotifyPawnHighFrequencyUpdateChange()
+TMulticastDelegate<void, AFortPlayerPawn*, bool>* AFortPlayerPawn::GetNotifyPawnHighFrequencyUpdateChange()
 {
     static auto NotifyPawnHighFrequencyUpdateChange = Anchor::Data<TMulticastDelegate<void, AFortPlayerPawn*, bool>*>(TEXT("AFortPlayerPawn::NotifyPawnHighFrequencyUpdateChange"))
         .Native(TEXT("/Script/FortniteGame.FortPlayerPawn:OnRep_NetMovementPrioritized"))
@@ -294,7 +294,7 @@ TMulticastDelegate<void, AFortPlayerPawn*, bool>& AFortPlayerPawn::GetNotifyPawn
         .Target()
         .Get();
 
-    return *NotifyPawnHighFrequencyUpdateChange;
+    return NotifyPawnHighFrequencyUpdateChange;
 }
 
 UScriptStruct* FVehiclePawnState::StaticStruct()

@@ -6,5 +6,5 @@
 class AFortAthenaExitCraft : public AFortAthenaVehicle
 {
 public:
-    static TMulticastDelegate<void, AFortAthenaExitCraft*, float>& GetOnExitVehicleCullDistChange();
+    static TMulticastDelegate<void, AFortAthenaExitCraft*, float>* GetOnExitVehicleCullDistChange();
 };

@@ -122,7 +122,7 @@ AFortGameplayMutator* AFortGameStateAthena::GetMutatorByClass_Implementation(con
     return GetMutatorByClass(this, ContextActor, MutatorClass);
 }
 
-TMulticastDelegate<void, APlayerState*>& AFortGameStateAthena::GetNotifyOnPlayerStateAdded()
+TMulticastDelegate<void, APlayerState*>* AFortGameStateAthena::GetNotifyOnPlayerStateAdded()
 {
     static auto NotifyOnPlayerStateAdded = Anchor::Data<TMulticastDelegate<void, APlayerState*>*>(TEXT("AFortGameStateAthena::NotifyOnPlayerStateAdded"))
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortGameStateAthena"), "mov [rsp+0x8], rbx; mov [rsp+0x18], rbp; mov [rsp+0x20], rsi; push rdi; sub rsp, 0x20; mov rsi, rcx; mov rbx, rdx; lea rcx, [0x*]; call 0x*")
@@ -152,12 +152,14 @@ TMulticastDelegate<void, APlayerState*>& AFortGameStateAthena::GetNotifyOnPlayer
         .Target()
         .Get();
 
-    return *NotifyOnPlayerStateAdded;
+    return NotifyOnPlayerStateAdded;
 }
 
-TMulticastDelegate<void, APlayerState*>& AFortGameStateAthena::GetNotifyOnPlayerStateRemoved()
+TMulticastDelegate<void, APlayerState*>* AFortGameStateAthena::GetNotifyOnPlayerStateRemoved()
 {
-    return *(&GetNotifyOnPlayerStateAdded() + 1);
+    auto NotifyOnPlayerStateAdded = GetNotifyOnPlayerStateAdded();
+
+    return NotifyOnPlayerStateAdded ? NotifyOnPlayerStateAdded + 1 : nullptr;
 }
 
 EAthenaGamePhase AFortGameStateAthena::GetGamePhase() const
