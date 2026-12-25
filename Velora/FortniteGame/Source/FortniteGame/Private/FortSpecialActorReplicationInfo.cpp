@@ -13,6 +13,10 @@ FSpecialActorInitData::FSpecialActorInitData()
         .Or()
         .Pattern("C7 ? 30 00 00 00 3F C7 ? 34 CD CC CC 3D")
         .Start()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingProp_CaptureItemSpawner:RegisterSpecialActor"))
+        .Find("lea r*, [rsp+0x*]; mov rcx, r*; call 0x*; mov [r*], r*")
+        .Call()
         .Get();
 
     Constructor(this);
@@ -64,6 +68,12 @@ void AFortSpecialActorReplicationInfo::RemoveActorFromReplicationList(FName Spec
         .Find("mov edx, [r*+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingProp_CaptureItemSpawner:UnregisterSpecialActor"))
+        .Find("jmp 0x*")
+        .Target()
+        .Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; call 0x*; mov dword ptr [r*+0x*], 0x0")
+        .Call()
         .Get();
 
     RemoveActorFromReplicationList(this, SpecialActorID);

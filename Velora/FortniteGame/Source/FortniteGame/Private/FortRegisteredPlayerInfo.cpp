@@ -7,6 +7,9 @@ IAbilitySystemInterface* UFortRegisteredPlayerInfo::UpdateAbilitySystemActor(boo
     static auto UpdateAbilitySystemActor = Anchor::Function<IAbilitySystemInterface* (*)(UFortRegisteredPlayerInfo*, bool)>(TEXT("UFortRegisteredPlayerInfo::UpdateAbilitySystemActor"))
         .String(TEXT("UpdateAbilitySystemActor with no profile/world, clearing [%s]"))
         .Start()
+        .Or()
+        .String(TEXT("UpdateAbilitySystemActor with no profile/world, clearing [%ls]"))
+        .Start()
         .Get();
 
     return UpdateAbilitySystemActor(this, bForceUpdate);

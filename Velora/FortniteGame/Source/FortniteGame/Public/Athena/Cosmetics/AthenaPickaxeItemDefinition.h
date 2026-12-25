@@ -6,5 +6,5 @@
 class UAthenaPickaxeItemDefinition : public UAthenaCosmeticItemDefinition
 {
 public:
-    UFortWeaponMeleeItemDefinition*& GetWeaponDefinition();
+    UFortWeaponMeleeItemDefinition* GetWeaponDefinition() const;
 };

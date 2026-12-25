@@ -67,6 +67,10 @@ UObject* UFortAssetManager::LoadGameData(const UProperty* Handle)
         .Find("add rdx, 0x*; mov rcx, rax; call 0x*; mov rcx, [r*+0x*]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
+        .Find("add rdx, 0x*; mov rcx, r*; call 0x*; mov rcx, [r*+0x*]")
+        .Call()
         .Get();
 
     auto GameData = Handle ? Handle->ContainerPtrToValuePtr<UObject*>(this) : nullptr;
