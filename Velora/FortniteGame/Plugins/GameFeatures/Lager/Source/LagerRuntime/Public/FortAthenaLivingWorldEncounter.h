@@ -12,6 +12,7 @@ class AActor;
 class UDataTable;
 struct FFrame;
 struct FFortAthenaLivingWorldCategory;
+struct FFortAthenaLivingWorldEvent;
 
 struct FFortAthenaLivingWorldEncounterStage
 {
@@ -22,6 +23,12 @@ struct FFortAthenaLivingWorldEncounterStage
     TSoftObjectPtr<UDataTable>& GetEventTable();
 
     bool GetbUseDataRegistry();
+
+    static void (*GetForEachRegistryEvent())(void*, const FString&, void*);
+
+    static void AddRegistryEvent(TArray<FFortAthenaLivingWorldEvent*>* Events, const FName* EventName, FFortAthenaLivingWorldEvent* Event);
+
+    void GetRegistryEvents(TArray<FFortAthenaLivingWorldEvent*>& OutEvents);
 
     FScalableFloat& GetMaximumConcurrentNumberOfAI();
 };

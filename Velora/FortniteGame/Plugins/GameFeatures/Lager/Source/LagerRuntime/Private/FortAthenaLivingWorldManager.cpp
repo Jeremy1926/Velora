@@ -4148,18 +4148,20 @@ void UFortAthenaLivingWorldManager::UpdateEncounterInstancesFromRuntimes()
         else if (ActorBudget <= 0)
             continue;
 
-        if (Stage.GetbUseDataRegistry())
-            continue;
-
-        auto EventTable = Stage.GetEventTable().LoadSynchronous();
-
-        if (!EventTable)
-            continue;
-
         TArray<FFortAthenaLivingWorldEvent*> Events;
 
-        for (auto& EventPair : EventTable->RowMap)
-            Events.Add((FFortAthenaLivingWorldEvent*)EventPair.Value);
+        if (Stage.GetbUseDataRegistry())
+        {
+            Stage.GetRegistryEvents(Events);
+        }
+        else if (auto EventTable = Stage.GetEventTable().LoadSynchronous())
+        {
+            for (auto& EventPair : EventTable->RowMap)
+                Events.Add((FFortAthenaLivingWorldEvent*)EventPair.Value);
+        }
+
+        if (Events.Num() == 0)
+            continue;
 
         GenerateEventRequests(EncounterInstance, Category, Events, ActorBudget, GetCategoryEventInstanceBudget(Category, CategoryRuntime), &ConditionContext);
     }

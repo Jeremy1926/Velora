@@ -48,6 +48,41 @@ bool FFortAthenaLivingWorldEncounterStage::GetbUseDataRegistry()
     return bUseDataRegistry && *bUseDataRegistry->ContainerPtrToValuePtr<bool>(EventTable->ContainerPtrToValuePtr<void>(this));
 }
 
+void (*FFortAthenaLivingWorldEncounterStage::GetForEachRegistryEvent())(void*, const FString&, void*)
+{
+    static auto ForEachRegistryEvent = Anchor::Function<void (*)(void*, const FString&, void*)>(TEXT("FSoftDataRegistryOrTable::ForEachItem"))
+        .If(UE::CompactSet::IsEnabled())
+        .String(TEXT("UFortAthenaLivingWorldManager::InitializeEventFromTable"))
+        .Find("mov rcx, r*; mov rdx, r*; mov r8, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return ForEachRegistryEvent;
+}
+
+void FFortAthenaLivingWorldEncounterStage::AddRegistryEvent(TArray<FFortAthenaLivingWorldEvent*>* Events, const FName* EventName, FFortAthenaLivingWorldEvent* Event)
+{
+    Events->Add(Event);
+}
+
+void FFortAthenaLivingWorldEncounterStage::GetRegistryEvents(TArray<FFortAthenaLivingWorldEvent*>& OutEvents)
+{
+    static auto ForEachRegistryEvent = GetForEachRegistryEvent();
+    static auto EventTable = StaticStruct()->FindPropertyByName(FName(TEXT("EventTable")));
+
+    if (!ForEachRegistryEvent)
+        return;
+
+    struct
+    {
+        void (*Function)(TArray<FFortAthenaLivingWorldEvent*>*, const FName*, FFortAthenaLivingWorldEvent*);
+        TArray<FFortAthenaLivingWorldEvent*>* Events;
+    } EventFunction{ &AddRegistryEvent, &OutEvents };
+
+    ForEachRegistryEvent(EventTable->ContainerPtrToValuePtr<void>(this), FString(TEXT("UFortAthenaLivingWorldManager::UpdateEncounterInstances")), &EventFunction);
+}
+
 FScalableFloat& FFortAthenaLivingWorldEncounterStage::GetMaximumConcurrentNumberOfAI()
 {
     static auto MaximumConcurrentNumberOfAI = StaticStruct()->FindPropertyByName(FName(TEXT("MaximumConcurrentNumberOfAI")));
@@ -91,7 +126,9 @@ bool UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors()
     static auto bHasStages = StageOwner && StageOwner->FindPropertyByName(FName(TEXT("Stages"))) && StageOwner->FindPropertyByName(FName(TEXT("IntervalBetweenEventGeneration"))) && Stage && Stage->FindPropertyByName(FName(TEXT("EventTable")));
     static auto bHasProperties = StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("EncounterDefinition"))) && StaticClass()->FindPropertyByName(FName(TEXT("AllowedPointProviders"))) && StaticClass()->FindPropertyByName(FName(TEXT("RegisteredPointProviders"))) && StaticClass()->FindPropertyByName(FName(TEXT("CurrentStageIndex"))) && StaticClass()->FindPropertyByName(FName(TEXT("bIsPaused")));
 
-    return bHasStages && bHasProperties && GetCategoryOffset() > 0 && GetLastGenerationTimeOffset() > 0;
+    static auto bHasRegistryEvents = !UE::CompactSet::IsEnabled() || (const void*)FFortAthenaLivingWorldEncounterStage::GetForEachRegistryEvent() != (const void*)&Anchor::Private::NullFunction;
+
+    return bHasStages && bHasProperties && bHasRegistryEvents && GetCategoryOffset() > 0 && GetLastGenerationTimeOffset() > 0;
 }
 
 int32 UFortAthenaLivingWorldEncounterInstance::GetTotalActorCount()
