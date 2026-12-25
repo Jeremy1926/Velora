@@ -63,6 +63,12 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
     static auto ServerCreateBuildingActor = THook(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"), (void (AFortPlayerController::*)(const FCreateBuildingActorData&))&AFortPlayerController::ServerCreateBuildingActor_Implementation)
         .If(((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor")))->FindPropertyByName(FName(TEXT("CreateBuildingData"))) != nullptr)
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rax, [rsp+0x*]; xor rax, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"))
+        .Or()
+        .If(((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor")))->FindPropertyByName(FName(TEXT("CreateBuildingData"))) != nullptr)
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor"))
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")
         .Find("call [rax+*]", 2)
@@ -97,6 +103,12 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Find("call r*; test al, al")
         .Find("mov r*, [rax+0x*]")
         .LogSlot(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"))
+        .Or()
+        .If(((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor")))->FindPropertyByName(FName(TEXT("CreateBuildingData"))) != nullptr)
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerCreateBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rcx, [rsp+0x*]; xor rcx, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
 
     static auto ServerCreateBuildingActorClassData = THook(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation"), (void (AFortPlayerController::*)(FBuildingClassData, const TGameValue<FVector>&, const TGameValue<FRotator>&, bool))&AFortPlayerController::ServerCreateBuildingActor_Implementation)
@@ -114,6 +126,11 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
 
     static auto ServerBeginEditingBuildingActor = THook(TEXT("AFortPlayerController::ServerBeginEditingBuildingActor_Implementation"), &AFortPlayerController::ServerBeginEditingBuildingActor_Implementation)
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerBeginEditingBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rax, [rsp+0x*]; xor rax, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerBeginEditingBuildingActor_Implementation"))
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerBeginEditingBuildingActor"))
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")
@@ -141,9 +158,19 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerBeginEditingBuildingActor"))
         .Find("call [rax+*]", 2)
         .LogSlot(TEXT("AFortPlayerController::ServerBeginEditingBuildingActor_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerBeginEditingBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rcx, [rsp+0x*]; xor rcx, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerBeginEditingBuildingActor_Implementation"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
 
     static auto ServerEditBuildingActor = THook(TEXT("AFortPlayerController::ServerEditBuildingActor_Implementation"), &AFortPlayerController::ServerEditBuildingActor_Implementation)
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEditBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rax, [rsp+0x*]; xor rax, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerEditBuildingActor_Implementation"))
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEditBuildingActor"))
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")
@@ -176,9 +203,19 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Find("add [*+0x20], *")
         .Find("mov rbx, [rax+0x*]", 2)
         .LogSlot(TEXT("AFortPlayerController::ServerEditBuildingActor_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEditBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rcx, [rsp+0x*]; xor rcx, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerEditBuildingActor_Implementation"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
 
     static auto ServerEndEditingBuildingActor = THook(TEXT("AFortPlayerController::ServerEndEditingBuildingActor_Implementation"), &AFortPlayerController::ServerEndEditingBuildingActor_Implementation)
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEndEditingBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rax, [rsp+0x*]; xor rax, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerEndEditingBuildingActor_Implementation"))
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEndEditingBuildingActor"))
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")
@@ -205,11 +242,21 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEndEditingBuildingActor"))
         .Find("call [rax+*]", 2)
+        .LogSlot(TEXT("AFortPlayerController::ServerEndEditingBuildingActor_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEndEditingBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rcx, [rsp+0x*]; xor rcx, rsp")
         .LogSlot(TEXT("AFortPlayerController::ServerEndEditingBuildingActor_Implementation"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
 
     static auto ServerRepairBuildingActor = THook(TEXT("AFortPlayerController::ServerRepairBuildingActor_Implementation"), &AFortPlayerController::ServerRepairBuildingActor_Implementation)
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerRepairBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rax, [rsp+0x*]; xor rax, rsp")
+        .LogSlot(TEXT("AFortPlayerController::ServerRepairBuildingActor_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerRepairBuildingActor"))
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")
         .Find("call [rax+*]", 2)
@@ -235,6 +282,11 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerRepairBuildingActor"))
         .Find("call [rax+*]", 2)
+        .LogSlot(TEXT("AFortPlayerController::ServerRepairBuildingActor_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerRepairBuildingActor"))
+        .Find("setnz *")
+        .Find("call [r*+0x*]; mov rcx, [rsp+0x*]; xor rcx, rsp")
         .LogSlot(TEXT("AFortPlayerController::ServerRepairBuildingActor_Implementation"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
 
@@ -338,6 +390,11 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerAttemptInventoryDrop"))
         .Find("setnz *; *; add r*, r*")
+        .Find("call [rax+*]")
+        .LogSlot(TEXT("AFortPlayerController::ServerSpawnInventoryDrop_Implementation"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerAttemptInventoryDropInternal"))
+        .Find("add [*+0x20], *")
         .Find("call [rax+*]")
         .LogSlot(TEXT("AFortPlayerController::ServerSpawnInventoryDrop_Implementation"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"));
@@ -730,6 +787,10 @@ UFortItem* AFortPlayerController::K2_FindExistingItemForDefinition(const UFortIt
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:BP_FindExistingItemForDefinition"))
         .Find("lea rcx, [*+0x*]; mov rax, [*+0x20]; lea rdx, [*]; movups xmm0, [*]; setnz r8b; test rax, rax; setnz *; add r*, r*; mov [*+0x20], r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:BP_FindExistingItemForDefinition"))
+        .Find("setnz *")
+        .Find("mov rax, [r*+0x*]; add r*, 0x*; mov rcx, r*; call [rax+0x*]")
         .Get();
 
     if (bInlined)
@@ -775,6 +836,10 @@ UFortItem* AFortPlayerController::K2_FindExistingItemForDefinition(const UFortIt
             .Exec(TEXT("/Script/FortniteGame.FortPlayerController:BP_FindExistingItemForDefinition"))
             .Find("add [*+0x20], *; cmp [0x*], *; lea r*, [r*+0x*]; mov rax, [r*]")
             .Find("lea r*, [r*+0x*]")
+            .Or()
+            .Exec(TEXT("/Script/FortniteGame.FortPlayerController:BP_FindExistingItemForDefinition"))
+            .Find("setnz *")
+            .Find("mov rax, [r*+0x*]; add r*, 0x*; mov rcx, r*; call [rax+0x*]")
             .Get();
 
         static auto FindExistingItemForDefinition = Anchor::VirtualFunction<UFortItem* (*)(const void*, const UFortItemDefinition*, bool)>(TEXT("IFortInventoryOwnerInterface::FindExistingItemForDefinition"))
@@ -827,6 +892,11 @@ UFortItem* AFortPlayerController::K2_FindExistingItemForDefinition(const UFortIt
             .Find("add [*+0x20], *")
             .Find("lea r*, [r*+0x*]; mov rax, [r*]; mov r*, [rax+0x*]")
             .Find("mov r*, [rax+0x*]")
+            .Or()
+            .Exec(TEXT("/Script/FortniteGame.FortPlayerController:BP_FindExistingItemForDefinition"))
+            .Find("setnz *")
+            .Find("mov rax, [r*+0x*]; add r*, 0x*; mov rcx, r*; call [rax+0x*]")
+            .Find("call [rax+0x*]")
             .Get();
 
         static auto bItemVariantGuid = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerController:BP_FindExistingItemForDefinition")))->FindPropertyByName(FName(TEXT("ItemVariantGuid"))) != nullptr;
@@ -840,7 +910,8 @@ UFortItem* AFortPlayerController::K2_FindExistingItemForDefinition(const UFortIt
             {
                 const UFortItemDefinition* ItemDefinition;
                 FGuid ItemVariantGuid;
-            } const ItemAndVariant{ ItemDefinition, FGuid() };
+                uint8 Padding[0x8];
+            } const ItemAndVariant{ ItemDefinition, FGuid(), {} };
 
             return FindExistingItemForDefinition.As<UFortItem* (*)(const void*, const void*, bool)>()((const uint8*)this + InventoryOwner, &ItemAndVariant, bInStorageVault);
         }
@@ -1197,12 +1268,20 @@ void AFortPlayerController::DropItemsOnPawnDestruction(AActor* DamageCauser, con
         .Find("mov [rsp+0x20], rcx")
         .Find("call [rax+0x*]")
         .LogSlot(TEXT("AFortPlayerController::DropItemsOnPawnDestruction"))
+        .Or()
+        .String(TEXT("Deaths"))
+        .Start()
+        .Find("mov [rsp+0x20], r*; mov rcx, r*; xor edx, edx; mov r8, r*; call [r*+0x*]")
+        .Find("call [r*+0x*]")
+        .LogSlot(TEXT("AFortPlayerController::DropItemsOnPawnDestruction"))
         .AtCall(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
 
     static auto ShouldAlwaysDropItemOnDeathOrLogout = Anchor::VirtualFunction<bool (*)(AFortPlayerController*, const UFortWorldItem*, bool)>(TEXT("AFortPlayerController::ShouldAlwaysDropItemOnDeathOrLogout"))
         .Virtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), [](const ::Anchor::FCode& Entry) { return Entry.Is("mov rcx, rdx; mov dl, r8b; jmp 0x*"); })
         .Or()
         .Virtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), [](const ::Anchor::FCode& Entry) { return Entry.Is("mov rcx, rdx; movzx edx, r8b; jmp 0x*"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), [](const ::Anchor::FCode& Entry) { return Entry.Is("mov rcx, rdx; mov edx, r8d; jmp 0x*"); })
         .Optional()
         .Get();
 
@@ -3187,6 +3266,11 @@ bool AFortPlayerController::IsPlayerAlive()
         .Start()
         .Find("mov rcx, rax; mov rdx, [rax]; call [rdx+0x*]; test al, al")
         .Find("call [rdx+0x*]")
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("mov rax, [rbp*]; mov rcx, rbp; call [rax+0x*]; test al, al; jnz 0x*; mov rcx, rbp; lea rdx, [rsp+0x*]")
+        .Find("call [rax+0x*]")
         .Get();
 
     return IsPlayerAlive(this);
@@ -3314,6 +3398,16 @@ void AFortPlayerController::SetAirSpawnControlRotation(const FRotator& InAirSpaw
         .Start()
         .Find("cmp [rax+0x*], *")
         .FirstOf("movups xmm*, [r*+0x*]", "movsd xmm*, qword ptr [r*+0x*]")
+        .Or()
+        .String(TEXT("FortGameModeAthena::FinishRestartPlayer -- Found potential teleport spot. Retrying."))
+        .Start()
+        .Find("mov rax, [r*+0x*]; lea rdx, [rsp+0x*]; mov [rdx+0x10], rax; mov* xmm0, [r*+0x*]; mov* [rdx], xmm0; mov rax, [r*]; mov rcx, r*; call [rax+0x*]")
+        .Find("mov* xmm0, [r*+0x*]")
+        .Or()
+        .String(TEXT("FortGameModeAthena::FinishRestartPlayer -- Found potential teleport spot. Retrying."))
+        .Start()
+        .Find("mov rax, [r*+0x*]; mov r*, r*; lea rbx, [rsp+0x*]; mov [rbx+0x10], rax; mov* xmm0, [r*+0x*]; mov* [rbx], xmm0; call 0x*")
+        .Find("mov* xmm0, [r*+0x*]")
         .Disp();
 
     TGameLayout<FRotator>::Store((uint8*)this + AirSpawnControlRotation, InAirSpawnControlRotation);
