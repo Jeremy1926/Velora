@@ -76,6 +76,10 @@ int32 USkinnedMeshComponent::GetBoneIndex(FName BoneName) const
     }
 
     static auto GetBoneIndex = Anchor::Function<int32 (*)(const USkinnedMeshComponent*, FName)>(TEXT("USkinnedMeshComponent::GetBoneIndex"))
+        .Body(TEXT("/Script/Engine.SkinnedMeshComponent:GetParentBone"))
+        .Find("mov edx, r8d; call 0x*")
+        .Call()
+        .Or()
         .Native(TEXT("/Script/Engine.SkinnedMeshComponent:GetBoneIndex"))
         .Get();
 
