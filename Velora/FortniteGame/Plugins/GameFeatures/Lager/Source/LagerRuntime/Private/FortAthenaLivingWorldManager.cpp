@@ -414,7 +414,7 @@ int32 UFortAthenaLivingWorldManager::GetPendingActorSpawnEventRequestsOffset()
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea r13, [rcx+0x*]; lea rax, [rsp+0x*]; mov [rsp+0x*], rax; movaps xmm0, *")
         .Or()
-        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))))
+        .If(StaticClass() && StaticFindObject(nullptr, nullptr, TEXT("/Script/EncountersRuntime.LWMEncounterInstance:OnPointProviderEndPlayed")) && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea r*, [rcx+0x*]")
         .Disp();
@@ -2645,6 +2645,12 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .Find("call 0x*", 2)
         .Target()
         .Is("push rbx; sub rsp, 0x20; sub rcx, 0x*; mov [rsp+0x38], rdx; lea rbx, [r8+0x*]; xor r11d, r11d")
+        .Or()
+        .If(StaticClass() && StaticFindObject(nullptr, nullptr, TEXT("/Script/EncountersRuntime.LWMEncounterInstance:OnPointProviderEndPlayed")) && StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) && GetPendingActorSpawnEventRequestsOffset() == GetPendingEventRequestsOffset() + 0xC0)
+        .At(GetQueryEventBudget())
+        .Find("call 0x*", 2)
+        .Target()
+        .Find("lea rbx, [r8+0x*]")
         .Get();
 
     static auto bHasAnchors = bHasEventRuntimes && (!StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
