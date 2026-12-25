@@ -1761,6 +1761,10 @@ FName AFortGameModeAthena::RedirectLootTierGroup(FName LootTierGroup) const
     static auto RedirectAthenaLootTierGroups = GetClass()->FindPropertyByName(FName(TEXT("RedirectAthenaLootTierGroups")));
     static auto SupportedAthenaLootTierGroups = GetClass()->FindPropertyByName(FName(TEXT("SupportedAthenaLootTierGroups")));
     static auto RedirectLootTierGroup = Anchor::Optional<FName* (*)(const AFortGameModeAthena*, FName*, FName)>(TEXT("AFortGameModeAthena::RedirectLootTierGroup"))
+        .FieldUserOf(this, "mov e*, r8d; mov r*, rdx; mov r*, rcx; add rcx, %x", RedirectAthenaLootTierGroups)
+        .Or()
+        .FieldUserOf(this, "mov e*, r8d; mov r*, rdx; mov r*, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x*], rax; lea r*, [rcx+%x]", RedirectAthenaLootTierGroups)
+        .Or()
         .FieldUserOf(this, "mov *, [*+%x]", RedirectAthenaLootTierGroups)
         .Or()
         .If(!RedirectAthenaLootTierGroups)
