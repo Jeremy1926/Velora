@@ -13,14 +13,14 @@ UWaterSubsystem* UWaterSubsystem::GetWaterSubsystem(const UWorld* InWorld)
         .Find("call 0x*; test rax, rax; jz 0x*; mov rsi, [rax+0x*]")
         .Get();
 
+    static auto WaterSubsystemClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Water.WaterSubsystem"));
+
     if (bInlined)
     {
-        static auto WaterSubsystemClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Water.WaterSubsystem"));
-
         return InWorld ? (UWaterSubsystem*)InWorld->GetSubsystemBase(WaterSubsystemClass) : nullptr;
     }
 
-    static auto GetWaterSubsystem = Anchor::Function<UWaterSubsystem* (*)(const UWorld*)>(TEXT("UWaterSubsystem::GetWaterSubsystem"))
+    static auto GetWaterSubsystem = Anchor::Optional<UWaterSubsystem* (*)(const UWorld*)>(TEXT("UWaterSubsystem::GetWaterSubsystem"))
         .Exec(TEXT("/Script/Water.BuoyancyManager:GetBuoyancyComponentManager"))
         .Find("call [rax+0x*]; test rax, rax; jz 0x*; mov rcx, rax; call 0x*")
         .Find("call 0x*")
@@ -37,6 +37,9 @@ UWaterSubsystem* UWaterSubsystem::GetWaterSubsystem(const UWorld* InWorld)
         .Find("call 0x*")
         .Target()
         .Get();
+
+    if (!GetWaterSubsystem)
+        return InWorld ? (UWaterSubsystem*)InWorld->GetSubsystemBase(WaterSubsystemClass) : nullptr;
 
     return InWorld ? GetWaterSubsystem(InWorld) : nullptr;
 }
