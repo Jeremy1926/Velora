@@ -286,6 +286,10 @@ int32 UStruct::GetMinAlignment() const
         .String(TEXT("STAT_AllocateObject"))
         .Start()
         .Find("movsx *, word ptr [r*+0x*]; cmp *, e*; cmovl *, e*")
+        .Or()
+        .String(TEXT("STAT_AllocateObject"))
+        .Start()
+        .Find("movsx *, word ptr [r*+0x*]; lea e*, [r*+0x4]; *; cmp *, e*")
         .Get();
 
     if (ShortMinAlignment)
