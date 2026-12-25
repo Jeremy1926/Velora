@@ -23,6 +23,14 @@ enum class EFortWeaponRuntimeFireMode : uint8
     Auto,
 };
 
+enum class EFortWeaponOverheatState : uint8
+{
+    None,
+    Heating,
+    Cooling,
+    Overheated,
+};
+
 enum class EFortWeaponTriggerType : uint8
 {
     OnPress,

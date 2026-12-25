@@ -31,4 +31,10 @@ public:
     void ServerSetMuzzleTraceNearWall_Implementation(bool bIsNearWall);
 
     void ServerNotifySDPHit_Implementation(const FHitResult& Hit, int32 PropId);
+
+    void ServerTriggerManualVenting_Implementation();
+
+    void SetIsManuallyVenting(bool bManuallyVenting);
+
+    void ClientFixOverheatState_Implementation(EFortWeaponOverheatState NewOverheatState);
 };

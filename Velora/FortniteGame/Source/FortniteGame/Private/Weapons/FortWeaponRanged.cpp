@@ -5,6 +5,8 @@
 #include "Pawns/FortPawn.h"
 #include "AbilitySystemComponent.h"
 #include "Engine/EngineTypes.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
 #include "HAL/IConsoleManager.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
@@ -235,4 +237,59 @@ void AFortWeaponRanged::ServerNotifySDPHit_Implementation(const FHitResult& Hit,
     const FGameplayTagContainer DamageTags;
 
     DestroyProp(PropGroup, Components[ComponentIndex], PropId & 0xffff, false, GetInstigator(), &HitDirection, &DamageTags);
+}
+
+void AFortWeaponRanged::ServerTriggerManualVenting_Implementation()
+{
+    DETOUR(AFortWeaponRanged, ServerTriggerManualVenting_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRanged:ServerTriggerManualVenting"))
+        .Find("jmp [*+0x*]")
+        .LogSlot(TEXT("AFortWeaponRanged::ServerTriggerManualVenting_Implementation"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortWeaponRanged"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto OverheatValue = StaticClass()->FindPropertyByName(FName(TEXT("OverheatValue")));
+    static auto TimeOverheatedBegan = StaticClass()->FindPropertyByName(FName(TEXT("TimeOverheatedBegan")));
+    static auto OverheatValueWhenVentingBegan = StaticClass()->FindPropertyByName(FName(TEXT("OverheatValueWhenVentingBegan")));
+
+    auto GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+
+    if (!HasAuthority() || !GetInstigator() || !GameState)
+        return;
+
+    *TimeOverheatedBegan->ContainerPtrToValuePtr<float>(this) = GameState->GetServerWorldTimeSeconds();
+    *OverheatValueWhenVentingBegan->ContainerPtrToValuePtr<float>(this) = *OverheatValue->ContainerPtrToValuePtr<float>(this);
+    SetIsManuallyVenting(true);
+    ClientFixOverheatState_Implementation(EFortWeaponOverheatState::Overheated);
+}
+
+void AFortWeaponRanged::SetIsManuallyVenting(bool bManuallyVenting)
+{
+    static auto SetIsManuallyVenting = Anchor::VirtualFunction<void (*)(AFortWeaponRanged*, bool)>(TEXT("AFortWeaponRanged::SetIsManuallyVenting"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRanged:SetIsManuallyVenting"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRanged:SetIsManuallyVenting"))
+        .Find("add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Get();
+
+    SetIsManuallyVenting(this, bManuallyVenting);
+}
+
+void AFortWeaponRanged::ClientFixOverheatState_Implementation(EFortWeaponOverheatState NewOverheatState)
+{
+    static auto ClientFixOverheatState_Implementation = Anchor::VirtualFunction<void (*)(AFortWeaponRanged*, EFortWeaponOverheatState)>(TEXT("AFortWeaponRanged::ClientFixOverheatState_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRanged:ClientFixOverheatState"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRanged:ClientFixOverheatState"))
+        .Find("add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Get();
+
+    ClientFixOverheatState_Implementation(this, NewOverheatState);
 }
