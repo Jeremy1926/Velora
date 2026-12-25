@@ -20,6 +20,10 @@ FLogCategoryBase& LogFort = *Anchor::Data<FLogCategoryBase*>(TEXT("LogFort"))
     .Get();
 
 FLogCategoryBase& LogFortBuilding = *Anchor::Data<FLogCategoryBase*>(TEXT("LogFortBuilding"))
+    .String(TEXT("LogFortBuilding"), "lea rdx, [0x*]; lea r*, [rsp+0x*]; mov rcx, r*; call 0x*; lea rcx, [0x*]; mov rdx, r*; mov r8b, *; mov r9b, *; call 0x*")
+    .Find("lea rcx, [0x*]")
+    .Target()
+    .Or()
     .String(TEXT("LogFortBuilding"), "lea rdx, [0x*]; mov r8b, *; mov r9b, *; call 0x*; lea rcx, [0x*]; call 0x*")
     .Last("lea rcx, [0x*]")
     .Target()
@@ -34,6 +38,10 @@ FLogCategoryBase& LogFortBuilding = *Anchor::Data<FLogCategoryBase*>(TEXT("LogFo
     .Get();
 
 FLogCategoryBase& LogFortLoot = *Anchor::Data<FLogCategoryBase*>(TEXT("LogFortLoot"))
+    .String(TEXT("LogFortLoot"), "lea rdx, [0x*]; lea r*, [rsp+0x*]; mov rcx, r*; call 0x*; lea rcx, [0x*]; mov rdx, r*; mov r8b, *; mov r9b, *; call 0x*")
+    .Find("lea rcx, [0x*]")
+    .Target()
+    .Or()
     .String(TEXT("LogFortLoot"), "lea rdx, [0x*]; mov r8b, *; mov r9b, *; call 0x*; lea rcx, [0x*]; call 0x*")
     .Last("lea rcx, [0x*]")
     .Target()
