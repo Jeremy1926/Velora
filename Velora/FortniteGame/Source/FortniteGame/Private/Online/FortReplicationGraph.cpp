@@ -1804,8 +1804,10 @@ void UFortReplicationGraph::OnGameStatePlaylistLoaded(FName PlaylistName, const 
     GetDisableSquadNodes() = false;
     GetDisableHighFrequencyPawnRouting() = false;
 
+    static auto RootGridNodeClass = AFortAthenaMutator_SpecialRelevancy::StaticClass() ? AFortAthenaMutator_SpecialRelevancy::StaticClass()->FindPropertyByName(FName(TEXT("RootGridNodeClass"))) : nullptr;
+
     bool bSpecialRelevancyNode = false;
-    auto SpecialRelevancyMutator = AFortAthenaMutator_SpecialRelevancy::StaticClass() ? Cast<AFortAthenaMutator_SpecialRelevancy>(GameState->GetMutatorByClass_Implementation(nullptr, AFortAthenaMutator_SpecialRelevancy::StaticClass())) : nullptr;
+    auto SpecialRelevancyMutator = RootGridNodeClass ? Cast<AFortAthenaMutator_SpecialRelevancy>(GameState->GetMutatorByClass_Implementation(nullptr, AFortAthenaMutator_SpecialRelevancy::StaticClass())) : nullptr;
 
     if (SpecialRelevancyMutator)
     {
