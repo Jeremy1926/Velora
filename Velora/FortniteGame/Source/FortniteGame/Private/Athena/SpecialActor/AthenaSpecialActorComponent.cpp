@@ -60,6 +60,13 @@ void UAthenaSpecialActorComponent::Deactivate()
         .Find("jmp [rax+0x*]")
         .LogSlot(TEXT("UActorComponent::Deactivate"))
         .IsVirtual(TEXT("/Script/FortniteGame.Default__AthenaSpecialActorComponent"), "jmp 0x*")
+        .Or()
+        .If(StaticClass())
+        .Exec(TEXT("/Script/Engine.ActorComponent:Deactivate"))
+        .Find("cmp r*, 0x1; sbb r*, *; mov [*+0x20], r*; mov rax, [r*]; jmp [rax+0x*]")
+        .Find("jmp [rax+0x*]")
+        .LogSlot(TEXT("UActorComponent::Deactivate"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__AthenaSpecialActorComponent"), "push rsi; sub rsp, 0x20; mov rsi, rcx; mov rax, [rcx]; mov rdx, [rax+0x*]; lea rcx, [0x*]; cmp rdx, rcx; jnz 0x*; test byte ptr [rsi+0x*], 0x10")
         .InVTable(TEXT("/Script/FortniteGame.Default__AthenaSpecialActorComponent")));
 
     Original();
