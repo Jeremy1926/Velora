@@ -1,7 +1,9 @@
 #pragma once
 
 #include "GameFramework/PlayerState.h"
+#include "GameplayTagContainer.h"
 
+class AFortPlayerPawn;
 class AFortTeamPrivateInfo;
 class APawn;
 class UFortAbilitySystemComponent;
@@ -22,4 +24,6 @@ public:
     UFortAbilitySystemComponent*& GetAbilitySystemComponent();
 
     AFortTeamPrivateInfo* GetPlayerTeamPrivate() const;
+
+    void ServerChangeActiveVariantForCosmeticItem_Implementation(FName ItemTemplateToChange, FGameplayTag VariantChannelToChange, FGameplayTag DesiredActiveVariant, AFortPlayerPawn* PreviewPawn);
 };

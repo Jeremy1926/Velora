@@ -7,6 +7,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "UObject/WeakObjectPtr.h"
 #include "Scanner.h"
+#include "Detour.h"
 
 UClass* AFortPlayerState::StaticClass()
 {
@@ -120,4 +121,23 @@ AFortTeamPrivateInfo* AFortPlayerState::GetPlayerTeamPrivate() const
         return (AFortTeamPrivateInfo*)PlayerTeamPrivate->ContainerPtrToValuePtr<FWeakObjectPtr>(this)->Get();
 
     return *PlayerTeamPrivate->ContainerPtrToValuePtr<AFortTeamPrivateInfo*>(this);
+}
+
+void AFortPlayerState::ServerChangeActiveVariantForCosmeticItem_Implementation(FName ItemTemplateToChange, FGameplayTag VariantChannelToChange, FGameplayTag DesiredActiveVariant, AFortPlayerPawn* PreviewPawn)
+{
+    DETOUR(AFortPlayerState, ServerChangeActiveVariantForCosmeticItem_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerState:ServerChangeActiveVariantForCosmeticItem"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [r*+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerState"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto ChangeActiveVariantForCosmeticItem = Anchor::VirtualFunction<void (*)(AFortPlayerState*, FName, FGameplayTag, FGameplayTag, AFortPlayerPawn*)>(TEXT("AFortPlayerState::ChangeActiveVariantForCosmeticItem"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerState:ChangeActiveVariantForCosmeticItem"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [r*+0x*]")
+        .Get();
+
+    ChangeActiveVariantForCosmeticItem(this, ItemTemplateToChange, VariantChannelToChange, DesiredActiveVariant, PreviewPawn);
 }
