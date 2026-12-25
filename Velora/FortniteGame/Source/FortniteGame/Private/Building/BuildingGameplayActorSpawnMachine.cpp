@@ -33,6 +33,7 @@
 struct BGA_Athena_SCMachine_C_eventTriggerRespawnFX_Parms
 {
     AFortPlayerPawn* PhaseInPawn;
+    bool bEnhancedResurrection;
 };
 
 struct FPendingResurrection
@@ -197,43 +198,60 @@ void ABuildingGameplayActorSpawnMachine::HandleOnResurrectTimerComplete()
         .Find("lea rdx, [r*+0x*]; movss [rsp+0x28], xmm0")
         .Last("lea rax, [0x*]")
         .IsTarget("ret*")
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("add r*, 0x*; lea rax, [0x*]; mov [r*], rax; mov dword ptr [r*+0x8], 0x0; movss [rsp+0x20], xmm0")
+        .Find("lea rax, [0x*]")
+        .IsTarget("ret*")
         .Optional()
         .AtReference());
 
     static auto GetGameAccountId = Anchor::Function<FUniqueNetIdRepl* (*)(const AFortPlayerController*, FUniqueNetIdRepl*)>(TEXT("AFortPlayerController::GetGameAccountId"))
         .Native(TEXT("/Script/FortniteGame.FortPlayerController:GetGameAccountId"))
         .Get();
-    static auto Contains = Anchor::Function<bool (*)(const TArray<FUniqueNetIdRepl>*, const FUniqueNetIdRepl&)>(TEXT("TArray<FUniqueNetIdRepl>::Contains"))
+    static auto bContainsInlined = Anchor::Exists()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("add r*, 0x*; lea rax, [0x*]; mov [r*], rax; mov dword ptr [r*+0x8], 0x0; movss [rsp+0x20], xmm0")
+        .Get();
+    static auto Contains = Anchor::Optional<bool (*)(const TArray<FUniqueNetIdRepl>*, const FUniqueNetIdRepl&)>(TEXT("TArray<FUniqueNetIdRepl>::Contains"))
+        .If(!bContainsInlined)
         .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
         .Start()
         .Find("mov rax, [rdi]; mov rcx, rdi; call [rax+0x*]; test al, al")
         .Find("call 0x*", 2)
         .Target()
         .Or()
+        .If(!bContainsInlined)
         .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
         .Start()
         .Find("mov rax, [rsi]; mov rcx, rsi; call [rax+0x*]; test al, al")
         .Find("call 0x*", 2)
         .Target()
         .Or()
+        .If(!bContainsInlined)
         .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
         .Start()
         .Find("mov rax, [r14]; mov rcx, r14; call [rax+0x*]; test al, al")
         .Find("call 0x*", 2)
         .Target()
         .Or()
+        .If(!bContainsInlined)
         .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
         .Start()
         .Find("mov rax, [r15]; mov rcx, r15; call [rax+0x*]; test al, al")
         .Find("call 0x*", 2)
         .Target()
         .Or()
+        .If(!bContainsInlined)
         .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
         .Start()
         .Find("mov rdx, [rax]; mov rcx, rax; call [rdx+0x*]; test al, al")
         .Find("call 0x*", 2)
         .Target()
         .Or()
+        .If(!bContainsInlined)
         .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
         .Start()
         .Find("mov rdx, [*]; call [rdx+0x*]; test al, al")
@@ -263,7 +281,12 @@ void ABuildingGameplayActorSpawnMachine::HandleOnResurrectTimerComplete()
         FUniqueNetIdRepl GameAccountId;
         GetGameAccountId(PlayerController, &GameAccountId);
 
-        if (!Contains(&GetPlayerIdsForResurrection(), GameAccountId))
+        bool bContains = Contains && Contains(&GetPlayerIdsForResurrection(), GameAccountId);
+
+        for (int32 Index = 0; !Contains && Index < GetPlayerIdsForResurrection().Num(); Index++)
+            bContains |= GetPlayerIdsForResurrection()[Index] == GameAccountId;
+
+        if (!bContains)
             continue;
 
         PlayerController->RespawnPlayerAfterDeath(RebootPlayersInAir(), false);
@@ -442,6 +465,14 @@ void ABuildingGameplayActorSpawnMachine::HandleOnResurrectTimerComplete()
         .Is("mov [rsp+0x8], rbx; push rdi")
         .Find("lea rcx, [r*+0x*]; mov rdx, r*; call 0x*")
         .Call()
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("add rcx, 0x*; lea rax, [0x*]; lea r9, [rsp+0x*]; mov [r9], rax")
+        .Find("lea rax, [0x*]")
+        .Target()
+        .Find("add rcx, 0x*; mov rdx, rsi; call 0x*")
+        .Call()
         .Get();
 
     static auto OnTeamWipedOut = Anchor::Offset(TEXT("ABuildingGameplayActorSpawnMachine::HandleOnTeamWipedOut"))
@@ -590,6 +621,10 @@ void ABuildingGameplayActorSpawnMachine::HandleOnResurrectTimerComplete()
         .Target()
         .Is("mov [rsp+0x8], rbx; push rdi")
         .Find("lea rcx, [r*+0x*]; mov rdx, r*; call 0x*")
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("add rcx, 0x*; lea rax, [0x*]; lea r9, [rsp+0x*]; mov [r9], rax")
         .Get();
 
     if (auto GameMode = Cast<AFortGameModeAthena>(GetWorld()->GetAuthGameMode()))
@@ -618,6 +653,7 @@ void ABuildingGameplayActorSpawnMachine::OnResurrectionCompleted()
 void ABuildingGameplayActorSpawnMachine::OnPlayerPawnResurrected(AFortPlayerPawn* PlayerPawn)
 {
     static auto DelayBeforeSkydiveCheck = GetClass()->FindPropertyByName(FName(TEXT("DelayBeforeSkydiveCheck")));
+    const float SkydiveCheckDelay = !DelayBeforeSkydiveCheck ? 0.0f : DelayBeforeSkydiveCheck->GetElementSize() == sizeof(double) ? (float)*DelayBeforeSkydiveCheck->ContainerPtrToValuePtr<double>(this) : *DelayBeforeSkydiveCheck->ContainerPtrToValuePtr<float>(this);
 
     if (!PlayerPawn)
         return;
@@ -635,11 +671,11 @@ void ABuildingGameplayActorSpawnMachine::OnPlayerPawnResurrected(AFortPlayerPawn
     {
         FTimerHandle SkydiveCheckTimerHandle{};
 
-        GetWorld()->GetTimerManager().SetTimer(SkydiveCheckTimerHandle, FTimerDelegate::CreateUObject(this, &ABuildingGameplayActorSpawnMachine::SkydiveIfStillAirborne, TWeakObjectPtr<AFortPlayerPawn>(PlayerPawn)), *DelayBeforeSkydiveCheck->ContainerPtrToValuePtr<float>(this), false);
+        GetWorld()->GetTimerManager().SetTimer(SkydiveCheckTimerHandle, FTimerDelegate::CreateUObject(this, &ABuildingGameplayActorSpawnMachine::SkydiveIfStillAirborne, TWeakObjectPtr<AFortPlayerPawn>(PlayerPawn)), SkydiveCheckDelay, false);
     }
     else
     {
-        PendingSkydiveChecks.Add(FPendingSkydiveCheck{ this, PlayerPawn, GetWorld()->GetTimeSeconds() + *DelayBeforeSkydiveCheck->ContainerPtrToValuePtr<float>(this) });
+        PendingSkydiveChecks.Add(FPendingSkydiveCheck{ this, PlayerPawn, GetWorld()->GetTimeSeconds() + SkydiveCheckDelay });
     }
 }
 
@@ -929,6 +965,10 @@ FTimerHandle* ABuildingGameplayActorSpawnMachine::GetResurrectTimerHandle()
         .Find("mov dword ptr [rsp+0x*], 0xbf800000")
         .Find("call 0x*")
         .Last("lea rdx, [r*+0x*]")
+        .Or()
+        .String(TEXT("[SCM] ABuildingGameplayActorSpawnMachine::ServerOnAttemptInteract - Start Rebooting"))
+        .Start()
+        .Find("add r*, 0x*; lea rax, [0x*]; mov [r*], rax; mov dword ptr [r*+0x8], 0x0; movss [rsp+0x20], xmm0")
         .Get();
 
     return ResurrectTimerHandle ? (FTimerHandle*)((uint8*)this + ResurrectTimerHandle + (bInterfaceThis ? PointerOffset : 0)) : nullptr;
@@ -994,33 +1034,33 @@ float ABuildingGameplayActorSpawnMachine::GetHeightCheckForSkydive() const
 {
     static auto HeightCheckForSkydive = GetClass()->FindPropertyByName(FName(TEXT("HeightCheckForSkydive")));
 
-    return *HeightCheckForSkydive->ContainerPtrToValuePtr<float>(this);
+    return HeightCheckForSkydive->GetElementSize() == sizeof(double) ? (float)*HeightCheckForSkydive->ContainerPtrToValuePtr<double>(this) : *HeightCheckForSkydive->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetXYKnockAmountPlayer() const
 {
     static auto XYKnockAmountPlayer = GetClass()->FindPropertyByName(FName(TEXT("XYKnockAmountPlayer")));
 
-    return *XYKnockAmountPlayer->ContainerPtrToValuePtr<float>(this);
+    return XYKnockAmountPlayer->GetElementSize() == sizeof(double) ? (float)*XYKnockAmountPlayer->ContainerPtrToValuePtr<double>(this) : *XYKnockAmountPlayer->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetZKnockAmountPlayer() const
 {
     static auto ZKnockAmountPlayer = GetClass()->FindPropertyByName(FName(TEXT("ZKnockAmountPlayer")));
 
-    return *ZKnockAmountPlayer->ContainerPtrToValuePtr<float>(this);
+    return ZKnockAmountPlayer->GetElementSize() == sizeof(double) ? (float)*ZKnockAmountPlayer->ContainerPtrToValuePtr<double>(this) : *ZKnockAmountPlayer->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetXYKnockAmountVehicle() const
 {
     static auto XYKnockAmountVehicle = GetClass()->FindPropertyByName(FName(TEXT("XYKnockAmountVehicle")));
 
-    return *XYKnockAmountVehicle->ContainerPtrToValuePtr<float>(this);
+    return XYKnockAmountVehicle->GetElementSize() == sizeof(double) ? (float)*XYKnockAmountVehicle->ContainerPtrToValuePtr<double>(this) : *XYKnockAmountVehicle->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetZKnockAmountVehicle() const
 {
     static auto ZKnockAmountVehicle = GetClass()->FindPropertyByName(FName(TEXT("ZKnockAmountVehicle")));
 
-    return *ZKnockAmountVehicle->ContainerPtrToValuePtr<float>(this);
+    return ZKnockAmountVehicle->GetElementSize() == sizeof(double) ? (float)*ZKnockAmountVehicle->ContainerPtrToValuePtr<double>(this) : *ZKnockAmountVehicle->ContainerPtrToValuePtr<float>(this);
 }

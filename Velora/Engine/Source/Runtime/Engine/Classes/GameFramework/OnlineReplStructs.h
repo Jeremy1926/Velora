@@ -15,6 +15,8 @@ struct alignas(8) FUniqueNetIdRepl
 
     FUniqueNetIdRepl& operator=(const FUniqueNetIdRepl& Other);
 
+    bool operator==(const FUniqueNetIdRepl& Other) const;
+
     const FUniqueNetId* GetUniqueNetId() const;
 
     static UScriptStruct* StaticStruct();
