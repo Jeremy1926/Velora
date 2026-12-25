@@ -49,6 +49,10 @@ void UMcpProfileGroup::SendRequestNow(const void* Request, EContextCredentials C
         .String(TEXT("errors.com.epicgames.mcpprofilegroup"))
         .Start()
         .Has("mov dl, 0x13; call 0x*; cmp e*, 0x3; jnbe 0x*; lea rax, [0x*]; movsxd rcx, dword ptr [rax+r*4]; add rcx, rax; jmp rcx")
+        .Or()
+        .String(TEXT("server_context_access_denied"), "movups *, [0x*]")
+        .Start()
+        .Has("cmp e*, 0x3; jnbe 0x*; lea rax, [0x*]; movsxd rcx, dword ptr [rax+r*4]; add rcx, rax; jmp rcx")
         .Optional()
         .Inline());
 
