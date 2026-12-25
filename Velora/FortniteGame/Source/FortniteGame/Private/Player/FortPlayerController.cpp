@@ -1354,8 +1354,8 @@ AActor* AFortPlayerController::SpawnToyInstance(UClass* ToyClass, const FTransfo
 
     if (auto StartedAtTeeBoxNumber = ToyClass->FindPropertyByName(FName(TEXT("StartedAtTeeBoxNumber"))))
     {
-        static auto B_GolfMinigame_TeeBox_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Abilities/Toys/Golf/Minigame/B_GolfMinigame_TeeBox.B_GolfMinigame_TeeBox_C"));
-        static auto HoleNumber = B_GolfMinigame_TeeBox_C ? B_GolfMinigame_TeeBox_C->FindPropertyByName(FName(TEXT("HoleNumber"))) : nullptr;
+        auto B_GolfMinigame_TeeBox_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Abilities/Toys/Golf/Minigame/B_GolfMinigame_TeeBox.B_GolfMinigame_TeeBox_C"));
+        auto HoleNumber = B_GolfMinigame_TeeBox_C ? B_GolfMinigame_TeeBox_C->FindPropertyByName(FName(TEXT("HoleNumber"))) : nullptr;
         auto SphereCollision = ToyClass->FindPropertyByName(FName(TEXT("SphereCollision")));
         auto SphereCollisionComponent = SphereCollision ? *SphereCollision->ContainerPtrToValuePtr<UPrimitiveComponent*>(ToyInstance) : nullptr;
 

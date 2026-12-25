@@ -86,7 +86,7 @@ void AFortAthenaSKPushCannon::OnPreLaunchPawn(AFortPlayerPawn* Pawn, const FVect
 void AFortAthenaSKPushCannon::OnLaunchPawn(AFortPlayerPawn* Pawn, const FVector& LaunchDir)
 {
     static auto bAddIgnoredActor = GetClass()->FindPropertyByName(FName(TEXT("TraceStartLoc"))) != nullptr;
-    static auto PushCannonLaunched = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/Weapons/Vehicles/GE_Athena_PushCannon_Launched.GE_Athena_PushCannon_Launched_C"));
+    auto PushCannonLaunched = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/Weapons/Vehicles/GE_Athena_PushCannon_Launched.GE_Athena_PushCannon_Launched_C"));
 
     if (bAddIgnoredActor && HasAuthority())
         Pawn->AddIgnoredActor(this, 0.5f);
@@ -117,8 +117,8 @@ void AFortAthenaSKPushCannon::MultiCastPushCannonLaunchedPlayer_Implementation()
 void AFortAthenaSKPushCannon::PrelaunchDestroyBuildings(const TArray<FHitResult>& HitActors, AFortPlayerPawn* LaunchedPawn)
 {
     static auto bBootyIsNotDestroyed = GetClass()->FindPropertyByName(FName(TEXT("TraceStartLoc"))) == nullptr;
-    static auto BP_DeimosRift_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Deimos/Spawners/RiftSpawners/BP_DeimosRift.BP_DeimosRift_C"));
-    static auto Prop_Athena_Booty_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/ForagedItems/Booty/Prop_Athena_Booty.Prop_Athena_Booty_C"));
+    auto BP_DeimosRift_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Deimos/Spawners/RiftSpawners/BP_DeimosRift.BP_DeimosRift_C"));
+    auto Prop_Athena_Booty_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/ForagedItems/Booty/Prop_Athena_Booty.Prop_Athena_Booty_C"));
     static auto AthenaBarrierObjective = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.AthenaBarrierObjective"));
 
     for (auto& HitResult : HitActors)
@@ -140,7 +140,7 @@ void AFortAthenaSKPushCannon::PrelaunchDestroyBuildings(const TArray<FHitResult>
 
 void AFortAthenaSKPushCannon::PawnLaunchedCosmetics(AFortPlayerPawn* FiredPlayer)
 {
-    static auto PawnLaunchedCosmetics = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/DrivableVehicles/PushCannon.PushCannon_C:PawnLaunchedCosmetics"));
+    auto PawnLaunchedCosmetics = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/DrivableVehicles/PushCannon.PushCannon_C:PawnLaunchedCosmetics"));
 
     PushCannon_C_eventPawnLaunchedCosmetics_Parms Parms{ FiredPlayer };
 
@@ -157,35 +157,35 @@ USkeletalMeshComponent* AFortAthenaSKPushCannon::GetSkeletalMesh() const
 
 FScalableFloat& AFortAthenaSKPushCannon::GetPlayerLaunchSpeed()
 {
-    static auto PlayerLaunchSpeed = GetClass()->FindPropertyByName(FName(TEXT("PlayerLaunchSpeed")));
+    auto PlayerLaunchSpeed = GetClass()->FindPropertyByName(FName(TEXT("PlayerLaunchSpeed")));
 
     return *PlayerLaunchSpeed->ContainerPtrToValuePtr<FScalableFloat>(this);
 }
 
 FScalableFloat& AFortAthenaSKPushCannon::GetPrelaunchSphereTraceEnabled()
 {
-    static auto PrelaunchSphereTraceEnabled = GetClass()->FindPropertyByName(FName(TEXT("PrelaunchSphereTraceEnabled")));
+    auto PrelaunchSphereTraceEnabled = GetClass()->FindPropertyByName(FName(TEXT("PrelaunchSphereTraceEnabled")));
 
     return *PrelaunchSphereTraceEnabled->ContainerPtrToValuePtr<FScalableFloat>(this);
 }
 
 FScalableFloat& AFortAthenaSKPushCannon::GetPrelaunchSphereTraceDistance()
 {
-    static auto PrelaunchSphereTraceDistance = GetClass()->FindPropertyByName(FName(TEXT("PrelaunchSphereTraceDistance")));
+    auto PrelaunchSphereTraceDistance = GetClass()->FindPropertyByName(FName(TEXT("PrelaunchSphereTraceDistance")));
 
     return *PrelaunchSphereTraceDistance->ContainerPtrToValuePtr<FScalableFloat>(this);
 }
 
 FScalableFloat& AFortAthenaSKPushCannon::GetPrelaunchSphereTraceRadius()
 {
-    static auto PrelaunchSphereTraceRadius = GetClass()->FindPropertyByName(FName(TEXT("PrelaunchSphereTraceRadius")));
+    auto PrelaunchSphereTraceRadius = GetClass()->FindPropertyByName(FName(TEXT("PrelaunchSphereTraceRadius")));
 
     return *PrelaunchSphereTraceRadius->ContainerPtrToValuePtr<FScalableFloat>(this);
 }
 
 TSubclassOf<UGameplayEffect>& AFortAthenaSKPushCannon::GetBuildingDestroyGE()
 {
-    static auto BuildingDestroyGE = GetClass()->FindPropertyByName(FName(TEXT("BuildingDestroyGE")));
+    auto BuildingDestroyGE = GetClass()->FindPropertyByName(FName(TEXT("BuildingDestroyGE")));
 
     return *BuildingDestroyGE->ContainerPtrToValuePtr<TSubclassOf<UGameplayEffect>>(this);
 }
