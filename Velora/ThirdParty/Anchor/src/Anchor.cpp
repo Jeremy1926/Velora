@@ -1647,6 +1647,8 @@ namespace Anchor
 
                 if (FindConstant(Begin, Instruction.Address, ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, Target.reg.value), Key))
                     Registers[Slot] = Commit(Registers[Slot], FDecoder::EOperation::Add, Width, Key);
+                else
+                    bIndexed = true;
 
                 return true;
             }
