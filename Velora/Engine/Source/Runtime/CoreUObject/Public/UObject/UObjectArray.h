@@ -19,6 +19,8 @@ struct FUObjectItem
 
     int32 GetFlags() const;
 
+    static int32 GetFlagsOffset();
+
     void SetRootSet();
 
     bool IsPendingKill() const;
