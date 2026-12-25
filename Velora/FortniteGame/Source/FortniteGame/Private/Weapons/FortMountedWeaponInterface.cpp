@@ -208,7 +208,7 @@ AFortPlayerPawn* IFortMountedWeaponInterface::GetInstigatorPawn()
         .Exec(TEXT("/Script/FortniteGame.FortWeaponRangedForVehicle:OnRep_MountedWeaponInfoRepped"))
         .Find("jmp 0x*")
         .Target()
-        .Find("mov [rsp+0x20], e*")
+        .FindEither("mov [rsp+0x20], e*", "mov [rsp+0x20], r*d")
         .Find("call 0x*")
         .Target()
         .Find("call [rax+0x*]", 2)
@@ -220,6 +220,21 @@ AFortPlayerPawn* IFortMountedWeaponInterface::GetInstigatorPawn()
 void IFortMountedWeaponInterface::SetupCachedHostVehicleRepped(AFortWeaponRanged* Weapon)
 {
     static auto FortVehicleInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface"));
+    static auto VehicleStateLocal = AFortPlayerPawn::StaticClass()->FindPropertyByName(FName(TEXT("VehicleStateLocal")));
+
+    static auto FindSeatIndex = Anchor::VirtualFunction<int32 (*)(IFortVehicleInterface*, const AFortPlayerPawn*)>(TEXT("IFortVehicleInterface::FindSeatIndex"))
+        .If(!VehicleStateLocal)
+        .Exec(TEXT("/Script/FortniteGame.FortVehicleInterface:FindSeatIndex"))
+        .Find("setnz *")
+        .Find("add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Or()
+        .If(!VehicleStateLocal)
+        .Exec(TEXT("/Script/FortniteGame.FortVehicleInterface:FindSeatIndex"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .Optional()
+        .Get();
 
     auto& MountedWeaponInfoRepped = GetMountedWeaponInfoRepped();
 
@@ -231,14 +246,19 @@ void IFortMountedWeaponInterface::SetupCachedHostVehicleRepped(AFortWeaponRanged
     if (!PlayerPawn)
         return;
 
-    auto Vehicle = PlayerPawn->GetVehicleStateLocal().GetVehicle();
-    auto VehicleInterface = Vehicle ? Vehicle->GetInterfaceAddress(FortVehicleInterface) : nullptr;
+    auto Vehicle = VehicleStateLocal ? PlayerPawn->GetVehicleStateLocal().GetVehicle() : PlayerPawn->GetCurrentVehicle();
+    auto VehicleInterface = Vehicle ? (IFortVehicleInterface*)Vehicle->GetInterfaceAddress(FortVehicleInterface) : nullptr;
 
-    if (!VehicleInterface)
+    if (!VehicleInterface || (!VehicleStateLocal && !FindSeatIndex))
+        return;
+
+    const int32 SeatIndex = VehicleStateLocal ? PlayerPawn->GetVehicleStateLocal().GetSeatIndex() : FindSeatIndex(VehicleInterface, PlayerPawn);
+
+    if (SeatIndex < 0)
         return;
 
     MountedWeaponInfoRepped.SetHostVehicleCached(Vehicle, VehicleInterface);
-    MountedWeaponInfoRepped.GetHostVehicleSeatIndexCached() = PlayerPawn->GetVehicleStateLocal().GetSeatIndex();
+    MountedWeaponInfoRepped.GetHostVehicleSeatIndexCached() = SeatIndex;
 
     FinishMountedWeaponInitialization(Weapon);
 }
