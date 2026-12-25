@@ -795,6 +795,9 @@ AServerStreamingLevelsVisibility* AServerStreamingLevelsVisibility::SpawnServerA
         .Start()
         .Reference("call 0x*; mov eax, [rax+0x*]; mov [*], eax")
         .Start()
+        .Or()
+        .Pattern("8A 97 ? ? 00 00 89 D1 80 E1 FD 80 F9 01 0F 94 C1 80 C2 FB 80 FA 02 0F 92 C2 FF C8 31 F6 83 F8 01")
+        .Start()
         .Optional()
         .Get();
 
