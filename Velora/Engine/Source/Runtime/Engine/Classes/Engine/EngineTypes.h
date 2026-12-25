@@ -292,4 +292,9 @@ private:
 template<>
 class TArray<FHitResult, FDefaultAllocator> : public TRuntimeSizedArray<FHitResult>
 {
+public:
+    void Add(const FHitResult& Item)
+    {
+        memcpy(&(*this)[this->AddUninitialized()], &Item, FHitResult::GetTypeSize());
+    }
 };
