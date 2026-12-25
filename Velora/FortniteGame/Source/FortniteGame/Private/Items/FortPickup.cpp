@@ -243,6 +243,17 @@ AFortPickup* AFortPickup::CreateFromData(UWorld* World, const FFortItemEntry& It
         .Find("lea r8d, [r9+0x1]")
         .Call(2)
         .Get();
+    static auto bSpawnTransform = Anchor::Exists()
+        .At(CreateFromData)
+        .Find("call 0x*; test al, al; jz 0x*")
+        .Call()
+        .Has("movups xmm*, [r*+0x*]; movups [r*+0x40], xmm*; movups xmm*, [r*+0x*]")
+        .Or()
+        .At(CreateFromData)
+        .Find("call 0x*; test al, al; jz 0x*")
+        .Call()
+        .Has("mov ecx, 0xc; mov rdi, *; rep movsq")
+        .Get();
     static auto PickupSourceTypeFlags = StaticClass()->FindPropertyByName(FName(TEXT("PickupSourceTypeFlags")));
     static auto OwnerInstigator = StaticClass()->FindPropertyByName(FName(TEXT("OwnerInstigator")));
 
@@ -261,7 +272,7 @@ AFortPickup* AFortPickup::CreateFromData(UWorld* World, const FFortItemEntry& It
 
         const int32 SpawnLocationOffset = sizeof(UWorld*) + FFortItemEntry::GetTypeSize();
         const int32 SpawnRotationOffset = SpawnLocationOffset + TGameLayout<FVector>::Size();
-        const int32 AfterSpawnRotationOffset = SpawnRotationOffset + TGameLayout<FRotator>::Size();
+        const int32 AfterSpawnRotationOffset = bSpawnTransform ? SpawnLocationOffset + TGameLayout<FTransform>::Size() : SpawnRotationOffset + TGameLayout<FRotator>::Size();
         const int32 OwnerInstigatorOffset = offsetof(decltype(AfterSpawnRotation), SourceTypeFlags);
         const int32 OwnerInstigatorSize = OwnerInstigator ? OwnerInstigator->GetSize() : 0;
 
@@ -270,8 +281,17 @@ AFortPickup* AFortPickup::CreateFromData(UWorld* World, const FFortItemEntry& It
 
         *(UWorld**)CreationData.GetData() = World;
         auto ItemEntryCopy = new(CreationData.GetData() + sizeof(UWorld*)) FFortItemEntry(ItemEntry);
-        TGameLayout<FVector>::Store(CreationData.GetData() + SpawnLocationOffset, SpawnLocation);
-        TGameLayout<FRotator>::Store(CreationData.GetData() + SpawnRotationOffset, SpawnRotation);
+
+        if (bSpawnTransform)
+        {
+            TGameLayout<FTransform>::Store(CreationData.GetData() + SpawnLocationOffset, FTransform(SpawnRotation, SpawnLocation, FVector(1.0f, 1.0f, 1.0f)));
+        }
+        else
+        {
+            TGameLayout<FVector>::Store(CreationData.GetData() + SpawnLocationOffset, SpawnLocation);
+            TGameLayout<FRotator>::Store(CreationData.GetData() + SpawnRotationOffset, SpawnRotation);
+        }
+
         memcpy(CreationData.GetData() + AfterSpawnRotationOffset, &AfterSpawnRotation, OwnerInstigatorOffset);
         memcpy(CreationData.GetData() + AfterSpawnRotationOffset + OwnerInstigatorOffset + OwnerInstigatorSize, &AfterSpawnRotation.SourceTypeFlags, sizeof(AfterSpawnRotation) - OwnerInstigatorOffset);
 
