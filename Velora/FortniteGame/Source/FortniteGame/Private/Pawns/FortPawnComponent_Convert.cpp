@@ -7,6 +7,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "UObject/WeakObjectPtr.h"
 #include "Scanner.h"
+#include "Detour.h"
 
 UClass* UFortPawnComponent_Convert::StaticClass()
 {
@@ -46,4 +47,75 @@ void UFortPawnComponent_Convert::InternalConvertPawn(AFortPawn* PawnToConvert, U
         .Get();
 
     InternalConvertPawn(this, PawnToConvert, ConvertedPawnConvertComponent);
+}
+
+TArray<AFortPawn*> UFortPawnComponent_Convert::GetConvertedPawns(EConvertedType SpecificConvertedType) const
+{
+    static auto GetConvertedPawns = Anchor::Function<TArray<AFortPawn*>* (*)(const UFortPawnComponent_Convert*, TArray<AFortPawn*>*, EConvertedType)>(TEXT("UFortPawnComponent_Convert::GetConvertedPawns"))
+        .Native(TEXT("/Script/FortniteGame.FortPawnComponent_Convert:GetConvertedPawns"))
+        .Get();
+
+    TArray<AFortPawn*> ConvertedPawns;
+    GetConvertedPawns(this, &ConvertedPawns, SpecificConvertedType);
+
+    return ConvertedPawns;
+}
+
+void UFortPawnComponent_Convert::ReleaseConvertedPawn(UFortPawnComponent_Convert* ConvertedPawnConvertComponent, EUnconvertReason UnconvertReason)
+{
+    static auto ReleaseConvertedPawn = Anchor::Function<void (*)(UFortPawnComponent_Convert*, UFortPawnComponent_Convert*, EUnconvertReason)>(TEXT("UFortPawnComponent_Convert::ReleaseConvertedPawn"))
+        .Native(TEXT("/Script/FortniteGame.FortPawnComponent_Convert:TriggerUnconversion"))
+        .Find("mov rcx, *; mov rdx, rax; mov r8d, *")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPawnComponent_Convert:TriggerUnconversion"))
+        .Find("mov rcx, *; mov rdx, rax; mov r8d, *")
+        .Find("jmp 0x*")
+        .Target()
+        .Get();
+
+    ReleaseConvertedPawn(this, ConvertedPawnConvertComponent, UnconvertReason);
+}
+
+void UFortPawnComponent_Convert::ReleaseAllConvertedPawns(EConvertedType SpecificConvertedType, EUnconvertReason UnconvertReason)
+{
+    static auto ReleaseAllConvertedPawns = Anchor::Function<void (*)(UFortPawnComponent_Convert*, EConvertedType, EUnconvertReason)>(TEXT("UFortPawnComponent_Convert::ReleaseAllConvertedPawns"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawnComponent_Convert:HandlePlayerDisconnecting"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    ReleaseAllConvertedPawns(this, SpecificConvertedType, UnconvertReason);
+}
+
+void UFortPawnComponent_Convert::ServerRequestReleaseAllConvertedPawns_Implementation(EConvertedType SpecificConvertedType, EUnconvertReason UnconvertReason)
+{
+    DETOUR(UFortPawnComponent_Convert, ServerRequestReleaseAllConvertedPawns_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPawnComponent_Convert:ServerRequestReleaseAllConvertedPawns"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawnComponent_Convert"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    ReleaseAllConvertedPawns(SpecificConvertedType, UnconvertReason);
+}
+
+void UFortPawnComponent_Convert::ServerRequestReleaseLastConvertedPawns_Implementation(EConvertedType SpecificConvertedType, EUnconvertReason UnconvertReason)
+{
+    DETOUR(UFortPawnComponent_Convert, ServerRequestReleaseLastConvertedPawns_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPawnComponent_Convert:ServerRequestReleaseLastConvertedPawns"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawnComponent_Convert"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    auto ConvertedPawns = GetConvertedPawns(EConvertedType::All);
+    auto LastConvertedPawn = ConvertedPawns.Num() ? ConvertedPawns[ConvertedPawns.Num() - 1] : nullptr;
+
+    if (auto ConvertedPawnConvertComponent = LastConvertedPawn ? LastConvertedPawn->FindComponentByClass<UFortPawnComponent_Convert>() : nullptr)
+        ReleaseConvertedPawn(ConvertedPawnConvertComponent, UnconvertReason);
 }
