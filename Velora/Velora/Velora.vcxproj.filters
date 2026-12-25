@@ -421,6 +421,21 @@
     <Filter Include="FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private">
       <UniqueIdentifier>{36f0b8d7-a9c2-4153-b8e1-08d47a6ce5e5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding">
+      <UniqueIdentifier>{900902d2-789d-4bd4-81d9-681f4f126235}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source">
+      <UniqueIdentifier>{ef92515c-1d21-4588-8b44-ca555efbed1a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime">
+      <UniqueIdentifier>{8a9cdb46-6696-4c89-be64-1cf75fdd8d9a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public">
+      <UniqueIdentifier>{f9eacb0e-9b20-4b66-a27d-8c1b2dbf2a89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private">
+      <UniqueIdentifier>{b8fb9ec9-fc7a-423d-977c-402013cbc197}</UniqueIdentifier>
+    </Filter>
     <Filter Include="FortniteGame\Plugins\GameFeatures\WeaponMods">
       <UniqueIdentifier>{62ad6fe7-f764-4256-8066-ef2da05cf87d}</UniqueIdentifier>
     </Filter>
@@ -1995,6 +2010,15 @@
     <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Public\FortWeaponComponent_SegmentedReload.h">
       <Filter>FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Public</Filter>
     </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\ControllableRidableComponent.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\ControllingRiderComponent.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public\RiderComponent.h">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Public</Filter>
+    </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteGame\Public\Weapons\FortWeaponRangedMountedCannon.h">
       <Filter>FortniteGame\Source\FortniteGame\Public\Weapons</Filter>
     </ClInclude>
@@ -3307,6 +3331,15 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private\FortWeaponComponent_SegmentedReload.cpp">
       <Filter>FortniteGame\Plugins\GameFeatures\SegmentedReload\Source\SegmentedReloadRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\ControllableRidableComponent.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\ControllingRiderComponent.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private\RiderComponent.cpp">
+      <Filter>FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteGame\Private\Weapons\FortWeaponRangedMountedCannon.cpp">
       <Filter>FortniteGame\Source\FortniteGame\Private\Weapons</Filter>

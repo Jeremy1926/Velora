@@ -15,6 +15,8 @@ public:
 
     EMovementMode GetMovementMode() const;
 
+    bool IsFalling() const;
+
     float GetMaxFlySpeed() const;
 
     void SetMaxFlySpeed(float InMaxFlySpeed);

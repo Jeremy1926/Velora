@@ -2,6 +2,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
+#include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 
 void UCharacterMovementComponent::SetMovementMode(EMovementMode NewMovementMode, uint8 NewCustomMode)
@@ -41,6 +42,19 @@ EMovementMode UCharacterMovementComponent::GetMovementMode() const
     static auto MovementMode = GetClass()->FindPropertyByName(FName(TEXT("MovementMode")));
 
     return (EMovementMode)*MovementMode->ContainerPtrToValuePtr<uint8>(this);
+}
+
+bool UCharacterMovementComponent::IsFalling() const
+{
+    static auto IsFalling = Anchor::VirtualFunction<bool (*)(void*)>(TEXT("INavMovementInterface::IsFalling"))
+        .Exec(TEXT("/Script/Engine.NavMovementComponent:IsFalling"))
+        .Find("add rcx, 0x*; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    static auto NavMovementInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.NavMovementInterface"));
+
+    return IsFalling(((UCharacterMovementComponent*)this)->GetInterfaceAddress(NavMovementInterface));
 }
 
 float UCharacterMovementComponent::GetMaxFlySpeed() const
