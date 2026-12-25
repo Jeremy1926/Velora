@@ -615,6 +615,10 @@ bool AFortPlayerController::CanServerTryAddToQuickBar() const
         .String(TEXT("Failed TryAddToQuickBar due to invalid ItemDefinition for Item '%s'"))
         .Start()
         .Has("call 0x*; mov r*d, 0x1; cmp eax, r*d; jz 0x*")
+        .Or()
+        .String(TEXT("Failed T7ryAddToQuickBar due to invalid ItemDefinition for Item '%s'"))
+        .Start()
+        .Has("call 0x*; mov r*d, 0x1; cmp eax, r*d; jz 0x*")
         .Get();
 
     return !bAuthorityCheck && !bResultCheck;
@@ -1579,14 +1583,14 @@ void AFortPlayerController::RemoveItemFromQuickBars(UFortItemDefinition* ItemDef
             .Optional()
             .Get();
 
-        static auto QuickbarItemTypeMax = Anchor::Offset(TEXT("AFortPlayerController::RemoveItemFromQuickBars item type check max"))
+        static auto QuickbarItemTypeMax = IsQuickbarItemType ? 0 : Anchor::Offset(TEXT("AFortPlayerController::RemoveItemFromQuickBars item type check max"))
             .Exec(TEXT("/Script/FortniteGame.FortPlayerController:RemoveItemFromQuickBars"))
             .Find("setnz *; add r*, r*")
             .Find("call [rax+0x*]")
             .Find("cmp al, 0x*; jnbe 0x*; mov ecx, 0x*; bt ecx, eax")
             .Imm();
 
-        static auto QuickbarItemTypeMask = Anchor::Offset(TEXT("AFortPlayerController::RemoveItemFromQuickBars item type check mask"))
+        static auto QuickbarItemTypeMask = IsQuickbarItemType ? 0 : Anchor::Offset(TEXT("AFortPlayerController::RemoveItemFromQuickBars item type check mask"))
             .Exec(TEXT("/Script/FortniteGame.FortPlayerController:RemoveItemFromQuickBars"))
             .Find("setnz *; add r*, r*")
             .Find("call [rax+0x*]")
@@ -2255,6 +2259,10 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
         .Event(TEXT("ServerRepairBuildingActor"))
         .Find("mov rcx, [0x*]; mov r*, [rsp+0x*]; cmp r*, rcx")
         .Target()
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Find("mov rcx, [0x*]; mov r*, [rbp-0x*]; cmp r*, rcx")
+        .Target()
         .Get();
 
     static auto BuildingLocked = Anchor::Data<const FText*>(TEXT("BuildingLocked"))
@@ -2284,6 +2292,10 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
         .Event(TEXT("ServerRepairBuildingActor"))
         .Find("mov rcx, [0x*]; mov r*, [rsp+0x*]; cmp r*, rcx", 2)
         .Target()
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Find("mov rcx, [0x*]; mov r*, [rbp-0x*]; cmp r*, rcx", 2)
+        .Target()
         .Get();
 
     static auto UnableToAffordRepair = Anchor::Data<const FText*>(TEXT("UnableToAffordRepair"))
@@ -2312,6 +2324,10 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
         .Or()
         .Event(TEXT("ServerRepairBuildingActor"))
         .Find("mov rcx, [0x*]; mov r*, [rsp+0x*]; cmp r*, rcx", 3)
+        .Target()
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Find("mov rcx, [0x*]; mov r*, [rbp-0x*]; cmp r*, rcx", 3)
         .Target()
         .Get();
 
@@ -2803,6 +2819,16 @@ bool AFortPlayerController::CanAffordToPlaceBuildableClass(FBuildingClassData Bu
 
 EFortStructuralGridQueryResults AFortPlayerController::CanPlaceBuildableClassInStructuralGrid(UClass* BuildingClass, FVector& BuildLoc, FRotator& BuildRot, bool bMirrored, TArray<ABuildingActor*>* ExistingBuildings, EFortBuildPreviewMarkerOptionalAdjustment& MarkerOptionalAdjustment)
 {
+    static auto CanPlaceWithResult = Anchor::Function<EFortStructuralGridQueryResults (*)(AFortPlayerController*, UClass* const*, TGameValue<FVector>&, TGameValue<FRotator>&, bool, TArray<ABuildingActor*>*, EFortBuildPreviewMarkerOptionalAdjustment&)>(TEXT("AFortPlayerController::CanPlaceBuildableClassInStructuralGrid with the query result"))
+        .String(TEXT("Failed to find intersection point!"))
+        .Start()
+        .Find("mov [rsp+0x20], bl")
+        .Find("call 0x*")
+        .Target()
+        .Has("mov [*], ax; mov rax, [rcx]")
+        .Optional()
+        .Get();
+
     static auto CanPlaceAfterClassCopy = Anchor::VirtualFunction<EFortStructuralGridQueryResults (*)(AFortPlayerController*, UClass* const*, TGameValue<FVector>&, TGameValue<FRotator>&, bool, TArray<ABuildingActor*>*, EFortBuildPreviewMarkerOptionalAdjustment&)>(TEXT("AFortPlayerController::CanPlaceBuildableClassInStructuralGrid after the class copy"))
         .String(TEXT("Failed to find intersection point!"))
         .Start()
@@ -2907,7 +2933,9 @@ EFortStructuralGridQueryResults AFortPlayerController::CanPlaceBuildableClassInS
 
     EFortStructuralGridQueryResults QueryResults;
 
-    if (CanPlaceAfterClassCopy)
+    if (CanPlaceWithResult)
+        QueryResults = CanPlaceWithResult(this, &BuildingClass, GameBuildLoc, GameBuildRot, bMirrored, ExistingBuildings, MarkerOptionalAdjustment);
+    else if (CanPlaceAfterClassCopy)
         QueryResults = CanPlaceAfterClassCopy(this, &BuildingClass, GameBuildLoc, GameBuildRot, bMirrored, ExistingBuildings, MarkerOptionalAdjustment);
     else if (bClassByAddress)
         QueryResults = CanPlaceBuildableClassInStructuralGrid.As<EFortStructuralGridQueryResults (*)(AFortPlayerController*, UClass* const*, TGameValue<FVector>&, TGameValue<FRotator>&, bool, TArray<ABuildingActor*>*, EFortBuildPreviewMarkerOptionalAdjustment&)>()(this, &BuildingClass, GameBuildLoc, GameBuildRot, bMirrored, ExistingBuildings, MarkerOptionalAdjustment);
@@ -2928,6 +2956,7 @@ int32 AFortPlayerController::PayBuildableClassPlacementCost(FBuildingClassData B
         .String(TEXT("Failed to remove item %s during pay building costs, item duplicated!"))
         .VirtualLoading(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
         .Or()
+        .If(!Anchor::Exists().String(TEXT("Failed to remove item %s during pay building costs, item duplicated!")).Start().SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")).Get())
         .String(TEXT("Failed to remove item %s during pay building costs, item duplicated!"))
         .Target()
         .InVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), TEXT("AFortPlayerController::PayBuildableClassPlacementCost"))
@@ -2965,6 +2994,11 @@ FText AFortPlayerController::GetErrorMessageFromStructuralQuery(EFortStructuralG
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("mov r8d, *; mov rax, [*]; lea rdx, [*]; mov rcx, *; call [*+0x*]")
+        .Find("call [*+0x*]")
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov r8d, *; lea rdx, [*]; mov rcx, *; call [*+0x*]; mov rdx, rax")
         .Find("call [*+0x*]")
         .Get();
 
@@ -3026,6 +3060,9 @@ bool AFortPlayerController::CanAffordToRepair(ABuildingSMActor* BuildingActorToR
         .Or()
         .Event(TEXT("ServerRepairBuildingActor"))
         .Find("call [rax+0x*]; test al, al; jz 0x*; mov edx, [0x*]")
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Find("call [rax+0x*]; test al, al; jz 0x*; mov rcx, r*; mov edx, [0x*]")
         .Get();
 
     return CanAffordToRepair(this, BuildingActorToRepair);
@@ -3216,6 +3253,10 @@ bool AFortPlayerController::ForceEquipValidWeapon()
         .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
         .Last("mov rax, [rbx]; mov rcx, rbx; call [rax+0x*]; jmp 0x*")
         .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .Find("call [rax+0x*]; mov edx, [r*]; mov r*, r*; mov r*, r*; call 0x*; jmp 0x*")
         .Or()
         .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
         .Start()
