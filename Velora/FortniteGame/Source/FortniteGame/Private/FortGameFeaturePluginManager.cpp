@@ -1,13 +1,29 @@
 #include "pch.h"
 #include "FortGameFeaturePluginManager.h"
 #include "FortGlobals.h"
+#include "GameFeaturesSubsystem.h"
+#include "Templates/Casts.h"
+#include "UObject/Class.h"
+#include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
+
+UClass* UFortGameFeaturePluginManager::StaticClass()
+{
+    static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortGameFeaturePluginManager"));
+
+    return Class;
+}
 
 UFortGameFeaturePluginManager* UFortGameFeaturePluginManager::Get()
 {
     auto Globals = UFortGlobals::Get();
 
-    return Globals ? Globals->GetGameFeaturePluginManager() : nullptr;
+    if (auto GameFeaturePluginManager = Globals ? Globals->GetGameFeaturePluginManager() : nullptr)
+        return GameFeaturePluginManager;
+
+    auto GameFeaturesSubsystem = StaticClass() ? UGameFeaturesSubsystem::Get() : nullptr;
+
+    return GameFeaturesSubsystem ? Cast<UFortGameFeaturePluginManager>(GameFeaturesSubsystem->GetGameSpecificPolicies()) : nullptr;
 }
 
 bool UFortGameFeaturePluginManager::LoadDeferredBuiltInGameFeaturePlugins()

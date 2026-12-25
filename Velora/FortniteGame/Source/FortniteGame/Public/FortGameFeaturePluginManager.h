@@ -8,6 +8,8 @@ class UFortGameFeatureData;
 class UFortGameFeaturePluginManager : public UObject
 {
 public:
+    static UClass* StaticClass();
+
     static UFortGameFeaturePluginManager* Get();
 
     bool LoadDeferredBuiltInGameFeaturePlugins();

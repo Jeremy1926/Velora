@@ -100,6 +100,13 @@ UGameFeaturesSubsystem* UGameFeaturesSubsystem::Get()
     return GetSubsystemByAddress ? (UGameFeaturesSubsystem*)GetSubsystemByAddress((uint8*)GEngine + SubsystemCollection, &SubsystemClass) : nullptr;
 }
 
+UObject* UGameFeaturesSubsystem::GetGameSpecificPolicies() const
+{
+    static auto GameSpecificPolicies = GetClass()->FindPropertyByName(FName(TEXT("GameSpecificPolicies")));
+
+    return GameSpecificPolicies ? *GameSpecificPolicies->ContainerPtrToValuePtr<UObject*>(this) : nullptr;
+}
+
 void UGameFeaturesSubsystem::GetGameFeatureDataForActivePlugins(TArray<const UGameFeatureData*>& OutActivePluginFeatureDatas)
 {
     static auto CurrentState = (int32)Anchor::Offset(TEXT("UGameFeaturePluginStateMachine::CurrentState"))

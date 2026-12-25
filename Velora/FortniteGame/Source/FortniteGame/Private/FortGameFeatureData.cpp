@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "FortGameFeatureData.h"
 #include "FortGameFeaturePluginManager.h"
+#include "FortGlobals.h"
 #include "GameFeaturesSubsystem.h"
 #include "Athena/FortGameStateAthena.h"
 #include "Engine/DataTable.h"
@@ -224,7 +225,9 @@ const TRuntimeSizedArray<FFortGameFeatureDataBaseDataTableOverrides>* UFortGameF
 
 void UFortGameFeatureData::GetActiveGameFeatureDatas(TArray<UFortGameFeatureData*>& OutGameFeatureDatas)
 {
-    if (auto GameFeaturePluginManager = UFortGameFeaturePluginManager::Get())
+    auto Globals = UFortGlobals::Get();
+
+    if (auto GameFeaturePluginManager = Globals ? Globals->GetGameFeaturePluginManager() : nullptr)
     {
         GameFeaturePluginManager->GetGameFeatureDataForActivePlugins(OutGameFeatureDatas);
         return;

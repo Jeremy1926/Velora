@@ -10,5 +10,7 @@ class UGameFeaturesSubsystem : public UObject
 public:
     static UGameFeaturesSubsystem* Get();
 
+    UObject* GetGameSpecificPolicies() const;
+
     void GetGameFeatureDataForActivePlugins(TArray<const UGameFeatureData*>& OutActivePluginFeatureDatas);
 };
