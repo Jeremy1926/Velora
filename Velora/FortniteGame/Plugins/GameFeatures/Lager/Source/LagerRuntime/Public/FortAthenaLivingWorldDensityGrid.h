@@ -28,6 +28,8 @@ struct FFortAthenaLivingWorldDensityGrid
 
     static const uint8* GetReplacePreRegistrationWithActor();
 
+    static const uint8* GetAddActorWithDensityGridID();
+
     static bool HasVerticalCuts();
 
     bool IsInitialized() const;
