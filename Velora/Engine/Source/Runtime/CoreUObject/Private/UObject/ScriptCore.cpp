@@ -88,6 +88,11 @@ void FFrame::StepExplicitProperty(void* const Result, UProperty* Property)
         .Find("call 0x*")
         .Target()
         .Is("mov rax, [r8+0x*]; mov r9, r8")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:K2_TeleportTo"))
+        .Find("mov [r*+0x88], r*; lea rdx, [rsp+0x*]; mov rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     StepExplicitProperty(this, Result, Property);
