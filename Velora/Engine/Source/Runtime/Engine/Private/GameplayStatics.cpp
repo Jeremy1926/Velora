@@ -76,6 +76,14 @@ AActor* UGameplayStatics::BeginDeferredActorSpawnFromClass(const UObject* WorldC
         .Exec(TEXT("/Script/Engine.GameplayStatics:BeginDeferredActorSpawnFromClass"))
         .Find("add [*+0x20], *")
         .Find("lea rdx, [rbp-0x*]; mov r9b, *; mov rcx, [rbp-0x*]; mov [rsp+0x28], *")
+        .Or()
+        .Exec(TEXT("/Script/Engine.GameplayStatics:BeginDeferredActorSpawnFromClass"))
+        .Find("add [*+0x20], *")
+        .Find("mov rcx, [rbp-0x*]; mov [rsp+0x28], *; mov r9b, *; lea rdx, [rbp-0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.GameplayStatics:BeginDeferredActorSpawnFromClass"))
+        .Find("add [*+0x20], *")
+        .Find("mov rcx, [rbp-0x*]; mov r8, r*; mov [rsp+0x28], *; lea rdx, [rbp-0x*]")
         .Get();
 
     static auto bTakesScaleMethod = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.GameplayStatics:BeginDeferredActorSpawnFromClass")))->FindPropertyByName(FName(TEXT("TransformScaleMethod"))) != nullptr;

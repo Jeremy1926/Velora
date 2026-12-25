@@ -646,6 +646,21 @@ UActorComponent* AActor::AddComponentByClass(TSubclassOf<UActorComponent> Class,
         .Find("mov r9, r*; mov r8b, r*b; mov [rsp+0x20], *; lea rdx, [rbp-0x*]; mov rcx, r*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:AddComponentByClass"))
+        .Find("mov [rsp+0x20], ?il; *; *; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:AddComponentByClass"))
+        .Find("mov [rsp+0x20], ?il; *; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:AddComponentByClass"))
+        .Find("mov [rsp+0x20], ?il; *; *; *; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Get();
 
@@ -897,6 +912,11 @@ UNetConnection* AActor::GetNetConnection() const
         .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
         .Start()
         .Find("mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test rax, rax; jz *; mov r8, *; mov r9, *; mov edx, [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
+        .Start()
+        .Find("mov rcx, r*; mov rax, [r*]; call [rax+0x*]; test rax, rax; jz *; mov edx, [rax+0x*]")
         .Find("call [rax+0x*]")
         .Get();
 

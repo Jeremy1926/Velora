@@ -215,6 +215,26 @@ ULevel* UWorld::GetCurrentLevelPendingInvisibility() const
     return *CurrentLevelPendingInvisibility->ContainerPtrToValuePtr<ULevel*>(this);
 }
 
+bool UWorld::IsMakingLevelVisible(const ULevel* Level) const
+{
+    static auto MakingVisibleLevels = GetClass()->FindPropertyByName(FName(TEXT("MakingVisibleLevels")));
+
+    if (MakingVisibleLevels)
+        return MakingVisibleLevels->ContainerPtrToValuePtr<TArray<const ULevel*>>(this)->Contains(Level);
+
+    return Level == GetCurrentLevelPendingVisibility();
+}
+
+bool UWorld::IsMakingLevelInvisible(const ULevel* Level) const
+{
+    static auto MakingInvisibleLevels = GetClass()->FindPropertyByName(FName(TEXT("MakingInvisibleLevels")));
+
+    if (MakingInvisibleLevels)
+        return MakingInvisibleLevels->ContainerPtrToValuePtr<TArray<const ULevel*>>(this)->Contains(Level);
+
+    return Level == GetCurrentLevelPendingInvisibility();
+}
+
 float UWorld::GetTimeSeconds() const
 {
     static auto TimeSeconds = Anchor::Offset(TEXT("UWorld::TimeSeconds"))

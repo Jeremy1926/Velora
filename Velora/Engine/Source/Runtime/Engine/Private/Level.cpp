@@ -97,7 +97,7 @@ bool ULevel::IsAssociatingLevel() const
 
 bool ULevel::HasVisibilityChangeRequestPending() const
 {
-    return (GetOwningWorld() && (this == GetOwningWorld()->GetCurrentLevelPendingVisibility() || this == GetOwningWorld()->GetCurrentLevelPendingInvisibility()));
+    return (GetOwningWorld() && (GetOwningWorld()->IsMakingLevelVisible(this) || GetOwningWorld()->IsMakingLevelInvisible(this)));
 }
 
 bool ULevel::IsNetActor(const AActor* Actor)

@@ -8,7 +8,15 @@ FTransform USceneComponent::GetComponentTransform() const
 {
     static auto ComponentToWorld = Anchor::Offset(TEXT("USceneComponent::ComponentToWorld.Translation"))
         .Exec(TEXT("/Script/Engine.Actor:K2_GetActorLocation"))
+        .Has("lea rdx, [rsp+0x*]; call 0x*; mov?ps xmm*, [rsp+0x*]")
+        .Exec(TEXT("/Script/Engine.SceneComponent:K2_GetComponentLocation"))
+        .Find("mov?ps xmm*, [rcx+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:K2_GetActorLocation"))
         .Find("mov?ps xmm*, [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.SceneComponent:K2_GetComponentLocation"))
+        .Find("mov?ps xmm*, [rcx+0x*]")
         .Disp();
 
     return TGameLayout<FTransform>::Load((const uint8*)this + ComponentToWorld - (UE::LWC::IsEnabled() ? (int32)sizeof(FQuat4d) : (int32)sizeof(VectorRegister)));
@@ -21,7 +29,15 @@ FRotator USceneComponent::GetComponentRotation() const
 
     static auto ComponentToWorld = Anchor::Offset(TEXT("USceneComponent::ComponentToWorld.Translation"))
         .Exec(TEXT("/Script/Engine.Actor:K2_GetActorLocation"))
+        .Has("lea rdx, [rsp+0x*]; call 0x*; mov?ps xmm*, [rsp+0x*]")
+        .Exec(TEXT("/Script/Engine.SceneComponent:K2_GetComponentLocation"))
+        .Find("mov?ps xmm*, [rcx+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:K2_GetActorLocation"))
         .Find("mov?ps xmm*, [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.SceneComponent:K2_GetComponentLocation"))
+        .Find("mov?ps xmm*, [rcx+0x*]")
         .Disp();
 
     struct FRotationConversionCache

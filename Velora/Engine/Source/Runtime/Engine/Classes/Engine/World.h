@@ -116,6 +116,10 @@ public:
 
     ULevel* GetCurrentLevelPendingInvisibility() const;
 
+    bool IsMakingLevelVisible(const ULevel* Level) const;
+
+    bool IsMakingLevelInvisible(const ULevel* Level) const;
+
     float GetTimeSeconds() const;
 
     AWorldSettings* GetWorldSettings(bool bCheckStreamingPesistent = false, bool bChecked = true) const;
