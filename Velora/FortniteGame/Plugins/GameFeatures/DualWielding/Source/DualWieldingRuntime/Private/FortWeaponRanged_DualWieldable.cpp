@@ -48,6 +48,11 @@ void AFortWeaponRanged_DualWieldable::OnEquip(AFortWeapon* OldWeapon)
         .If(StaticClass() != nullptr)
         .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
         .Find("mov r*, [rdx+0x*]; call 0x*; mov rdx, rax; mov rcx, r*; call r*")
+        .Or()
+        .If(StaticClass() != nullptr)
+        .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
+        .Find("mov rdx, rax; call [r*+0x*]")
+        .Find("call [r*+0x*]")
         .InVTable(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable")));
 
     Original(OldWeapon);
@@ -146,6 +151,11 @@ void AFortWeaponRanged_DualWieldable::OnUnEquip()
         .If(StaticClass() != nullptr)
         .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
         .Find("call r*; *; call 0x*")
+        .Find("call [rdx+0x*]")
+        .Or()
+        .If(StaticClass() != nullptr)
+        .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
+        .Find("mov rdx, [rax]; mov rcx, rax; call [rdx+0x*]")
         .Find("call [rdx+0x*]")
         .InVTable(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable")));
 
