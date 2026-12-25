@@ -133,7 +133,7 @@ void ABuildingGameplayActorSentry::BPOnTrackedActorSet(AActor* TrackedActorPrevi
         return BPOnTrackedActorSet(this, TrackedActorPrevious);
 
     auto Function = FindFunctionChecked(FName(TEXT("BPOnTrackedActorSet")));
-    auto Parameter = Function ? Function->GetPropertyLink() : nullptr;
+    auto Parameter = Function ? Function->FindPropertyByName(FName(TEXT("TrackedActorPrevious"))) : nullptr;
 
     if (!Parameter)
         return;
