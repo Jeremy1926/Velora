@@ -2966,6 +2966,9 @@ bool UFortAthenaLivingWorldManager::HasPairLookups()
     static auto bHasPairLookups = Anchor::Exists()
         .At(GetSharedQueryEventBudget())
         .Find("mov [rdx], rax; call 0x*; mov r*, rax; lea r*, [rax+0x8]")
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov [r*], rax; mov rdx, r*; call 0x*; mov r*, rax; lea r*, [rax+0x8]")
         .Get();
 
     return bHasPairLookups;
@@ -3438,6 +3441,11 @@ UFortAthenaLivingWorldManager::FEventRuntime* (*UFortAthenaLivingWorldManager::G
         .Find("lea rcx, [r*+0x*]; lea rdx, [rsp+0x*]; mov [rdx], rax; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("lea rcx, [r*+0x*]; lea r*, [rsp+0x*]; mov [r*], rax; mov rdx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return FindEventRuntime;
@@ -3454,7 +3462,7 @@ UFortAthenaLivingWorldManager::FEventRuntime* UFortAthenaLivingWorldManager::Fin
         return EventRuntimePair ? (FEventRuntime*)(EventRuntimePair + sizeof(void*)) : nullptr;
     }
 
-    if (HasBudgetResults())
+    if (HasValueLookups() || HasBudgetResults())
         return ((FEventRuntime* (*)(void*, const FFortAthenaLivingWorldEvent**))FindEventRuntime)(EncounterInstance ? (void*)((uint8*)EncounterInstance + GetEncounterEventRuntimesOffset()) : (void*)&GetEventRuntimes(), &Event);
 
     return FindEventRuntime(this, Event, EncounterInstance);
@@ -3478,6 +3486,11 @@ UFortAthenaLivingWorldManager::FCategoryRuntime* (*UFortAthenaLivingWorldManager
         .Find("lea rcx, [r*+0x*]; mov rdx, rax; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("lea rcx, [r*+0x*]; mov [r*], rax; lea rdx, [rsp+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return FindCategoryRuntime;
@@ -3486,13 +3499,20 @@ UFortAthenaLivingWorldManager::FCategoryRuntime* (*UFortAthenaLivingWorldManager
 UFortAthenaLivingWorldManager::FCategoryRuntime* UFortAthenaLivingWorldManager::FindCategoryRuntime(const FFortAthenaLivingWorldCategory* Category)
 {
     static auto FindCategoryRuntime = GetNativeFindCategoryRuntime();
+    static auto bFindByReference = Anchor::Exists()
+        .At(GetSharedQueryEventBudget())
+        .Find("lea rcx, [r*+0x*]; mov [r*], rax; lea rdx, [rsp+0x*]; call 0x*")
+        .Get();
 
     if (HasPairLookups())
     {
-        auto CategoryRuntimePair = ((uint8* (*)(void*, const FFortAthenaLivingWorldCategory*))FindCategoryRuntime)(&GetCategoryRuntimes(), Category);
+        auto CategoryRuntimePair = ((uint8* (*)(void*, const void*))FindCategoryRuntime)(&GetCategoryRuntimes(), bFindByReference ? (const void*)&Category : (const void*)Category);
 
         return CategoryRuntimePair ? (FCategoryRuntime*)(CategoryRuntimePair + sizeof(void*)) : nullptr;
     }
+
+    if (HasValueLookups())
+        return ((FCategoryRuntime* (*)(void*, const FFortAthenaLivingWorldCategory**))FindCategoryRuntime)(&GetCategoryRuntimes(), &Category);
 
     if (HasBudgetResults())
         return ((FCategoryRuntime* (*)(void*, const FFortAthenaLivingWorldCategory*))FindCategoryRuntime)(&GetCategoryRuntimes(), Category);
@@ -3522,6 +3542,9 @@ TMap<const FFortAthenaLivingWorldCategory*, UFortAthenaLivingWorldManager::FCate
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("lea rcx, [r*+0x*]; mov rdx, rax; call 0x*")
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("lea rcx, [r*+0x*]; mov [r*], rax; lea rdx, [rsp+0x*]; call 0x*")
         .Disp();
 
     return *(TMap<const FFortAthenaLivingWorldCategory*, FCategoryRuntime>*)((uint8*)this + CategoryRuntimes);
@@ -3554,6 +3577,9 @@ TMap<const FFortAthenaLivingWorldEvent*, UFortAthenaLivingWorldManager::FEventRu
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("lea rcx, [r*+0x*]; lea rdx, [rsp+0x*]; mov [rdx], rax; call 0x*")
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("lea rcx, [r*+0x*]; lea r*, [rsp+0x*]; mov [r*], rax; mov rdx, r*; call 0x*")
         .Get();
 
     return *(TMap<const FFortAthenaLivingWorldEvent*, FEventRuntime>*)((uint8*)this + EventRuntimes);
