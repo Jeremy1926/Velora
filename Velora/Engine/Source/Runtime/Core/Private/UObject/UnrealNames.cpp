@@ -74,6 +74,12 @@ FName::FName(EName N)
             .Start()
             .Find("mov e*, [0x*]; mov e*, 0x*; sub e*, e*; cmovz e*, e*; test e*, e*; cmovz e*, e*")
             .Target()
+            .Or()
+            .If(!FromValidEName)
+            .String(TEXT("RecordReplay: failed to create demo net driver!"))
+            .Start()
+            .Find("mov e*, [0x*]; imul e*, e*, 0x*; xor r*d, r*d; cmp e*, 0x*; cmovnz r*d, e*; test e*, e*")
+            .Target()
             .Get();
 
         if (DemoNetDriverName)
