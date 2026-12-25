@@ -338,6 +338,13 @@ FMulticastScriptDelegate* AFortPlayerPawn::GetOnVehicleSpawnedEvent()
         .Optional()
         .Find("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .String("OnVehicleSpawned")
+        .Optional()
+        .Find("call 0x*", 2)
+        .Target()
+        .Find("lea r*, [0x*]; lea rdx, [*]; mov rcx, r*; mov r8b, 0x1; call 0x*")
+        .Target()
         .Get();
 
     return OnVehicleSpawnedEvent;
@@ -548,6 +555,12 @@ void AFortPlayerPawn::HandleInVehicleUpdate_ExitingVehicle(const FFortPlayerPawn
         .Find("xor edx, edx; mov rcx, *; call 0x*; *; *; *; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
+        .Or()
+        .If(!StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:OnRep_InVehicle")) && StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleSeatWeaponComponent:EquipVehicleWeapon")))
+        .Body(TEXT("/Script/FortniteGame.FortVehicleSeatComponent:OnRep_PlayerSlots"))
+        .Find("call 0x*; mov* [r*+0x*], *; mov rax, [r*]; mov rcx, r*; mov rdx, r*; call [rax+0x*]; mov rcx, r*; mov rdx, r*; call 0x*")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
         .Optional()
         .Inline());
 
@@ -660,6 +673,14 @@ void AFortPlayerPawn::SetIsInsideSafeZone(bool bNewValue)
         .Find("call 0x*")
         .Target()
         .Find("call 0x*; mov dl, *; mov rax, [*]; mov rcx, *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), "ret*")
+        .Or()
+        .If(UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StaticClass())
+        .FieldUserIn(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), "mov *, [*+%x]", StaticClass()->FindPropertyByName(FName(TEXT("SafeZoneAppliedGE"))), "inc al; and al, 0x3; mov [0x*], al")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; mov rax, [r*]; mov rcx, r*; mov dl, 0x1; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), "ret*")
         .Optional()
@@ -1336,6 +1357,11 @@ void AFortPlayerPawn::OnDBNOHoisterChanged(AFortPlayerPawn* PreviousDBNOHoister,
         .Find("mov rdx, [rdx]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:OnRep_DBNOHoisterData"))
+        .Find("mov rdx, [r*]; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     OnDBNOHoisterChanged(this, PreviousDBNOHoister, DBNOCarryEvent);
@@ -1435,6 +1461,10 @@ void FFortClientObservedStatArray::SetStatManager(UStatManager* InStatManager, A
         .Target()
         .Or()
         .FieldPattern("? 33 C0 ? 8D ? %o 33 D2 E8", AFortPlayerPawn::StaticClass()->FindPropertyByName(FName(TEXT("ClientObservedStats"))))
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .FieldPattern("48 8D 8E %o 31 FF 31 D2 45 31 C0 E8", AFortPlayerPawn::StaticClass()->FindPropertyByName(FName(TEXT("ClientObservedStats"))))
         .Find("call 0x*")
         .Target()
         .Get();
@@ -1745,6 +1775,16 @@ void AFortPlayerPawn::ForceOpenParachuteAndOverrideGlider(const UAthenaGliderIte
         .Find("mov dl, 0x1")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
+        .Find("call [rax+0x*]; test ebx, ebx; jz 0x*; mov rcx, r*; mov dl, 0x1; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+    static auto OpenParachute = Anchor::VirtualFunction<void (*)(AFortPlayerPawn*, bool)>(TEXT("AFortPlayerPawn::OpenParachute"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
+        .Find("call [rax+0x*]; test ebx, ebx; jz 0x*; mov rcx, r*; mov dl, 0x1; call 0x*")
+        .Optional()
         .Get();
     static auto bResetGliderOverrideOnLanding = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bResetGliderOverrideOnLanding")));
 
@@ -1766,7 +1806,15 @@ void AFortPlayerPawn::ForceOpenParachuteAndOverrideGlider(const UAthenaGliderIte
         return;
     }
 
-    BP_ForceOpenParachute(this);
+    if (!BP_ForceOpenParachute && OpenParachute)
+    {
+        BeginSkydiving(false);
+        OpenParachute(this, false);
+    }
+    else
+    {
+        BP_ForceOpenParachute(this);
+    }
 
     if (bForceIntoGliderRedeploy)
         SetInGliderRedeploy(this, true);
@@ -1783,6 +1831,9 @@ void AFortPlayerPawn::execForceOpenParachuteAndOverrideGlider(FFrame& Stack, voi
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
         .Find("setnz dl; cmp [*+0x20], *; setnz *; add [*+0x20], *; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
+        .Find("call [rax+0x*]; test ebx, ebx; jz 0x*; mov rcx, r*; mov dl, 0x1; call 0x*")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider")));
 
