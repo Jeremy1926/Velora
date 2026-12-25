@@ -10,6 +10,11 @@
 FGameplayAbilitySpecHandle UAbilitySystemComponent::GiveAbility(const FGameplayAbilitySpec& Spec)
 {
     static auto GiveAbility = Anchor::Function<FGameplayAbilitySpecHandle* (*)(UAbilitySystemComponent*, FGameplayAbilitySpecHandle*, const FGameplayAbilitySpec&)>(TEXT("UAbilitySystemComponent::GiveAbility"))
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:K2_GiveAbility"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("lea r8, [rsp+0x*]; mov rcx, *; mov rdx, *; call 0x*")
+        .Call()
+        .Or()
         .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:K2_GiveAbility"))
         .Find("lea r8, [rsp+0x*]; mov rcx, *; mov rdx, *; call 0x*")
         .Call()

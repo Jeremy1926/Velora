@@ -40,15 +40,16 @@ UAbilitySystemComponent* UAbilitySystemBlueprintLibrary::GetAbilitySystemCompone
         .Find("call 0x*; mov rcx, *; mov rdx, rax; call 0x*; test rax, rax")
         .Or()
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:GetAbilitySystemComponent"))
-        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax; test r*, r*; jz 0x*; lea rdx, [0x*]; mov rcx, *; call 0x*; test rax, rax")
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("mov rdx, [rax]; mov rcx, rax; call [rdx+0x*]; mov [rsi], rax")
         .Get();
 
     if (bInlined)
     {
         static auto GetAbilitySystemComponentFromInterface = Anchor::VirtualFunction<UAbilitySystemComponent* (*)(const void*)>(TEXT("IAbilitySystemInterface::GetAbilitySystemComponent"))
             .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:GetAbilitySystemComponent"))
-            .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax; test r*, r*; jz 0x*; lea rdx, [0x*]; mov rcx, *; call 0x*; test rax, rax")
-            .Find("mov rdx, [rax]; mov rcx, rax; call [rdx+0x*]")
+            .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+            .Find("mov rdx, [rax]; mov rcx, rax; call [rdx+0x*]; mov [rsi], rax")
             .Find("call [rdx+0x*]")
             .Or()
             .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:GetAbilitySystemComponent"))

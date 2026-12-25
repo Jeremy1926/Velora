@@ -583,6 +583,13 @@ void UAbilitySystemComponent::RemoveGameplayCue_Internal(const FGameplayTag Game
         .Entry(TEXT("/Script/GameplayAbilities.Default__GameplayAbility"))
         .Find("mov r8, rax; add r8, 0x*; mov r9, [rax]; mov rcx, rax; mov edx, *; call [r9+0x*]")
         .Find("call [r9+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.GameplayAbility:K2_RemoveGameplayCue"))
+        .Find("call [rax+0x*]")
+        .LogSlot(TEXT("UGameplayAbility::K2_RemoveGameplayCue"))
+        .Entry(TEXT("/Script/GameplayAbilities.Default__GameplayAbility"))
+        .Find("lea r8, [*]; shl rcx, 0x3; mov rax, [*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Optional()
         .Get();
 
