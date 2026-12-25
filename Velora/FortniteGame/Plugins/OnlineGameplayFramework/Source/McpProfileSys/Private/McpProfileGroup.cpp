@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "McpProfile.h"
 #include "Scanner.h"
 #include "Detour.h"
 
@@ -41,3 +42,15 @@ PATCH(UMcpProfileGroup, SendRequestNow, Anchor::Patch()
     .Last("sub *, 0x1; jz 0x*; sub *, 0x1; jz 0x*")
     .Find("jz 0x*")
     .BranchToNext("jz 0x*", 2))
+
+void UMcpProfileGroup::SendRequestNow(const void* Request, EContextCredentials Context)
+{
+    DETOUR(UMcpProfileGroup, SendRequestNow, Anchor::Hook()
+        .String(TEXT("errors.com.epicgames.mcpprofilegroup"))
+        .Start()
+        .Has("mov dl, 0x13; call 0x*; cmp e*, 0x3; jnbe 0x*; lea rax, [0x*]; movsxd rcx, dword ptr [rax+r*4]; add rcx, rax; jmp rcx")
+        .Optional()
+        .Inline());
+
+    Original(Request, Context == EContextCredentials::DedicatedServer ? EContextCredentials::Client : Context);
+}

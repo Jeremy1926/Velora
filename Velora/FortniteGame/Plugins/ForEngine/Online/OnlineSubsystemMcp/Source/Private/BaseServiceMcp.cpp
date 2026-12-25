@@ -13,6 +13,13 @@ FString FBaseServiceMcp::GetEOSAuth(const FUniqueNetId& UserId) const
         .Find("call 0x*")
         .Target()
         .Has("call [rax+0x58]")
+        .Or()
+        .String(TEXT("Tried to set EOS auth header in %s but got empty token."))
+        .Start()
+        .Reference("call 0x*; mov rcx, [rbx]; test rcx, rcx; jz 0x*; call 0x*; jmp 0x*")
+        .Last("call 0x*")
+        .Target()
+        .Has("call [rax+0x30]; test al, al; jz 0x*; call 0x*")
         .Optional()
         .Inline());
 
