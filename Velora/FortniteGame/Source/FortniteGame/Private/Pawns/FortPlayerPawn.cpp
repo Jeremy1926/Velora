@@ -2306,6 +2306,7 @@ bool FFortCosmeticDependentSwapData::AreSwapRequirementsMet(const FFortAthenaLoa
         .Find("lea rdx, [r*-0x*]; mov rcx, r*; call 0x*; test al, al")
         .Find("call 0x*")
         .Target()
+        .Has("mov r8b, 0x1")
         .Get();
 
     return AreSwapRequirementsMet(Loadout, SwapRequirements->ContainerPtrToValuePtr<void>(this));

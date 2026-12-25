@@ -711,9 +711,11 @@ FGameplayEventData* AFortPawn::GetLandedEventData(FGameplayEventData* OutEventDa
         .Optional()
         .Inline());
 
+    const bool bIsLandedCall = Anchor::At(_ReturnAddress()).Is("lea rcx, [*]; mov rax, [*]; call [rax+0x10]");
+
     Original(OutEventData, FallDistance, Hit);
 
-    if (auto OwnAbilitySystemComponent = HasAuthority() ? GetAbilitySystemComponent() : nullptr)
+    if (auto OwnAbilitySystemComponent = bIsLandedCall && HasAuthority() ? GetAbilitySystemComponent() : nullptr)
         HandleFallingDamage(FallDistance, OwnAbilitySystemComponent, OutEventData, 1.0f);
 
     return OutEventData;
