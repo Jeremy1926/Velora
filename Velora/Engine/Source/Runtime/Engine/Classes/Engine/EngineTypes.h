@@ -258,6 +258,13 @@ enum EObjectTypeQuery
     ObjectTypeQuery_MAX,
 };
 
+enum class ETeleportType : uint8
+{
+    None,
+    TeleportPhysics,
+    ResetPhysics,
+};
+
 struct alignas(8) FHitResult
 {
     FHitResult();
@@ -275,6 +282,8 @@ struct alignas(8) FHitResult
     const TWeakObjectPtr<UPrimitiveComponent>& GetComponent() const;
 
     uint8 GetElementIndex() const;
+
+    bool GetBlockingHit() const;
 
 private:
     uint8 Data[0x100];

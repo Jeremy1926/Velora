@@ -8,6 +8,8 @@
 #include "GameplayTagContainer.h"
 #include "AttributeSet.h"
 
+class AActor;
+class UObject;
 class UScriptStruct;
 struct FGameplayEffectSpec;
 struct FHitResult;
@@ -82,6 +84,12 @@ struct FAggregatorEvaluateParameters
 struct FGameplayEffectContext
 {
     const FHitResult* GetHitResult() const;
+
+    void AddInstigator(AActor* InInstigator, AActor* InEffectCauser);
+
+    void AddSourceObject(const UObject* NewSourceObject);
+
+    void AddHitResult(const FHitResult& InHitResult, bool bReset = false);
 };
 
 struct FGameplayEffectContextHandle
@@ -106,6 +114,24 @@ struct FGameplayEffectContextHandle
     const FHitResult* GetHitResult() const
     {
         return Data.IsValid() ? Data->GetHitResult() : nullptr;
+    }
+
+    void AddInstigator(AActor* InInstigator, AActor* InEffectCauser)
+    {
+        if (IsValid())
+            Data->AddInstigator(InInstigator, InEffectCauser);
+    }
+
+    void AddSourceObject(const UObject* NewSourceObject)
+    {
+        if (IsValid())
+            Data->AddSourceObject(NewSourceObject);
+    }
+
+    void AddHitResult(const FHitResult& InHitResult, bool bReset = false)
+    {
+        if (IsValid())
+            Data->AddHitResult(InHitResult, bReset);
     }
 
 private:

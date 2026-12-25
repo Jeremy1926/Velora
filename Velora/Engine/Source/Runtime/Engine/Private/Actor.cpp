@@ -158,6 +158,15 @@ bool AActor::TeleportTo(const FVector& DestLocation, const FRotator& DestRotatio
     return TeleportTo(this, DestLocation, DestRotation, bIsATest, bNoCheck);
 }
 
+bool AActor::SetActorLocation(const FVector& NewLocation, bool bSweep, FHitResult* OutSweepHitResult, ETeleportType Teleport)
+{
+    static auto SetActorLocation = Anchor::Function<bool (*)(AActor*, const TGameValue<FVector>&, bool, FHitResult*, ETeleportType)>(TEXT("AActor::SetActorLocation"))
+        .Native(TEXT("/Script/Engine.Actor:K2_SetActorLocation"))
+        .Get();
+
+    return SetActorLocation(this, NewLocation, bSweep, OutSweepHitResult, Teleport);
+}
+
 void AActor::K2_AttachToActor(AActor* ParentActor, FName SocketName, EAttachmentRule LocationRule, EAttachmentRule RotationRule, EAttachmentRule ScaleRule, bool bWeldSimulatedBodies)
 {
     static auto AttachToActor = Anchor::Optional<bool (*)(AActor*, AActor*, const FAttachmentTransformRules*, FName)>(TEXT("AActor::AttachToActor"))

@@ -77,6 +77,42 @@ const FHitResult* FGameplayEffectContext::GetHitResult() const
     return GetHitResult(this);
 }
 
+void FGameplayEffectContext::AddInstigator(AActor* InInstigator, AActor* InEffectCauser)
+{
+    static auto AddInstigator = Anchor::VirtualFunction<void (*)(FGameplayEffectContext*, AActor*, AActor*)>(TEXT("FGameplayEffectContext::AddInstigator"))
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:MakeEffectContext"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"))
+        .Find("mov r9, [rcx]; mov rdx, rax; mov r8, r*; call [r9+0x*]")
+        .Find("call [r9+0x*]")
+        .Get();
+
+    AddInstigator(this, InInstigator, InEffectCauser);
+}
+
+void FGameplayEffectContext::AddSourceObject(const UObject* NewSourceObject)
+{
+    static auto AddSourceObject = Anchor::VirtualFunction<void (*)(FGameplayEffectContext*, const UObject*)>(TEXT("FGameplayEffectContext::AddSourceObject"))
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:EffectContextAddHitResult"))
+        .Find("mov rax, [rcx]; lea rdx, [rsp+0x*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Get(-3 * (int64)sizeof(void*));
+
+    AddSourceObject(this, NewSourceObject);
+}
+
+void FGameplayEffectContext::AddHitResult(const FHitResult& InHitResult, bool bReset)
+{
+    static auto AddHitResult = Anchor::VirtualFunction<void (*)(FGameplayEffectContext*, const FHitResult&, bool)>(TEXT("FGameplayEffectContext::AddHitResult"))
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:EffectContextAddHitResult"))
+        .Find("mov rax, [rcx]; lea rdx, [rsp+0x*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    AddHitResult(this, InHitResult, bReset);
+}
+
 UScriptStruct* FScalableFloat::StaticStruct()
 {
     static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameplayAbilities.ScalableFloat"));

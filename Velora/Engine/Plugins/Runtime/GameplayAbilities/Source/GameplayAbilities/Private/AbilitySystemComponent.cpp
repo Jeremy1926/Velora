@@ -527,6 +527,22 @@ void UAbilitySystemComponent::OnTagUpdated(const FGameplayTag& Tag, bool TagExis
     OnTagUpdated(this, Tag, TagExists);
 }
 
+void UAbilitySystemComponent::ExecuteGameplayCue(const FGameplayTag GameplayCueTag, FGameplayEffectContextHandle EffectContext)
+{
+    static auto ExecuteGameplayCue = Anchor::Optional<void (*)(UAbilitySystemComponent*, FGameplayTag, FGameplayEffectContextHandle)>(TEXT("UAbilitySystemComponent::ExecuteGameplayCue"))
+        .Exec(TEXT("/Script/GameplayAbilities.GameplayAbility:K2_ExecuteGameplayCue"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/GameplayAbilities.Default__GameplayAbility"))
+        .Find("lea r8, [rsp+0x*]; mov rcx, *; mov edx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (ExecuteGameplayCue)
+        ExecuteGameplayCue(this, GameplayCueTag, std::move(EffectContext));
+}
+
 void UAbilitySystemComponent::RemoveGameplayCue(const FGameplayTag GameplayCueTag)
 {
     RemoveGameplayCue_Internal(GameplayCueTag, GetActiveGameplayCues());

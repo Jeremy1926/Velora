@@ -65,6 +65,8 @@ public:
 
     void OnTagUpdated(const FGameplayTag& Tag, bool TagExists);
 
+    void ExecuteGameplayCue(const FGameplayTag GameplayCueTag, FGameplayEffectContextHandle EffectContext);
+
     void RemoveGameplayCue(const FGameplayTag GameplayCueTag);
 
     void RemoveGameplayCue_Internal(const FGameplayTag GameplayCueTag, FActiveGameplayCueContainer& GameplayCueContainer);

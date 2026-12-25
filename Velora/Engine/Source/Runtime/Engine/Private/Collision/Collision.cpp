@@ -69,3 +69,10 @@ uint8 FHitResult::GetElementIndex() const
 
     return *ElementIndex->ContainerPtrToValuePtr<uint8>(this);
 }
+
+bool FHitResult::GetBlockingHit() const
+{
+    static auto bBlockingHit = (UBoolProperty*)StaticStruct()->FindPropertyByName(FName(TEXT("bBlockingHit")));
+
+    return bBlockingHit->GetPropertyValue_InContainer(this);
+}
