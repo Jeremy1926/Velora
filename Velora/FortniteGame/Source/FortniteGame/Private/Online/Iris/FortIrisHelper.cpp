@@ -66,6 +66,19 @@ void UFortIrisHelper::OnPlayerControllerInventorySwitched(AFortPlayerController*
         .Target()
         .Get();
 
+    static auto OnPlayerControllerInventorySwitched = Anchor::Optional<void (*)(UFortIrisHelper*, AFortPlayerController*)>(TEXT("UFortIrisHelper::OnPlayerControllerInventorySwitched"))
+        .Exec(TEXT("/Script/FortniteGame.FortIrisHelper:OnPlayerControllerInventorySwitched"))
+        .Find("cmp rax, 0x1; sbb rax, *; mov [*+0x20], rax; mov rdx, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (OnPlayerControllerInventorySwitched)
+    {
+        OnPlayerControllerInventorySwitched(this, PC);
+        return;
+    }
+
     if (!GetConnectionContext || !UpdateConnectionFilters)
         return;
 
@@ -94,6 +107,19 @@ void UFortIrisHelper::OnPlayerControllerViewTargetChanged(AFortPlayerController*
     if (OnPlayerControllerViewTargetChanged)
     {
         OnPlayerControllerViewTargetChanged(this, PC, OldViewTarget, NewViewTarget);
+        return;
+    }
+
+    static auto SwitchViewTarget = Anchor::Optional<void (*)(UFortIrisHelper*, AFortPlayerController*, AActor*)>(TEXT("UFortIrisHelper::OnPlayerControllerViewTargetChanged without old view target"))
+        .Exec(TEXT("/Script/FortniteGame.FortIrisHelper:OnPlayerControllerViewTargetChanged"))
+        .Find("cmp rax, 0x1; sbb rax, *; mov [*+0x20], rax; mov r8, [rsp+0x*]; mov rdx, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (SwitchViewTarget)
+    {
+        SwitchViewTarget(this, PC, NewViewTarget);
         return;
     }
 
