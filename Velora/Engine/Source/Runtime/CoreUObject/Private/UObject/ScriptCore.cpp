@@ -144,6 +144,9 @@ UField*& FFrame::GetPropertyChainForCompiledIn()
         .Find("jz 0x*")
         .Target()
         .Is("mov r*, [r*+0x8?]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:IsValid"))
+        .Find("mov r*, [r*+0x8?]")
         .Disp();
 
     return *(UField**)((uint8*)this + PropertyChain);
