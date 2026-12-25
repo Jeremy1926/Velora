@@ -2274,13 +2274,17 @@ FFortAthenaLivingWorldDensityGrid* UFortAthenaLivingWorldManager::GetTagDensityG
     }
 
     static auto FindTagDensityGrid = GetFindTagDensityGrid();
+    static auto bFindsDensityGrid = Anchor::Exists()
+        .At((const void*)FindTagDensityGrid)
+        .Find("lea rax, [r*+0x8]; test r*, r*; cmovz rax, r*")
+        .Get();
 
     if (FindTagDensityGrid && GetTagDensityGridsOffset() > 0)
     {
         const TGameValue<FGameplayTag> GameTag(Tag);
-        auto TagDensityGridPair = FindTagDensityGrid((uint8*)this + GetTagDensityGridsOffset(), &GameTag);
+        auto TagDensityGrid = FindTagDensityGrid((uint8*)this + GetTagDensityGridsOffset(), &GameTag);
 
-        return TagDensityGridPair ? (FFortAthenaLivingWorldDensityGrid*)(TagDensityGridPair + sizeof(void*)) : nullptr;
+        return TagDensityGrid ? (FFortAthenaLivingWorldDensityGrid*)(TagDensityGrid + (bFindsDensityGrid ? 0 : sizeof(void*))) : nullptr;
     }
 
     static auto TagDensityGrids = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::TagDensityGrids"))
@@ -2822,7 +2826,7 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
     {
         HasPairLookups() ? GetSharedQueryEventBudget() : GetQueryEventBudget(),
         HasPairLookups() ? GetReleaseEncounterEventInstances() : GetDestroyEncounterSpawnedActors(),
-        HasPairLookups() ? (const void*)GetFindTagDensityGrid() : (const void*)GetNativeGetTagDensityGrid(),
+        HasPairLookups() || HasValueLookups() ? (const void*)GetFindTagDensityGrid() : (const void*)GetNativeGetTagDensityGrid(),
         (const void*)GetNativeGetCategoryActorBudget(),
         (const void*)GetNativeGetCategoryEventInstanceBudget(),
         (const void*)GetNativeGetEventActorBudget(),
@@ -2864,7 +2868,7 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
         FEventRequest::GetTypeSize(),
         FEventDataRuntime::GetTypeSize(),
         FEventDataRuntime::GetbRequirePointProvidersOffset(),
-        HasPairLookups() ? GetTagDensityGridsOffset() : 1,
+        HasPairLookups() || HasValueLookups() ? GetTagDensityGridsOffset() : 1,
         !HasPairLookups() || HasBudgetResults() ? 1 : 0,
         (uint8*)LivingWorldManager->GetActorDensityGrid() - (uint8*)LivingWorldManager,
         (uint8*)&LivingWorldManager->GetCategoryRuntimes() - (uint8*)LivingWorldManager,
@@ -3081,9 +3085,15 @@ int32 UFortAthenaLivingWorldManager::GetTagDensityGridsOffset()
         .At(GetSharedOnActorSpawned())
         .Find("lea r*, [r*+0x*]; shl r*, 0x3")
         .Optional()
-        .Disp();
+        .Or()
+        .If(HasValueLookups())
+        .At((const void*)GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir())
+        .Find("shl r*, 0x3; add r*, 0x*; mov rcx, r*; mov rdx, r*; call 0x*")
+        .Find("add r*, 0x*")
+        .Optional()
+        .Get();
 
-    return TagDensityGrids;
+    return (int32)TagDensityGrids;
 }
 
 uint8* (*UFortAthenaLivingWorldManager::GetFindTagDensityGrid())(void*, const TGameValue<FGameplayTag>*)
@@ -3096,6 +3106,14 @@ uint8* (*UFortAthenaLivingWorldManager::GetFindTagDensityGrid())(void*, const TG
         .Find("call 0x*")
         .Target()
         .Has("imul rax, rax, 0x*; add rax, [r*]")
+        .Or()
+        .If(HasValueLookups())
+        .At((const void*)GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir())
+        .Find("shl r*, 0x3")
+        .Find("mov rcx, r*; mov rdx, r*; call 0x*; test rax, rax")
+        .Find("call 0x*")
+        .Target()
+        .Has("imul r*, rax, 0x*; add r*, [r*]")
         .Get();
 
     return FindTagDensityGrid;
