@@ -6,6 +6,44 @@
 
 UProperty* UStruct::FindPropertyByName(FName InName) const
 {
+    static auto ChildProperties = Anchor::Field<FField*>(TEXT("UStruct::ChildProperties"))
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .FirstOf("mov r*, [r*+0x*]; test ?l, 0x1", "call 0x*")
+        .Is("mov *")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .FirstOf("mov r*, [r*+0x*]; mov r*, r*; and r*, 0xfffffffffffffffe", "call 0x*")
+        .Is("mov *")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov r*, [r*+0x*]; test ?l, 0x1")
+        .Decoded()
+        .Get();
+
+    if (ChildProperties)
+    {
+        for (auto Struct = this; Struct; Struct = Struct->GetSuperStruct())
+        {
+            for (auto Property = ChildProperties(Struct); Property; Property = Property->GetNext())
+            {
+                if (Property->GetFName() == InName)
+                    return (UProperty*)Property;
+            }
+        }
+
+        return nullptr;
+    }
+
     auto& Version = FEngineVersion::Current();
 
     static auto FindPropertyByName = Anchor::Optional<UProperty* (*)(const UStruct*, FName)>(TEXT("UStruct::FindPropertyByName"))
@@ -90,6 +128,34 @@ UProperty* UStruct::FindPropertyByName(FName InName) const
     return nullptr;
 }
 
+UStruct* UStruct::GetSuperStruct() const
+{
+    static auto SuperStructOffset = Anchor::Offset(TEXT("UStruct::SuperStruct"))
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("test al, al; jz 0x*; mov e*, [r*+0x*]")
+        .FirstOf("call 0x*", "call [r*+0x*]")
+        .Is("call [*")
+        .Entry(TEXT("/Script/CoreUObject.Default__Class"))
+        .Is("mov rax, [rcx+0x*]; ret")
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("test al, al; jz 0x*; mov e*, [r*+0x*]")
+        .FirstOf("call 0x*", "call [r*+0x*]")
+        .Is("call 0x*")
+        .Target()
+        .Find("call [r*+0x*]")
+        .Entry(TEXT("/Script/CoreUObject.Default__Class"))
+        .Is("mov rax, [rcx+0x*]; ret")
+        .Optional()
+        .Disp();
+
+    return SuperStructOffset ? *(UStruct* const*)((const uint8*)this + SuperStructOffset) : GetStruct()->SuperStruct;
+}
+
 int32 UStruct::GetPropertiesSize() const
 {
     static auto PropertiesSize = Anchor::Field<int32>(TEXT("UStruct::PropertiesSize"))
@@ -117,16 +183,77 @@ int32 UStruct::GetPropertiesSize() const
         .Find("cmovl r8d, e*")
         .Last("mov *, [r*+0x*]; ror *, 0x*")
         .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("movsx e*, word ptr [r*+0x*]; mov e*, 0x*; * e*, [r*+0x*]")
+        .Find("* e*, [r*+0x*]")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov e*, 0x*; add e*, [r*+0x*]; movsx e*, word ptr [r*+0x*]")
+        .Find("add e*, [r*+0x*]")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("movsx e*, word ptr [r*+0x*]; mov e*, [r*+0x*]")
+        .Find("mov e*, [r*+0x*]")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("movsx e*, word ptr [r*+0x*]; imul e*, [r*+0x*], 0x*")
+        .Find("imul e*, [r*+0x*], 0x*")
+        .Decoded()
         .Get();
 
+    static auto AlignedBias = Anchor::Offset(TEXT("UStruct::PropertiesSize aligned bias"))
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("movsx e*, word ptr [r*+0x*]")
+        .Find("add e*, e*; add e*, 0x*")
+        .Find("add e*, 0x*")
+        .Optional()
+        .Value();
+
     if (PropertiesSize)
-        return PropertiesSize(this);
+        return PropertiesSize(this) + (AlignedBias ? (int32)AlignedBias + 1 : 0);
 
     return FField::StaticClass() ? ((const UStruct*)((const uint8*)GetStruct() + sizeof(FField*)))->PropertiesSize : GetStruct()->PropertiesSize;
 }
 
 int32 UStruct::GetMinAlignment() const
 {
+    static auto PackedAlignment = Anchor::Offset(TEXT("UStruct::MinAlignment"))
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("movsx e*, word ptr [r*+0x*]")
+        .Optional()
+        .Disp();
+
+    if (PackedAlignment)
+        return *(const int16*)((const uint8*)this + PackedAlignment);
+
     static auto MinAlignment = Anchor::Field<int32>(TEXT("UStruct::MinAlignment"))
         .String(TEXT("STAT_AllocateObject"))
         .Start()
@@ -426,6 +553,51 @@ EFunctionFlags UFunction::GetFunctionFlags() const
 
 int64 UEnum::GetValueByName(FName InName) const
 {
+    static auto SplitValues = Anchor::Offset(TEXT("UEnum::ValueData"))
+        .If(FField::IsClassEncoded())
+        .String(TEXT("Action Router - Player [%d]: Input Type[%s]"))
+        .Last("call 0x*")
+        .Target()
+        .Find("mov r*, [rcx+0x*]; and r*, 0xfffffffffffffffe")
+        .Optional()
+        .Disp();
+
+    if (SplitValues)
+    {
+        static auto SplitNames = Anchor::Offset(TEXT("UEnum::NameData"))
+            .String(TEXT("Action Router - Player [%d]: Input Type[%s]"))
+            .Last("call 0x*")
+            .Target()
+            .Find("call 0x*")
+            .Target()
+            .Find("mov r*, [rcx+0x*]; and r*, 0xfffffffffffffffe")
+            .Or()
+            .String(TEXT("Action Router - Player [%d]: Input Type[%s]"))
+            .Last("call 0x*")
+            .Target()
+            .Find("mov r*, [rcx+0x*]; and r*, 0xfffffffffffffffe")
+            .Find("mov r*, [rcx+0x*]; and r*, 0xfffffffffffffffe")
+            .Disp();
+
+        static auto NumValues = Anchor::Offset(TEXT("UEnum::NumValues"))
+            .String(TEXT("Action Router - Player [%d]: Input Type[%s]"))
+            .Last("call 0x*")
+            .Target()
+            .Find("mov e*, [rcx+0x*]")
+            .Disp();
+
+        auto NameData = (const uint8*)(*(const UPTRINT*)((const uint8*)this + SplitNames) & ~(UPTRINT)1);
+        auto ValueData = (const int64*)(*(const UPTRINT*)((const uint8*)this + SplitValues) & ~(UPTRINT)1);
+
+        for (int32 Index = 0; Index < *(const int32*)((const uint8*)this + NumValues); Index++)
+        {
+            if (TGameLayout<FName>::Load(NameData + Index * TGameLayout<FName>::Size()) == InName)
+                return ValueData[Index];
+        }
+
+        return -1;
+    }
+
     static auto NamesOffset = Anchor::Offset(TEXT("UEnum::Names"))
         .If(FField::IsClassEncoded())
         .String(TEXT("Action Router - Player [%d]: Input Type[%s]"))

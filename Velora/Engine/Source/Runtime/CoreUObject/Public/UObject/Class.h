@@ -35,10 +35,7 @@ public:
 
     void DestroyStruct(void* Dest, int32 ArrayDim = 1) const;
 
-    FORCEINLINE UStruct* GetSuperStruct() const
-    {
-        return GetStruct()->SuperStruct;
-    }
+    UStruct* GetSuperStruct() const;
 
     int32 GetPropertiesSize() const;
 

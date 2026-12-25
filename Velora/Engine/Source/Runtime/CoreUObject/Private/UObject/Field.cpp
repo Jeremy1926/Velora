@@ -7,6 +7,15 @@
 
 FFieldClass* FField::StaticClass()
 {
+    static auto PropertyClass = Anchor::Optional<FFieldClass*>(TEXT("FProperty::StaticClass"))
+        .String(TEXT("FProperty"), "lea r8, [0x*]; call 0x*")
+        .Last("lea rdx, [0x*]")
+        .Target()
+        .Get();
+
+    if (PropertyClass)
+        return PropertyClass;
+
     static auto StaticClass = Anchor::Optional<FFieldClass* (*)()>(TEXT("FField::StaticClass"))
         .String(TEXT("FField"), "lea rdx, [0x*]; and qword ptr [rsp+0x20], 0x0; lea rcx, [0x*]; mov r9d, r8d; call 0x*")
         .Start()
@@ -107,6 +116,10 @@ FFieldClass* FField::GetClass() const
         .Find("call 0x*; mov e*, 0x*; ror r*, 0x*; sub r*, r*; cmp r*, rax")
         .Last("mov r*, [r*+0x*]")
         .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Length"))
+        .Find("mov r*, [r*+0x*]; test byte ptr [r*+0x*], 0x20")
         .Get();
 
     return ClassField ? ClassField(this) : ClassPrivate;
@@ -130,12 +143,32 @@ FField* FField::GetNext() const
         .Find("mov r*, [r*+0x88]; mov r*, [r*+0x*]; test r*, r*")
         .Find("mov r*, [r*+0x*]; test r*, r*")
         .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Length"))
+        .Find("mov r*, [r*+0x88]; mov r*, [r*+0x*]")
+        .Find("mov r*, [r*+0x*]")
+        .Decoded()
         .Get();
 
     if (NextField)
         return NextField(this);
 
     return FFieldVariant::IsTaggedPointer() ? ((const FTaggedOwnerField*)this)->Next : Next;
+}
+
+FName FField::GetFName() const
+{
+    static auto Name = Anchor::Offset(TEXT("FField::NamePrivate"))
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("sbb r*, 0xffffffffffffffff")
+        .Find("test al, al; jz 0x*; mov e*, [r*+0x*]")
+        .Find("mov e*, [r*+0x*]")
+        .Optional()
+        .Disp();
+
+    return TGameLayout<FName>::Load(Name ? (const uint8*)this + Name : (const uint8*)&NamePrivate);
 }
 
 int32 FField::GetFieldSize()
@@ -158,6 +191,15 @@ int32 FField::GetFieldSize()
 
 bool FFieldVariant::IsTaggedPointer()
 {
+    static auto bTaggedNext = Anchor::Exists()
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Length"))
+        .Find("mov r*, [r*+0x88]; mov r*, [r*+0x*]")
+        .Find("test ?l, 0x1")
+        .Get();
+
+    if (bTaggedNext)
+        return true;
+
     static auto bTaggedPointer = []
     {
         auto PrimaryAssetType = FField::StaticClass() ? (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/CoreUObject.PrimaryAssetType")) : nullptr;
@@ -172,6 +214,11 @@ bool FFieldVariant::IsTaggedPointer()
 bool UProperty::IsWeakObjectProperty() const
 {
     static auto WeakObjectPropertyClass = Anchor::Optional<FFieldClass*>(TEXT("FWeakObjectProperty::StaticClass"))
+        .If(FField::IsClassEncoded())
+        .String(TEXT("FWeakObjectProperty"), "lea r8, [0x*]; call 0x*")
+        .Last("lea rdx, [0x*]")
+        .Target()
+        .Or()
         .If(FField::IsClassEncoded())
         .String(TEXT("FWeakObjectProperty"))
         .Find("call 0x*")
@@ -188,6 +235,11 @@ bool UProperty::IsWeakObjectProperty() const
 bool UProperty::IsSoftObjectProperty() const
 {
     static auto SoftObjectPropertyClass = Anchor::Optional<FFieldClass*>(TEXT("FSoftObjectProperty::StaticClass"))
+        .If(FField::IsClassEncoded())
+        .String(TEXT("FSoftObjectProperty"), "lea r8, [0x*]; call 0x*")
+        .Last("lea rdx, [0x*]")
+        .Target()
+        .Or()
         .If(FField::IsClassEncoded())
         .String(TEXT("FSoftObjectProperty"))
         .Find("call 0x*")
@@ -218,6 +270,41 @@ int32 UProperty::GetOffset_ForInternal() const
         .String(TEXT("'{Message}': Bad or missing property '{PropertyName}' when trying to call {FunctionName}"))
         .Start()
         .Find("movsxd r*, dword ptr [r*+0x*]; xor r*, 0x*; mov rax, [r*]; add r*, r*; call [r*+0x*]")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("mov [r*+rax*1], *")
+        .LastSince("movsxd rax, dword ptr [r*+0x*]", "test r*, r*")
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("mov [r*+rax*1], *")
+        .LastSince("mov eax, [r*+0x*]", "test r*, r*")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("mov [r*+rax*1], *")
+        .LastSince("xor e*, [r*+0x*]", "test r*, r*")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("mov [r*+rax*1], *")
+        .LastSince("add e*, [r*+0x*]", "test r*, r*")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("mov [r*+rax*1], *")
+        .LastSince("sub e*, [r*+0x*]", "test r*, r*")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetIntPropertyByName"))
+        .Find("mov [r*+rax*1], *")
+        .LastSince("imul e*, [r*+0x*], 0x*", "test r*, r*")
         .Decoded()
         .Get();
 
@@ -251,6 +338,29 @@ int32 UProperty::GetElementSize() const
         .String(TEXT("Attempted to access index %d from array '%s' of length %d in '%s'!"))
         .Start()
         .Find("movsxd r*, dword ptr [r*+0x*]; movsxd r*, dword ptr [r*+0x*]; xor edx, edx; mov r*, [r*+0x*]; xor r*, 0x*")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Get"))
+        .Find("mov r*, [r*+0x70]; movsxd r*, dword ptr [r*+0x*]")
+        .Find("movsxd r*, dword ptr [r*+0x*]")
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Get"))
+        .Find("mov r*, [r*+0x70]; mov e*, [r*+0x*]")
+        .Find("mov e*, [r*+0x*]")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Get"))
+        .Find("mov r*, [r*+0x70]; mov e*, 0x*; * e*, [r*+0x*]")
+        .Find("* e*, [r*+0x*]")
+        .Decoded()
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Get"))
+        .Find("mov r*, [r*+0x70]; imul e*, [r*+0x*], 0x*")
+        .Find("imul e*, [r*+0x*], 0x*")
         .Decoded()
         .Get();
 
@@ -290,6 +400,11 @@ int32 UProperty::GetArrayDim() const
         .Find("movsxd r*, dword ptr [r*+0x*]; movsxd r*, dword ptr [r*+0x*]; xor edx, edx; mov r*, [r*+0x*]; xor r*, 0x*")
         .Decoded()
         .Find("movsxd r*, dword ptr [r*+0x*]")
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Get"))
+        .Find("imul r*, r*; test *, *")
+        .Last("movsxd r*, dword ptr [r*+0x*]")
         .Get();
 
     return ArrayDimField ? ArrayDimField(this) : GetProperty()->ArrayDim;
@@ -307,6 +422,10 @@ uint8 UBoolProperty::GetByteOffset() const
         .Last("movsxd r*, dword ptr [r*+0x*]")
         .Decoded()
         .Find("movzx eax, byte ptr [r*+0x*]")
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetBoolPropertyByName"))
+        .Find("movzx e*, byte ptr [r*+0x*]; mov ?l, [*]; mov r*b, [r*+0x*]")
         .Get();
 
     return ByteOffsetField ? ByteOffsetField(this) : GetProperty()->ByteOffset;
@@ -324,6 +443,11 @@ uint8 UBoolProperty::GetFieldMask() const
         .Last("movsxd r*, dword ptr [r*+0x*]")
         .Decoded()
         .Find("test [r*+0x*], cl")
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetBoolPropertyByName"))
+        .Find("movzx e*, byte ptr [r*+0x*]; mov ?l, [*]; mov r*b, [r*+0x*]")
+        .Find("mov r*b, [r*+0x*]")
         .Get();
 
     return FieldMaskField ? FieldMaskField(this) : GetProperty()->FieldMask;
@@ -341,6 +465,11 @@ uint8 UBoolProperty::GetByteMask() const
         .Last("movsxd r*, dword ptr [r*+0x*]")
         .Decoded()
         .Find("test [r*+0x*], cl")
+        .Or()
+        .If(FField::IsClassEncoded())
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:SetBoolPropertyByName"))
+        .Find("movzx e*, byte ptr [r*+0x*]; mov ?l, [*]; mov r*b, [r*+0x*]")
+        .Find("mov r*b, [r*+0x*]")
         .Get();
 
     if (FieldMaskField)

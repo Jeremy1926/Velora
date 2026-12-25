@@ -65,6 +65,8 @@ public:
 
     FField* GetNext() const;
 
+    FName GetFName() const;
+
     virtual ~FField();
 
     FFieldVariant Owner;
