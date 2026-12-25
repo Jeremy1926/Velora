@@ -10,5 +10,23 @@ class AFortWeaponRanged : public AFortWeapon
 public:
     static UClass* StaticClass();
 
-    void ServerNotifyPawnHit_Implementation(const FHitResult& Hit, const TGameValue<FVector>& ProjectileOriginPosition, float ProjectileStartTimestamp, const TArray<uint8>& Context);
+    void ServerNotifyPawnHit_Implementation(const FHitResult& Hit);
+
+    bool HasLightweightProjectile() const;
+
+    void ServerLWProjectile_EndActiveAbility_Implementation(float FiringTimestamp);
+
+    void MulticastLWProjectile_EndActiveAbility(float FiringTimestamp);
+
+    void MulticastLWProjectile_EndActiveAbility_Implementation(float FiringTimestamp);
+
+    void ServerLWProjectile_SetDamageStartAndDirection_Implementation(const TGameValue<FVector>& InDamageStart, const TGameValue<FVector>& InDamageDirection);
+
+    void ServerStopProjectileRequest_Implementation();
+
+    void MulticastStopProjectileRequestUnreliable();
+
+    void MulticastStopProjectileRequestUnreliable_Implementation();
+
+    void ServerSetMuzzleTraceNearWall_Implementation(bool bIsNearWall);
 };

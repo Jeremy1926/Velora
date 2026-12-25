@@ -43,3 +43,11 @@ public:
 
     FGameplayTag GetWeaponModBucketTag() const;
 };
+
+class UFortWeaponRangedItemDefinition : public UFortWeaponItemDefinition
+{
+public:
+    static UClass* StaticClass();
+
+    bool HasLightweightProjectile() const;
+};

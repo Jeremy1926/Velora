@@ -13,6 +13,24 @@ class UFortWeaponModItemDefinition;
 class UFortWorldItem;
 struct FFortWeaponModSlot;
 enum class EFortWeaponType : uint8;
+enum class EFortWeaponReloadType : uint8;
+
+enum class EFortWeaponRuntimeFireMode : uint8
+{
+    None,
+    Single,
+    Burst,
+    Auto,
+};
+
+enum class EFortWeaponTriggerType : uint8
+{
+    OnPress,
+    Automatic,
+    OnRelease,
+    OnPressAndRelease,
+    Custom,
+};
 
 enum class EFortWeaponAbilityRemovalReason : uint8
 {
@@ -86,4 +104,28 @@ public:
     UFortGameplayAbility* GetActiveAbility() const;
 
     FGameplayAbilitySpecHandle GetPrimaryAbilitySpecHandle() const;
+
+    void ServerOnReload_Implementation(float ReloadTime, EFortWeaponReloadType ReloadType);
+
+    void MulticastOnReload(float ReloadTime, EFortWeaponReloadType ReloadType);
+
+    void MulticastOnReload_Implementation(float ReloadTime, EFortWeaponReloadType ReloadType);
+
+    void ServerOnReloadCancelled_Implementation();
+
+    void ClientOnReloadCancelled_Implementation();
+
+    void ServerResetShotReport_Implementation();
+
+    void ServerSetChargeState_Implementation(uint8 NewState);
+
+    void StartCharge();
+
+    void EndCharge();
+
+    void SetChargeState(uint8 NewState);
+
+    EFortWeaponTriggerType GetTriggerType() const;
+
+    EFortWeaponTriggerType GetWeaponDataTriggerType() const;
 };

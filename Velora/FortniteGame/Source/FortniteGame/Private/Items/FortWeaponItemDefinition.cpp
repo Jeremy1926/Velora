@@ -166,3 +166,19 @@ FGameplayTag UFortWeaponItemDefinition::GetWeaponModBucketTag() const
 
     return FGameplayTag();
 }
+
+UClass* UFortWeaponRangedItemDefinition::StaticClass()
+{
+    static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortWeaponRangedItemDefinition"));
+
+    return Class;
+}
+
+bool UFortWeaponRangedItemDefinition::HasLightweightProjectile() const
+{
+    static auto HasLightweightProjectile = Anchor::Function<bool (*)(const UFortWeaponRangedItemDefinition*)>(TEXT("UFortWeaponRangedItemDefinition::HasLightweightProjectile"))
+        .Native(TEXT("/Script/FortniteGame.FortWeaponRangedItemDefinition:HasLightweightProjectile"))
+        .Get();
+
+    return HasLightweightProjectile(this);
+}

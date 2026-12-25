@@ -21,6 +21,12 @@
 #include "Scanner.h"
 #include "Detour.h"
 
+struct FortWeapon_eventMulticastOnReload_Parms
+{
+    float ReloadTime;
+    EFortWeaponReloadType ReloadType;
+};
+
 UClass* AFortWeapon::StaticClass()
 {
     static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortWeapon"));
@@ -498,4 +504,162 @@ void AFortWeapon::UpdateCurrentWeaponModSlotsOnWorldItem()
 {
     if (auto Item = GetInventoryItem())
         Item->GetItemEntry().SetWeaponModSlots(GetWeaponModSlots());
+}
+
+void AFortWeapon::ServerOnReload_Implementation(float ReloadTime, EFortWeaponReloadType ReloadType)
+{
+    DETOUR(AFortWeapon, ServerOnReload_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:ServerOnReload"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("AFortWeapon::ServerOnReload_Implementation"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortWeapon"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    MulticastOnReload(ReloadTime, ReloadType);
+}
+
+void AFortWeapon::MulticastOnReload(float ReloadTime, EFortWeaponReloadType ReloadType)
+{
+    static auto MulticastOnReload = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortWeapon:MulticastOnReload"));
+
+    FortWeapon_eventMulticastOnReload_Parms Parms{ ReloadTime, ReloadType };
+
+    CallRemoteFunction(MulticastOnReload, &Parms, nullptr, nullptr);
+    MulticastOnReload_Implementation(ReloadTime, ReloadType);
+}
+
+void AFortWeapon::MulticastOnReload_Implementation(float ReloadTime, EFortWeaponReloadType ReloadType)
+{
+    static auto MulticastOnReload_Implementation = Anchor::VirtualFunction<void (*)(AFortWeapon*, float, EFortWeaponReloadType)>(TEXT("AFortWeapon::MulticastOnReload_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:MulticastOnReload"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .Get();
+
+    MulticastOnReload_Implementation(this, ReloadTime, ReloadType);
+}
+
+void AFortWeapon::ServerOnReloadCancelled_Implementation()
+{
+    DETOUR(AFortWeapon, ServerOnReloadCancelled_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:ServerOnReloadCancelled"))
+        .Find("jmp [*+0x*]")
+        .LogSlot(TEXT("AFortWeapon::ServerOnReloadCancelled_Implementation"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortWeapon"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    ClientOnReloadCancelled_Implementation();
+}
+
+void AFortWeapon::ClientOnReloadCancelled_Implementation()
+{
+    static auto ClientOnReloadCancelled_Implementation = Anchor::VirtualFunction<void (*)(AFortWeapon*)>(TEXT("AFortWeapon::ClientOnReloadCancelled_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:ClientOnReloadCancelled"))
+        .Find("jmp [*+0x*]")
+        .Get();
+
+    ClientOnReloadCancelled_Implementation(this);
+}
+
+void AFortWeapon::ServerResetShotReport_Implementation()
+{
+    DETOUR(AFortWeapon, ServerResetShotReport_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:ServerResetShotReport"))
+        .Find("jmp [*+0x*]")
+        .LogSlot(TEXT("AFortWeapon::ServerResetShotReport_Implementation"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortWeapon"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto ShotLogFlags = StaticClass()->FindPropertyByName(FName(TEXT("ShotLogFlags")));
+    static auto CurrentShotLogIndex = StaticClass()->FindPropertyByName(FName(TEXT("CurrentShotLogIndex")));
+
+    ShotLogFlags->ContainerPtrToValuePtr<TArray<uint32>>(this)->Empty();
+    *CurrentShotLogIndex->ContainerPtrToValuePtr<int32>(this) = INDEX_NONE;
+}
+
+void AFortWeapon::ServerSetChargeState_Implementation(uint8 NewState)
+{
+    DETOUR(AFortWeapon, ServerSetChargeState_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:ServerSetChargeState"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("AFortWeapon::ServerSetChargeState_Implementation"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortWeapon"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto ChargeStatusPack = StaticClass()->FindPropertyByName(FName(TEXT("ChargeStatusPack")));
+
+    const uint8 ChargeState = *ChargeStatusPack->ContainerPtrToValuePtr<uint8>(this);
+
+    if (NewState == ChargeState)
+        return;
+
+    if (NewState == 1 && (ChargeState == 0 || ChargeState == 4))
+        StartCharge();
+    else if ((NewState == 0 || NewState == 4) && ChargeState != 0)
+        EndCharge();
+
+    SetChargeState(NewState);
+}
+
+void AFortWeapon::StartCharge()
+{
+    static auto StartCharge = Anchor::Function<void (*)(AFortWeapon*)>(TEXT("AFortWeapon::StartCharge"))
+        .Native(TEXT("/Script/FortniteGame.FortWeapon:StartCharge"))
+        .Get();
+
+    StartCharge(this);
+}
+
+void AFortWeapon::EndCharge()
+{
+    static auto EndCharge = Anchor::Function<void (*)(AFortWeapon*)>(TEXT("AFortWeapon::EndCharge"))
+        .Native(TEXT("/Script/FortniteGame.FortWeapon:EndCharge"))
+        .Get();
+
+    EndCharge(this);
+}
+
+void AFortWeapon::SetChargeState(uint8 NewState)
+{
+    static auto SetChargeState = Anchor::Function<void (*)(AFortWeapon*, uint8)>(TEXT("AFortWeapon::SetChargeState"))
+        .Native(TEXT("/Script/FortniteGame.FortWeapon:StartCharge"))
+        .Find("mov rcx, r*; mov dl, 0x1; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    SetChargeState(this, NewState);
+}
+
+EFortWeaponTriggerType AFortWeapon::GetTriggerType() const
+{
+    static auto FireModeOverride = StaticClass()->FindPropertyByName(FName(TEXT("FireModeOverride")));
+
+    const auto FireMode = *FireModeOverride->ContainerPtrToValuePtr<EFortWeaponRuntimeFireMode>(this);
+
+    if (FireMode == EFortWeaponRuntimeFireMode::Auto)
+        return EFortWeaponTriggerType::Automatic;
+
+    const auto TriggerType = GetWeaponDataTriggerType();
+
+    return TriggerType == EFortWeaponTriggerType::Automatic && FireMode != EFortWeaponRuntimeFireMode::None ? EFortWeaponTriggerType::OnPress : TriggerType;
+}
+
+EFortWeaponTriggerType AFortWeapon::GetWeaponDataTriggerType() const
+{
+    static auto GetWeaponDataTriggerType = Anchor::Function<void (*)(const AFortWeapon*, EFortWeaponTriggerType*)>(TEXT("AFortWeapon::GetWeaponDataTriggerType"))
+        .Native(TEXT("/Script/FortniteGame.FortWeapon:GetWeaponDataTriggerType"))
+        .Get();
+
+    EFortWeaponTriggerType TriggerType = EFortWeaponTriggerType::OnPress;
+
+    GetWeaponDataTriggerType(this, &TriggerType);
+
+    return TriggerType;
 }
