@@ -48,6 +48,9 @@ AFortAthenaAircraft* AFortAthenaAircraft::SpawnAircraft(UWorld* World, int32 Air
     static auto bClassByAddress = Anchor::Exists()
         .Exec(TEXT("/Script/FortniteGame.FortAthenaAircraft:SpawnAircraft"))
         .Find("add [*+0x20], *; cmp *")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaAircraft:SpawnAircraft"))
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rcx, [rsp+0x*]; call 0x*")
         .Get();
 
     auto GameState = Cast<AFortGameStateAthena>(World->GetGameState());

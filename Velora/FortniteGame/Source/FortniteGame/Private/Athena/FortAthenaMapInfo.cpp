@@ -194,6 +194,14 @@ AFortAthenaSupplyDrop* AFortAthenaMapInfo::SpawnSupplyDropAtLocation(const FVect
         .Find("ret")
         .Last("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAthenaMapInfo:PickSupplyDropLocation"))
+        .Reference("call 0x*; call [0x*]; and eax, 0x7fff")
+        .Start()
+        .Has("lea r9, [rsp+0x*]")
+        .Find("ret")
+        .Last("call 0x*")
+        .Target()
         .Get();
 
     if (SpawnSupplyDropAtLocationByRef)
@@ -212,6 +220,13 @@ AFortAthenaSupplyDrop* AFortAthenaMapInfo::SpawnSupplyDropAtLocation(const FVect
         .Start()
         .Find("movss [rsp+0x20], xmm*; mov r9, [r9+0x38]; call 0x*")
         .Call()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAthenaMapInfo:PickSupplyDropLocation"))
+        .Reference("call 0x*; call [0x*]; and eax, 0x7fff")
+        .Start()
+        .Find("ret")
+        .Last("call 0x*")
+        .Target()
         .Get();
 
     return SpawnSupplyDropAtLocation(this, SpawnLocation, SpawnRotation, InSupplyDropClass, TraceStartZ, TraceEndZ);
@@ -242,6 +257,11 @@ AFortAthenaSupplyDrop* AFortAthenaMapInfo::SpawnSupplyDropWithinCircle(const TGa
         .Reference("call 0x*; xorps xmm*, xmm*; movsd *, xmm*; call [0x*]")
         .Start()
         .Has("lea r9, [rsp+0x*]")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAthenaMapInfo:PickSupplyDropLocation"))
+        .Reference("call 0x*; call [0x*]; and eax, 0x7fff")
+        .Start()
+        .Has("lea r9, [rsp+0x*]")
         .Get();
 
     if (SpawnSupplyDropWithinCircleByRef)
@@ -253,6 +273,10 @@ AFortAthenaSupplyDrop* AFortAthenaMapInfo::SpawnSupplyDropWithinCircle(const TGa
         .Find("mov r9, [r9+0x38]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAthenaMapInfo:PickSupplyDropLocation"))
+        .Reference("call 0x*; call [0x*]; and eax, 0x7fff")
+        .Start()
         .Get();
 
     return SpawnSupplyDropWithinCircle(this, Center, Radius, InSupplyDropClass, TraceStartZ, TraceEndZ);
