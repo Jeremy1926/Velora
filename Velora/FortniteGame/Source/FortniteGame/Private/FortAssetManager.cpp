@@ -320,6 +320,12 @@ UGameDataCosmetics* UFortAssetManager::GetGameDataCosmetics()
         .Or()
         .Native(TEXT("/Script/FortniteGame.FortBannerUtilities:GetBannerColorCategoryName"))
         .Is("push rbx; sub rsp, 0x20; call 0x*; lea rbx, [rax+0x*]; cmp qword ptr [rbx], 0x0")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortBannerUtilities:GetBannerColorCategoryName"))
+        .Find("call 0x*; add rsp, *; mov rcx, rax; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
+        .Has("lea rbx, [rcx+0x*]; cmp qword ptr [rbx], 0x0")
         .Get();
 
     return GetGameDataCosmetics(this);
@@ -391,6 +397,11 @@ UObject* UFortAssetManager::GetAssetForPersistentName(const FString& PersistentN
         .Or()
         .Exec(TEXT("/Script/FortniteUI.FortUIBlueprintFunctionLibrary:GetAssetFromTemplateId"))
         .Find("mov [rdx+0x8], ecx; mov rcx, rax; call 0x*; mov [r*], rax")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteUI.FortUIBlueprintFunctionLibrary:GetAssetFromTemplateId"))
+        .Find("lea rdx, [rsp+0x*]; *; *; mov rcx, rax; *; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();

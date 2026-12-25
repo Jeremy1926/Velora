@@ -115,6 +115,10 @@ TSharedPtr<IAnalyticsProvider>* UFortGameInstance::GetServerEsportsAnalyticsProv
         .Or()
         .String(TEXT("Changing GameSessionId from '%s' to '%s'"))
         .Find("cmp *, 0x1; jnz *")
+        .Find("add r*, 0x*; mov rcx, r*; mov rdx, r*; xor r8d, r8d; call 0x*")
+        .Or()
+        .String(TEXT("Changing GameSessionId from '%s' to '%s'"))
+        .Find("cmp *, 0x1; jnz *")
         .Find("lea *, [*+0x*]; xor r8d, r8d")
         .Or()
         .String(TEXT("Changing GameSessionId from '%s' to '%s'"))
@@ -126,7 +130,7 @@ TSharedPtr<IAnalyticsProvider>* UFortGameInstance::GetServerEsportsAnalyticsProv
         .Find("xor r8d, r8d; lea *, [*+0x*]")
         .Find("lea *, [*+0x*]")
         .Optional()
-        .Disp();
+        .Get();
 
     return ServerEsportsAnalyticsProvider ? (TSharedPtr<IAnalyticsProvider>*)((uint8_t*)this + ServerEsportsAnalyticsProvider) : nullptr;
 }
@@ -175,6 +179,11 @@ TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>* UFortGameInstance::G
         .Or()
         .Native(TEXT("/Script/FortniteGame.FortGlobalUIContext:IsCurrentlyShowingLoadingScreen"))
         .Find("mov rax, [rbx+0x*]; mov [*], rax; mov rax, [rbx+0x*]")
+        .Or()
+        .String(TEXT("Gamephase Step: %s"))
+        .Start()
+        .Find("mov rcx, [rax+0x*]; test rcx, rcx; jz 0x*; mov r*, [rax+0x*]; lock inc [rcx+0xc]")
+        .Find("mov r*, [rax+0x*]")
         .Disp();
 
     return LoadingScreenManager > 0 ? (TSharedPtr<FFortLoadingScreenManager, ESPMode::ThreadSafe>*)((uint8_t*)this + LoadingScreenManager) : nullptr;

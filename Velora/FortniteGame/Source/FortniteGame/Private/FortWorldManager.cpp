@@ -17,6 +17,14 @@ FReservedRandomValues& AFortWorldManager::GetFoundationBuildingActorsRRV()
         .Caller()
         .CallSite()
         .Last("lea rdx, [*+0x*]")
+        .Or()
+        .String(TEXT("ABuildingFoundation::SelectAndSetupMyBuildingLevel - Cannot get WorldManager!!"))
+        .Start()
+        .Caller()
+        .Reference("jmp 0x*")
+        .Start()
+        .Reference("call 0x*; mov rcx, r1*; call 0x*")
+        .Last("lea rdx, [*+0x*]")
         .Disp();
 
     return *(FReservedRandomValues*)((uint8_t*)this + FoundationBuildingActorsRRV);
