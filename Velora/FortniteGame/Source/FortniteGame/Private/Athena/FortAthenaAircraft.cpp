@@ -107,7 +107,7 @@ bool AFortAthenaAircraft::IsInDropZone() const
 {
     static auto ClientFlightTimerDrift = StaticClass()->FindPropertyByName(FName(TEXT("ClientFlightTimerDrift")));
 
-    return *(bool*)(ClientFlightTimerDrift->ContainerPtrToValuePtr<uint8>(this) + sizeof(float));
+    return *(ClientFlightTimerDrift->ContainerPtrToValuePtr<uint8>(this) + sizeof(float)) & 1;
 }
 
 int32& AFortAthenaAircraft::GetAircraftIndex()
