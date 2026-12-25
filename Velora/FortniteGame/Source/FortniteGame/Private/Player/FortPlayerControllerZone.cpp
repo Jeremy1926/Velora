@@ -505,7 +505,13 @@ FTimerHandle* AFortPlayerControllerZone::GetSpectateAfterDeathTimerHandle()
         .Find("lea rdx, [r*+0x*]; mov rcx, rax; call 0x*")
         .Or()
         .Event(TEXT("ClientOnPawnRevived"))
-        .Find("lea r*, [r*+0x*]; mov rcx, rax; mov rdx, r*; call 0x*")
+        .Find("lea r*, [r*+0x*]; mov rcx, r*; mov rdx, r*; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:SpectateOnDeath"))
+        .Find("jmp [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
+        .Find("mov rcx, [rcx]; lea rdx, [r*+0x*]; mov r*, [rdx]")
+        .Find("lea rdx, [r*+0x*]")
         .Disp();
 
     return SpectateAfterDeathTimerHandle > 0 ? (FTimerHandle*)((uint8*)this + SpectateAfterDeathTimerHandle) : nullptr;

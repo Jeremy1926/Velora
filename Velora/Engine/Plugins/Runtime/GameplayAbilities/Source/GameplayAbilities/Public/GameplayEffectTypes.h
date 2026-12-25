@@ -2,6 +2,7 @@
 
 #include "HAL/Platform.h"
 #include "Misc/CoreMiscDefines.h"
+#include "Containers/Map.h"
 #include "Containers/UnrealString.h"
 #include "Templates/SharedPointer.h"
 #include "GameplayTagContainer.h"
@@ -151,4 +152,9 @@ struct FGameplayTagCountContainer
 
 private:
     bool UpdateTagMap_Internal(const FGameplayTag& Tag, int32 CountDelta, bool bDeferParentTagsOnRemove = false);
+};
+
+struct FMinimalReplicationTagCountMap
+{
+    TMap<FGameplayTag, int32> TagMap;
 };

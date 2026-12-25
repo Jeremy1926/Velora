@@ -26,6 +26,7 @@ class UFortMontageItemDefinitionBase;
 class UFortRegisteredPlayerInfo;
 class UFortWorldItem;
 class UStatManager;
+struct FMinimalReplicationTagCountMap;
 struct FFrame;
 struct FTransform;
 struct FViewTargetTransitionParams;
@@ -235,6 +236,14 @@ public:
     void ServerLoadingScreenDropped_Implementation();
 
     void ServerFinishedLevelStreaming_Implementation(UActorComponent* ComponentStreamingFinishedFor);
+
+    void ServerUpdateSprintToggleable_Implementation(bool bShouldBeToggleable);
+
+    void ServerSetPawnGameplaySettingsTags_Implementation(const FMinimalReplicationTagCountMap& NewTags);
+
+    void ServerResetPawnGameplaySettingsTags_Implementation();
+
+    void SetPawnGameplaySettingsTags(const FGameplayTagContainer& Tags);
 };
 
 inline const TCHAR* const GCheatCommands[][2] =

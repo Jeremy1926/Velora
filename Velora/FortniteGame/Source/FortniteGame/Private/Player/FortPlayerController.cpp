@@ -33,6 +33,7 @@
 #include "FortKismetLibrary.h"
 #include "FortniteGame.h"
 #include "AbilitySystemComponent.h"
+#include "GameplayEffectTypes.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
@@ -3589,4 +3590,60 @@ void AFortPlayerController::ServerFinishedLevelStreaming_Implementation(UActorCo
     static auto ReceivedLoadedPlayerStates = ComponentStreamingFinishedFor->GetClass()->FindPropertyByName(FName(TEXT("ReceivedLoadedPlayerStates")));
 
     ReceivedLoadedPlayerStates->ContainerPtrToValuePtr<TArray<AFortPlayerState*>>(ComponentStreamingFinishedFor)->AddUnique(FortPlayerState);
+}
+
+void AFortPlayerController::ServerUpdateSprintToggleable_Implementation(bool bShouldBeToggleable)
+{
+    DETOUR(AFortPlayerController, ServerUpdateSprintToggleable_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerUpdateSprintToggleable"))
+        .Find("sbb r*, *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bSprintToggleable = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bSprintToggleable")));
+
+    bSprintToggleable->SetPropertyValue_InContainer(this, bShouldBeToggleable);
+}
+
+void AFortPlayerController::ServerSetPawnGameplaySettingsTags_Implementation(const FMinimalReplicationTagCountMap& NewTags)
+{
+    DETOUR(AFortPlayerController, ServerSetPawnGameplaySettingsTags_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerSetPawnGameplaySettingsTags"))
+        .Find("sbb r*, *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    FGameplayTagContainer Tags;
+
+    for (auto& Pair : NewTags.TagMap)
+        Tags.AddTag(Pair.Key);
+
+    SetPawnGameplaySettingsTags(Tags);
+}
+
+void AFortPlayerController::ServerResetPawnGameplaySettingsTags_Implementation()
+{
+    DETOUR(AFortPlayerController, ServerResetPawnGameplaySettingsTags_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerResetPawnGameplaySettingsTags"))
+        .Find("sbb r*, *")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    SetPawnGameplaySettingsTags(FGameplayTagContainer());
+}
+
+void AFortPlayerController::SetPawnGameplaySettingsTags(const FGameplayTagContainer& Tags)
+{
+    static auto SetPawnGameplaySettingsTags = Anchor::Function<void (*)(AFortPlayerController*, const FGameplayTagContainer&)>(TEXT("AFortPlayerController::SetPawnGameplaySettingsTags"))
+        .Event(TEXT("ServerSetPawnGameplaySettingsTags"))
+        .Caller()
+        .Get();
+
+    SetPawnGameplaySettingsTags(this, Tags);
 }
