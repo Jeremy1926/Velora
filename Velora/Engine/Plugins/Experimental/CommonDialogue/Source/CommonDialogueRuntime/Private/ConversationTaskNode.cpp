@@ -231,7 +231,7 @@ FConversationTaskResult UConversationTaskNode::ExecuteTaskNodeWithSideEffects(co
             auto Owner = Component ? Component->GetOwner() : nullptr;
 
             if (Owner && Owner->GetRemoteRole() == ROLE_AutonomousProxy)
-                Component->ServerNotifyExecuteTaskAndSideEffects(InContext.GetCurrentNodeHandle());
+                Component->ServerNotifyExecuteTaskAndSideEffects(InContext.GetCurrentNodeHandle(), InContext.GetActiveConversationGraph());
         }
     }
 

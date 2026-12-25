@@ -82,12 +82,12 @@ void UConversationParticipantComponent::ServerNotifyConversationEnded(UConversat
         OnLeaveConversationState();
 }
 
-void UConversationParticipantComponent::ServerNotifyExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle)
+void UConversationParticipantComponent::ServerNotifyExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle, const UConversationDatabase* Graph)
 {
     AActor* Owner = GetOwner();
 
     if (Owner && Owner->HasAuthority())
-        ClientExecuteTaskAndSideEffects(Handle);
+        ClientExecuteTaskAndSideEffects(Handle, Graph);
 }
 
 void UConversationParticipantComponent::ServerAbortAllConversations()
@@ -188,11 +188,17 @@ void UConversationParticipantComponent::ClientUpdateParticipants(const FConversa
     CallRemoteFunction(ClientUpdateParticipants, &Parms, nullptr, nullptr);
 }
 
-void UConversationParticipantComponent::ClientExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle)
+void UConversationParticipantComponent::ClientExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle, const UConversationDatabase* Graph)
 {
     static auto ClientExecuteTaskAndSideEffects = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/CommonDialogueRuntime.ConversationParticipantComponent:ClientExecuteTaskAndSideEffects"));
 
-    FConversationNodeHandle Parms = Handle;
+    struct ConversationParticipantComponent_eventClientExecuteTaskAndSideEffects_Parms
+    {
+        FConversationNodeHandle Handle;
+        const UConversationDatabase* Graph;
+    };
+
+    ConversationParticipantComponent_eventClientExecuteTaskAndSideEffects_Parms Parms{ Handle, Graph };
 
     CallRemoteFunction(ClientExecuteTaskAndSideEffects, &Parms, nullptr, nullptr);
 }

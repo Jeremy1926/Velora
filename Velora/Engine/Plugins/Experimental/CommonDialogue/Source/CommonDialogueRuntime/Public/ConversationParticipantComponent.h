@@ -14,7 +14,7 @@ public:
 
     void ServerNotifyConversationEnded(UConversationInstance* Conversation);
 
-    void ServerNotifyExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle);
+    void ServerNotifyExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle, const UConversationDatabase* Graph);
 
     void ServerAbortAllConversations();
 
@@ -32,7 +32,7 @@ public:
 
     void ClientUpdateParticipants(const FConversationParticipants& InParticipants);
 
-    void ClientExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle);
+    void ClientExecuteTaskAndSideEffects(const FConversationNodeHandle& Handle, const UConversationDatabase* Graph);
 
     void OnEnterConversationState();
 
