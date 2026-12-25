@@ -79,6 +79,12 @@ PATCH(UFortGameStateComponent_BattleRoyaleGamePhaseLogic, ChoosePlayerStart, Anc
     .Find("mov edx, [rsp+0x*]; mov rcx, r*; mov r8, [rsp+0x*]; call rbx; test al, al; jnz 0x*")
     .Optional()
     .Find("jnz 0x*")
+    .Or()
+    .String(TEXT("[%s] Team is set to spectator! Game Phase is Aircraft"))
+    .Start()
+    .Find("call [rax+0x110]; test al, al; jnz 0x*")
+    .Optional()
+    .Find("jnz 0x*")
     .Jump())
 
 static FTimerHandle SupplyDropWaveStartedSoundCueTimerHandle;
@@ -257,6 +263,8 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::InitializeSafeZoneLocat
         .Or()
         .String(TEXT("[%s] new safezone locations -->\n%s<--."))
         .Start()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:SetSafeZoneLocations"))
         .Get();
 
     auto GameState = Cast<AFortGameStateAthena>(GetOwner());
@@ -616,6 +624,9 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SetAircraftLock(bool bL
         .Or()
         .FieldPattern("80 B9 %o 00 ? 8B D9 ? 8A FA 74 ? 84 D2 75 ? 80 B9 ? ? 00 00 03 77", StaticClass()->FindPropertyByName(FName(TEXT("bAircraftIsLocked"))))
         .Start()
+        .Or()
+        .FieldPattern("80 BE %o 00 74 ? 80 BE ? ? 00 00 03 77", StaticClass()->FindPropertyByName(FName(TEXT("bAircraftIsLocked"))))
+        .Start()
         .Get();
 
     SetAircraftLock(this, bLock);
@@ -877,6 +888,13 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SafeZoneSetPlayerInside
 bool UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsInCurrentSafeZone(const FVector& TestLocation, bool bClassicSafeZoneOnly)
 {
     static auto IsInCurrentSafeZone = Anchor::Function<bool (*)(UFortGameStateComponent_BattleRoyaleGamePhaseLogic*, const TGameValue<FVector>&, bool)>(TEXT("UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsInCurrentSafeZone"))
+        .Exec(TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:IsInCurrentSafeZone"))
+        .Find("movss xmm2, dword ptr [0x*]")
+        .Find("call 0x*")
+        .Target()
+        .Reference("jmp 0x*")
+        .Start()
+        .Or()
         .Native(TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:IsInCurrentSafeZone"))
         .Or()
         .Native(TEXT("/Script/FortniteGame.FortGameModeAthena:IsInCurrentSafeZone"))
@@ -887,6 +905,12 @@ bool UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsInCurrentSafeZone(con
         .Find("call 0x*; mov [*], al")
         .Target()
         .Get();
+
+    static auto IsInCurrentSafeZoneFunction = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:IsInCurrentSafeZone"));
+    static auto bTakesFastApproximate = IsInCurrentSafeZoneFunction && IsInCurrentSafeZoneFunction->FindPropertyByName(FName(TEXT("bFastApproximate")));
+
+    if (bTakesFastApproximate)
+        return ((bool (*)(UFortGameStateComponent_BattleRoyaleGamePhaseLogic*, const TGameValue<FVector>&, bool, bool))IsInCurrentSafeZone)(this, TGameValue<FVector>(TestLocation), bClassicSafeZoneOnly, false);
 
     return IsInCurrentSafeZone(this, TGameValue<FVector>(TestLocation), bClassicSafeZoneOnly);
 }
