@@ -57,6 +57,26 @@ UConversationInstance* UConversationLibrary::StartConversation(FGameplayTag Conv
     return ConversationInstance;
 }
 
+bool UConversationLibrary::TryStartPawnConversation(AActor* Pawn, AActor* PlayerController, UFortNonPlayerConversationParticipantComponent*& ParticipantComponent)
+{
+    DETOUR(UConversationLibrary, TryStartPawnConversation, Anchor::Hook()
+        .If(UConversationInstance::HasServerLayout())
+        .Exec(TEXT("/Script/FortniteGame.FortInteractInterface:ServerOnAttemptInteract"))
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), TEXT("/Script/FortniteGame.FortInteractInterface"))
+        .Find("call 0x*; test al, al; jz 0x*; mov rcx, *; call 0x*; test rax, rax; jz 0x*; *; *; mov [rsp+0x28], rax; call 0x*")
+        .Optional()
+        .AtCall());
+
+    if (!DetourAs<DetourType>(DETOUR_ORIGINAL(UConversationLibrary, TryStartPawnConversation))(Pawn, PlayerController, ParticipantComponent))
+        return false;
+
+    ParticipantComponent->InitializeServices();
+    StartConversation(ParticipantComponent->GetConversationEntryTag(), PlayerController, ParticipantComponent->GetInteractorParticipantTag(), Pawn, ParticipantComponent->GetSelfParticipantTag());
+
+    return true;
+}
+
 const uint8* UConversationLibrary::GetStrippedStartConversation()
 {
     static auto StrippedStartConversation = Anchor::Address()
