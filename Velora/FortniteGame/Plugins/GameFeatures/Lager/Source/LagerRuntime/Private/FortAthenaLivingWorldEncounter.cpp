@@ -129,6 +129,40 @@ TSoftObjectPtr<UFortAthenaLivingWorldEncounter>& UFortAthenaLivingWorldEncounter
     return *EncounterDefinition->ContainerPtrToValuePtr<TSoftObjectPtr<UFortAthenaLivingWorldEncounter>>(this);
 }
 
+FScalableFloat* UFortAthenaLivingWorldEncounterInstance::GetIntervalBetweenEventGeneration()
+{
+    static auto Definition = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEncounterDefinition"));
+
+    if (Definition)
+    {
+        static auto EncounterDefinition = GetClass()->FindPropertyByName(FName(TEXT("EncounterDefinition")));
+        static auto IntervalBetweenEventGeneration = Definition->FindPropertyByName(FName(TEXT("IntervalBetweenEventGeneration")));
+
+        return IntervalBetweenEventGeneration->ContainerPtrToValuePtr<FScalableFloat>(EncounterDefinition->ContainerPtrToValuePtr<void>(this));
+    }
+
+    auto Encounter = GetEncounterDefinition().LoadSynchronous();
+
+    return Encounter ? &Encounter->GetIntervalBetweenEventGeneration() : nullptr;
+}
+
+TRuntimeSizedArray<FFortAthenaLivingWorldEncounterStage>* UFortAthenaLivingWorldEncounterInstance::GetStages()
+{
+    static auto Definition = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEncounterDefinition"));
+
+    if (Definition)
+    {
+        static auto EncounterDefinition = GetClass()->FindPropertyByName(FName(TEXT("EncounterDefinition")));
+        static auto Stages = Definition->FindPropertyByName(FName(TEXT("Stages")));
+
+        return Stages->ContainerPtrToValuePtr<TRuntimeSizedArray<FFortAthenaLivingWorldEncounterStage>>(EncounterDefinition->ContainerPtrToValuePtr<void>(this));
+    }
+
+    auto Encounter = GetEncounterDefinition().LoadSynchronous();
+
+    return Encounter ? &Encounter->GetStages() : nullptr;
+}
+
 TArray<FScriptInterface>& UFortAthenaLivingWorldEncounterInstance::GetOriginalPointProviders()
 {
     static auto OriginalPointProviders = GetClass()->FindPropertyByName(FName(TEXT("OriginalPointProviders")));
@@ -232,6 +266,37 @@ FFortAthenaLivingWorldCategory*& UFortAthenaLivingWorldEncounterInstance::GetCat
         .Find("call 0x*; cmp dword ptr [*+0x*], 0x4")
         .Target()
         .Find("mov [rcx+0x*], rdx")
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:StartEncounter"))
+        .Find("mov [rsp+0x20], dil")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; xor r13d, r13d; cmp dword ptr [*+0x*], 0x4")
+        .Target()
+        .Find("mov [rcx+0x*], rdx")
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:StartEncounter"))
+        .Find("mov [rsp+0x20], dil")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov [rsp+0x30], dl")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; cmp dword ptr [*+0x*], 0x4")
+        .Target()
+        .Find("mov [rcx+0x*], rdx")
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:StartEncounter"))
+        .Find("setnz [rsp+0x20]")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov [rsp+0x30], bpl")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov [rsp+0x30], bpl")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov [rcx+0x*], rdx")
         .Disp();
 
     return *(FFortAthenaLivingWorldCategory**)((uint8*)this + Category);
@@ -249,6 +314,9 @@ float& UFortAthenaLivingWorldEncounterInstance::GetLastGenerationTime()
     static auto LastGenerationTime = Anchor::Offset(TEXT("UFortAthenaLivingWorldEncounterInstance::LastGenerationTime"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEncounterInstance:RequestEventGeneration"))
         .Find("and dword ptr [rbx+0x*], 0x0")
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEncounterInstance:RequestEventGeneration"))
+        .Find("mov dword ptr [rsi+0x*], 0x0")
         .Disp();
 
     return *(float*)((uint8*)this + LastGenerationTime);

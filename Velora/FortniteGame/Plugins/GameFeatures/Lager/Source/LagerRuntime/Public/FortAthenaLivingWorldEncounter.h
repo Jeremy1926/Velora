@@ -49,6 +49,10 @@ public:
 
     TSoftObjectPtr<UFortAthenaLivingWorldEncounter>& GetEncounterDefinition();
 
+    FScalableFloat* GetIntervalBetweenEventGeneration();
+
+    TRuntimeSizedArray<FFortAthenaLivingWorldEncounterStage>* GetStages();
+
     TArray<FScriptInterface>& GetOriginalPointProviders();
 
     TArray<FScriptInterface>& GetRegisteredPointProviders();
