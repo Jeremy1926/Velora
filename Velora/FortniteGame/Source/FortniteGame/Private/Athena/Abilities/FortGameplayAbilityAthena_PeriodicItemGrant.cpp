@@ -119,7 +119,7 @@ void UFortGameplayAbilityAthena_PeriodicItemGrant::StopItemAwardTimers()
         for (auto& TimerHandle : *ActiveTimers)
             UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, TimerHandle);
 
-        ActiveTimers->Empty();
+        ActiveTimers->Reset();
     }
 
     for (int32 Index = PendingItemAwards.Num() - 1; Index >= 0; Index--)

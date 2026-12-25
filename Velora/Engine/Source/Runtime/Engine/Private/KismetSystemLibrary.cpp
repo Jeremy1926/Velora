@@ -43,6 +43,24 @@ bool UKismetSystemLibrary::SphereOverlapActors(const UObject* WorldContextObject
 
 void UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(const UObject* WorldContextObject, FTimerHandle& Handle)
 {
+    static auto K2_ClearTimerHandle = Anchor::Optional<void (*)(const UObject*, uint64)>(TEXT("UKismetSystemLibrary::K2_ClearTimerHandle"))
+        .If(::Anchor::Exists().Exec(TEXT("/Script/Engine.KismetSystemLibrary:K2_ClearAndInvalidateTimerHandle")).Find("cmp byte ptr [*+0x1], 0x4").Get())
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_ClearTimerHandle"))
+        .Has("mov rsi, rdx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x*], rax; mov [rsp+0x*], rdx; test rdx, rdx; jz 0x*")
+        .Or()
+        .If(::Anchor::Exists().Exec(TEXT("/Script/Engine.KismetSystemLibrary:K2_ClearAndInvalidateTimerHandle")).Find("cmp byte ptr [*+0x1], 0x4").Get())
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_ClearTimerHandle"))
+        .Has("mov rsi, rdx; test byte ptr [rdx+0xc], 0x1; jz 0x*")
+        .Get();
+
+    if (K2_ClearTimerHandle)
+    {
+        K2_ClearTimerHandle(WorldContextObject, FTimerHandle::GetTypeSize() > (int32)sizeof(uint64) ? (uint64)&Handle : Handle.Handle);
+        Handle.Invalidate();
+
+        return;
+    }
+
     static auto K2_ClearAndInvalidateTimerHandle = Anchor::Function<void (*)(const UObject*, FTimerHandle&)>(TEXT("UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle"))
         .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_ClearAndInvalidateTimerHandle"))
         .Get();

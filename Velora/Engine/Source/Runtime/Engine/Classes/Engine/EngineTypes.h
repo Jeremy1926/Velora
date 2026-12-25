@@ -181,7 +181,28 @@ struct FAttachmentTransformRules
 
 struct FTimerHandle
 {
+    static UScriptStruct* StaticStruct();
+
+    static int32 GetTypeSize();
+
+    bool IsValid() const;
+
+    void Invalidate();
+
     uint64 Handle;
+
+private:
+    uint8 Data[0x8];
+};
+
+template<>
+class TArray<FTimerHandle, FDefaultAllocator> : public TRuntimeSizedArray<FTimerHandle>
+{
+public:
+    void Add(const FTimerHandle& Item)
+    {
+        memcpy(&(*this)[this->AddUninitialized()], &Item, FTimerHandle::GetTypeSize());
+    }
 };
 
 struct FDetachmentTransformRules

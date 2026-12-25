@@ -5,6 +5,32 @@
 #include "UObject/UnrealType.h"
 #include "Scanner.h"
 
+UScriptStruct* FTimerHandle::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.TimerHandle"));
+
+    return Struct;
+}
+
+int32 FTimerHandle::GetTypeSize()
+{
+    static auto TypeSize = StaticStruct()->GetPropertiesSize();
+
+    return TypeSize;
+}
+
+bool FTimerHandle::IsValid() const
+{
+    static auto bIsValid = (UBoolProperty*)StaticStruct()->FindPropertyByName(FName(TEXT("bIsValid")));
+
+    return bIsValid ? bIsValid->GetPropertyValue_InContainer(this) : Handle != 0;
+}
+
+void FTimerHandle::Invalidate()
+{
+    FMemory::Memzero(this, GetTypeSize());
+}
+
 bool FTimerManager::CanSetTimers()
 {
     static auto bCanSetTimers = IDelegateInstance::GetLayout() >= 0 && Anchor::Exists()
@@ -29,6 +55,9 @@ bool FTimerManager::CanSetTimers()
         .Start()
         .FieldFind("mov *, [*+%x]; test *, *; jz 0x*; mov *, [*+0x*]; jmp 0x*", UWorld::StaticClass()->FindPropertyByName(FName(TEXT("OwningGameInstance"))))
         .Find("mov [rsp+0x20], *")
+        .Or()
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+        .Find("mov byte ptr [r*+0x*], 0x2; mov [rsp+0x20], rax")
         .Get();
 
     return bCanSetTimers;
@@ -37,6 +66,11 @@ bool FTimerManager::CanSetTimers()
 void FTimerManager::InternalSetTimer(FTimerHandle& InOutHandle, FTimerUnifiedDelegate&& InDelegate, float InRate, bool InbLoop, float InFirstDelay)
 {
     static auto InternalSetTimer = Anchor::Function<void (*)(FTimerManager*, FTimerHandle&, void*, float, bool, float)>(TEXT("FTimerManager::InternalSetTimer"))
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+        .Find("mov byte ptr [r*+0x*], 0x2; mov [rsp+0x20], rax; mov rcx, r*; mov rdx, r*; mov r8, r*; movaps xmm3, xmm*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
         .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
         .Find("mov [rsp+0x20], *")
         .Find("call 0x*")
@@ -57,6 +91,9 @@ void FTimerManager::InternalSetTimer(FTimerHandle& InOutHandle, FTimerUnifiedDel
         .Start()
         .Find("mov [rsp+0x20], *")
         .Is("mov [rsp+0x20], rax")
+        .Or()
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+        .Find("mov byte ptr [r*+0x*], 0x2; mov [rsp+0x20], rax")
         .Get();
     static auto bVariantDelegate = Anchor::Exists()
         .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
@@ -80,6 +117,9 @@ void FTimerManager::InternalSetTimer(FTimerHandle& InOutHandle, FTimerUnifiedDel
         .Find("mov [rsp+0x20], *")
         .Find("call 0x*")
         .Is("call 0x*; *; movzx eax, byte ptr [*]")
+        .Or()
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+        .Find("mov byte ptr [r*+0x*], 0x2; mov [rsp+0x20], rax")
         .Get();
 
     FTimerManagerTimerParameters TimerParameters;
@@ -155,6 +195,9 @@ void FTimerManager::InternalSetTimer(FTimerHandle& InOutHandle, FTimerUnifiedDel
         .Is("call 0x*; movzx eax, byte ptr [rbp-0x*]; lea rdx, [0x*]; lea rcx, [rbp-0x*]")
         .Origin("lea rcx, [rbp-0x*]")
         .Find("movzx eax, byte ptr [rbp-0x*]")
+        .Or()
+        .Native(TEXT("/Script/Engine.KismetSystemLibrary:K2_SetTimerDelegate"))
+        .Find("mov byte ptr [r*+0x*], 0x2; mov [rsp+0x20], rax")
         .Disp();
 
     if (TypeIndex < (int32)sizeof(FTimerDelegate) || TypeIndex >= (int32)sizeof(FTimerDelegateVariant))
