@@ -21,6 +21,8 @@ bool AActor::IsNetRelevantFor(const AActor* RealViewer, const AActor* ViewTarget
 float AActor::GetNetPriority(const FVector& ViewPos, const FVector& ViewDir, AActor* Viewer, AActor* ViewTarget, UActorChannel* InChannel, float Time, bool bLowBandwidth)
 {
     static auto GetNetPriority = Anchor::VirtualFunction<float (*)(AActor*, const TGameValue<FVector>&, const TGameValue<FVector>&, AActor*, AActor*, UActorChannel*, float, bool)>(TEXT("AActor::GetNetPriority"))
+        .VirtualMatch(TEXT("/Script/Engine.Default__Actor"), "add rsp, 0xffffffffffffff98; test byte ptr [rcx+0x*], 0x10; jz 0x*; mov r11, [rcx+0x*]; test r11, r11; jz 0x*; mov rax, [r11]; mov rcx, r11; mov r10, [rax+0x*]; add rsp, 0x68; jmp r10")
+        .Or()
         .String(TEXT("Actor %s / %s has no root component in AActor::IsNetRelevantFor. (Make bAlwaysRelevant=true?)"))
         .Start()
         .SlotIn(TEXT("/Script/Engine.Default__Actor"))
@@ -40,6 +42,11 @@ float AActor::GetNetPriority(const FVector& ViewPos, const FVector& ViewDir, AAc
 bool AActor::GetNetDormancy(const FVector& ViewPos, const FVector& ViewDir, AActor* Viewer, AActor* ViewTarget, UActorChannel* InChannel, float Time, bool bLowBandwidth)
 {
     static auto GetNetDormancy = Anchor::VirtualFunction<bool (*)(AActor*, const TGameValue<FVector>&, const TGameValue<FVector>&, AActor*, AActor*, UActorChannel*, float, bool)>(TEXT("AActor::GetNetDormancy"))
+        .VirtualMatch(TEXT("/Script/Engine.Default__Actor"), "add rsp, 0xffffffffffffff98; test byte ptr [rcx+0x*], 0x10; jz 0x*; mov r11, [rcx+0x*]; test r11, r11; jz 0x*; mov rax, [r11]; mov rcx, r11; mov r10, [rax+0x*]; add rsp, 0x68; jmp r10")
+        .LogSlot(TEXT("AActor::GetNetPriority"))
+        .SlotShift(TEXT("/Script/Engine.Default__Actor"), 2 * sizeof(void*))
+        .SlotForwarded(TEXT("/Script/Engine.Default__Actor"))
+        .Or()
         .String(TEXT("Actor %s / %s has no root component in AActor::IsNetRelevantFor. (Make bAlwaysRelevant=true?)"))
         .Start()
         .SlotIn(TEXT("/Script/Engine.Default__Actor"))
