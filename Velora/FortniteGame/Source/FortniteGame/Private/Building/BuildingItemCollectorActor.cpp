@@ -371,9 +371,9 @@ void ABuildingItemCollectorActor::TickPendingOutputs()
 
 void ABuildingItemCollectorActor::PickupSpawned_Bind()
 {
-    static auto B_Athena_VendingMachine_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/Gameplay/VendingMachine/B_Athena_VendingMachine.B_Athena_VendingMachine_C"));
-    static auto SpawnedItemCount = B_Athena_VendingMachine_C ? B_Athena_VendingMachine_C->FindPropertyByName(FName(TEXT("SpawnedItemCount"))) : nullptr;
-    static auto MaxItemsToSpawnCached = B_Athena_VendingMachine_C ? B_Athena_VendingMachine_C->FindPropertyByName(FName(TEXT("MaxItemsToSpawnCached"))) : nullptr;
+    auto B_Athena_VendingMachine_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/Gameplay/VendingMachine/B_Athena_VendingMachine.B_Athena_VendingMachine_C"));
+    auto SpawnedItemCount = B_Athena_VendingMachine_C ? B_Athena_VendingMachine_C->FindPropertyByName(FName(TEXT("SpawnedItemCount"))) : nullptr;
+    auto MaxItemsToSpawnCached = B_Athena_VendingMachine_C ? B_Athena_VendingMachine_C->FindPropertyByName(FName(TEXT("MaxItemsToSpawnCached"))) : nullptr;
 
     if (!SpawnedItemCount || !MaxItemsToSpawnCached || !IsA(B_Athena_VendingMachine_C))
         return;
@@ -392,7 +392,7 @@ void ABuildingItemCollectorActor::PickupSpawned_Bind()
 
 void ABuildingItemCollectorActor::DoVendDeath()
 {
-    static auto DoVendDeath = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/Gameplay/VendingMachine/B_Athena_VendingMachine.B_Athena_VendingMachine_C:DoVendDeath"));
+    auto DoVendDeath = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/Gameplay/VendingMachine/B_Athena_VendingMachine.B_Athena_VendingMachine_C:DoVendDeath"));
 
     if (DoVendDeath)
         CallRemoteFunction(DoVendDeath, nullptr, nullptr, nullptr);

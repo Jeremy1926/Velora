@@ -652,7 +652,7 @@ void ABuildingGameplayActorSpawnMachine::OnResurrectionCompleted()
 
 void ABuildingGameplayActorSpawnMachine::OnPlayerPawnResurrected(AFortPlayerPawn* PlayerPawn)
 {
-    static auto DelayBeforeSkydiveCheck = GetClass()->FindPropertyByName(FName(TEXT("DelayBeforeSkydiveCheck")));
+    auto DelayBeforeSkydiveCheck = GetClass()->FindPropertyByName(FName(TEXT("DelayBeforeSkydiveCheck")));
     const float SkydiveCheckDelay = !DelayBeforeSkydiveCheck ? 0.0f : DelayBeforeSkydiveCheck->GetElementSize() == sizeof(double) ? (float)*DelayBeforeSkydiveCheck->ContainerPtrToValuePtr<double>(this) : *DelayBeforeSkydiveCheck->ContainerPtrToValuePtr<float>(this);
 
     if (!PlayerPawn)
@@ -780,8 +780,8 @@ void ABuildingGameplayActorSpawnMachine::KnockVehicles()
 
 void ABuildingGameplayActorSpawnMachine::TriggerRespawnFX(AFortPlayerPawn* PhaseInPawn)
 {
-    static auto TriggerRespawnFX = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/EnvironmentalItems/SCMachine/BGA_Athena_SCMachine.BGA_Athena_SCMachine_C:TriggerRespawnFX"));
-    static auto BP_VictoryDrone_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Blueprints/Adventures/SpawnTeleporter/BP_VictoryDrone.BP_VictoryDrone_C"));
+    auto TriggerRespawnFX = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/Items/EnvironmentalItems/SCMachine/BGA_Athena_SCMachine.BGA_Athena_SCMachine_C:TriggerRespawnFX"));
+    auto BP_VictoryDrone_C = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Blueprints/Adventures/SpawnTeleporter/BP_VictoryDrone.BP_VictoryDrone_C"));
 
     BGA_Athena_SCMachine_C_eventTriggerRespawnFX_Parms Parms{ PhaseInPawn };
 
@@ -1011,56 +1011,56 @@ FScalableFloat& ABuildingGameplayActorSpawnMachine::GetResurrectionNextPlayerDel
 
 UCapsuleComponent* ABuildingGameplayActorSpawnMachine::GetBlockingVolume() const
 {
-    static auto BlockingVolume = GetClass()->FindPropertyByName(FName(TEXT("BlockingVolume")));
+    auto BlockingVolume = GetClass()->FindPropertyByName(FName(TEXT("BlockingVolume")));
 
     return *BlockingVolume->ContainerPtrToValuePtr<UCapsuleComponent*>(this);
 }
 
 UStaticMeshComponent* ABuildingGameplayActorSpawnMachine::GetPadCollision() const
 {
-    static auto PadCollision = GetClass()->FindPropertyByName(FName(TEXT("PadCollision")));
+    auto PadCollision = GetClass()->FindPropertyByName(FName(TEXT("PadCollision")));
 
     return *PadCollision->ContainerPtrToValuePtr<UStaticMeshComponent*>(this);
 }
 
 FName ABuildingGameplayActorSpawnMachine::GetGrantedItemsLootTier() const
 {
-    static auto GrantedItemsLootTier = GetClass()->FindPropertyByName(FName(TEXT("GrantedItemsLootTier")));
+    auto GrantedItemsLootTier = GetClass()->FindPropertyByName(FName(TEXT("GrantedItemsLootTier")));
 
     return GrantedItemsLootTier->GetPropertyValue_InContainer<FName>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetHeightCheckForSkydive() const
 {
-    static auto HeightCheckForSkydive = GetClass()->FindPropertyByName(FName(TEXT("HeightCheckForSkydive")));
+    auto HeightCheckForSkydive = GetClass()->FindPropertyByName(FName(TEXT("HeightCheckForSkydive")));
 
     return HeightCheckForSkydive->GetElementSize() == sizeof(double) ? (float)*HeightCheckForSkydive->ContainerPtrToValuePtr<double>(this) : *HeightCheckForSkydive->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetXYKnockAmountPlayer() const
 {
-    static auto XYKnockAmountPlayer = GetClass()->FindPropertyByName(FName(TEXT("XYKnockAmountPlayer")));
+    auto XYKnockAmountPlayer = GetClass()->FindPropertyByName(FName(TEXT("XYKnockAmountPlayer")));
 
     return XYKnockAmountPlayer->GetElementSize() == sizeof(double) ? (float)*XYKnockAmountPlayer->ContainerPtrToValuePtr<double>(this) : *XYKnockAmountPlayer->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetZKnockAmountPlayer() const
 {
-    static auto ZKnockAmountPlayer = GetClass()->FindPropertyByName(FName(TEXT("ZKnockAmountPlayer")));
+    auto ZKnockAmountPlayer = GetClass()->FindPropertyByName(FName(TEXT("ZKnockAmountPlayer")));
 
     return ZKnockAmountPlayer->GetElementSize() == sizeof(double) ? (float)*ZKnockAmountPlayer->ContainerPtrToValuePtr<double>(this) : *ZKnockAmountPlayer->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetXYKnockAmountVehicle() const
 {
-    static auto XYKnockAmountVehicle = GetClass()->FindPropertyByName(FName(TEXT("XYKnockAmountVehicle")));
+    auto XYKnockAmountVehicle = GetClass()->FindPropertyByName(FName(TEXT("XYKnockAmountVehicle")));
 
     return XYKnockAmountVehicle->GetElementSize() == sizeof(double) ? (float)*XYKnockAmountVehicle->ContainerPtrToValuePtr<double>(this) : *XYKnockAmountVehicle->ContainerPtrToValuePtr<float>(this);
 }
 
 float ABuildingGameplayActorSpawnMachine::GetZKnockAmountVehicle() const
 {
-    static auto ZKnockAmountVehicle = GetClass()->FindPropertyByName(FName(TEXT("ZKnockAmountVehicle")));
+    auto ZKnockAmountVehicle = GetClass()->FindPropertyByName(FName(TEXT("ZKnockAmountVehicle")));
 
     return ZKnockAmountVehicle->GetElementSize() == sizeof(double) ? (float)*ZKnockAmountVehicle->ContainerPtrToValuePtr<double>(this) : *ZKnockAmountVehicle->ContainerPtrToValuePtr<float>(this);
 }
