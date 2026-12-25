@@ -27,6 +27,9 @@ void AFortAthenaMutator_GameModeBase::FinishMutatorInitializationAndUnpauseWarmu
         .Find("cmp byte ptr [rcx+0x*], *")
         .Disp();
 
+    static auto bAutomaticallyFinishInitialization = StaticClass()->FindPropertyByName(FName(TEXT("bAutomaticallyFinishInitialization")));
+    static auto MutatorInterface = bAutomaticallyFinishInitialization && bMutatorInitialized < bAutomaticallyFinishInitialization->GetOffset_ForInternal() ? bAutomaticallyFinishInitialization->GetOffset_ForInternal() - (int32)sizeof(void*) : 0;
+
     if (bMutatorInitialized > 0)
-        *((uint8*)this + bMutatorInitialized) = true;
+        *((uint8*)this + MutatorInterface + bMutatorInitialized) = true;
 }
