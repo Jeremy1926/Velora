@@ -85,6 +85,11 @@ PATCH(UFortGameStateComponent_BattleRoyaleGamePhaseLogic, ChoosePlayerStart, Anc
     .Find("call [rax+0x110]; test al, al; jnz 0x*")
     .Optional()
     .Find("jnz 0x*")
+    .Or()
+    .String(TEXT("[%s] player is not registered in the session and is attempting to join after aircraft phase; kicking them!"))
+    .Last("call *; test al, al; jnz 0x*")
+    .Optional()
+    .Find("jnz 0x*")
     .Jump())
 
 static FTimerHandle SupplyDropWaveStartedSoundCueTimerHandle;
