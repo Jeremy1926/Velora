@@ -399,7 +399,8 @@ uint8* AFortPlayerPawnAthena::GetDBNORevivalStacking()
 {
     static auto DBNORevivalStacking = GetClass()->FindPropertyByName(FName(TEXT("DBNORevivalStacking")));
     static auto DBNORevivingActorsCount = GetClass()->FindPropertyByName(FName(TEXT("DBNORevivingActorsCount")));
-    auto RevivalStacking = DBNORevivalStacking ? DBNORevivalStacking : DBNORevivingActorsCount;
+    static auto DBNORevivingActorsReplicatedCount = GetClass()->FindPropertyByName(FName(TEXT("DBNORevivingActorsReplicatedCount")));
+    auto RevivalStacking = DBNORevivalStacking ? DBNORevivalStacking : DBNORevivingActorsCount ? DBNORevivingActorsCount : DBNORevivingActorsReplicatedCount;
 
     return RevivalStacking ? RevivalStacking->ContainerPtrToValuePtr<uint8>(this) : nullptr;
 }

@@ -154,6 +154,7 @@ void UAthenaMarkerComponent::ServerAddMapMarker_Implementation(const FFortClient
         .Get();
     static auto MarkerID = MarkerDataStruct->FindPropertyByName(FName(TEXT("MarkerID")));
     static auto Owner = MarkerDataStruct->FindPropertyByName(FName(TEXT("Owner")));
+    static auto bWeakOwner = Owner->IsWeakObjectProperty();
     static auto MarkerType = MarkerDataStruct->FindPropertyByName(FName(TEXT("MarkerType")));
     static auto WorldPosition = []
     {
@@ -202,7 +203,12 @@ void UAthenaMarkerComponent::ServerAddMapMarker_Implementation(const FFortClient
         BuildMarkerDataForActor(this, MarkedActor, MarkerData);
 
     *MarkerID->ContainerPtrToValuePtr<FMarkerID>(MarkerData) = FMarkerID{ *PlayerId->ContainerPtrToValuePtr<int32>(PlayerState), MarkerRequest.GetInstanceId() };
-    *Owner->ContainerPtrToValuePtr<AFortPlayerState*>(MarkerData) = PlayerState;
+
+    if (bWeakOwner)
+        *Owner->ContainerPtrToValuePtr<FWeakObjectPtr>(MarkerData) = PlayerState;
+    else
+        *Owner->ContainerPtrToValuePtr<AFortPlayerState*>(MarkerData) = PlayerState;
+
     *MarkerType->ContainerPtrToValuePtr<EFortWorldMarkerType>(MarkerData) = MarkerRequest.GetMarkerType();
     WorldPosition->SetPropertyValue_InContainer<FVector>(MarkerData, MarkerRequest.GetWorldPosition());
     WorldPositionOffset->SetPropertyValue_InContainer<FVector>(MarkerData, MarkerRequest.GetWorldPositionOffset());
