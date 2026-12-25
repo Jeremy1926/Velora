@@ -144,6 +144,11 @@ TMulticastDelegate<void, AFortGameModeAthena*>& AFortGameModeAthena::GetNotifyPl
         .Target()
         .Find("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .String(TEXT("PLAYLIST: Playlist Object finished loading its assets and GameMode can now use the assets AFortGameModeAthena::OnPlaylistDataLoaded(), PlaylistName is %s (Server Only)"))
+        .Start()
+        .Find("lea rcx, [0x*]; xor edx, edx; call 0x*; jmp 0x*")
+        .Target()
         .Get();
 
     return *NotifyPlaylistDataLoaded;
@@ -229,6 +234,19 @@ TMulticastDelegate<void, AFortLiveSpectatorController*>& AFortGameModeAthena::Ge
         .Has("call [rax+0x60]")
         .Find("mov rax, [0x*]")
         .Target()
+        .Or()
+        .String(TEXT("PlayerJoin"))
+        .Start()
+        .Find("lea rcx, [0x*]; mov rdx, rsi; call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("PlayerJoin,%s,%d,%d"))
+        .Start()
+        .Find("call 0x*; mov rcx, rsi; call 0x*; mov rcx, rdi; mov rdx, rsi; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rax, [0x*]; cmp dword ptr [rax+*], 0x0")
+        .Target()
         .Get();
 
     return *NotifyLiveSpectatorJoined;
@@ -254,6 +272,14 @@ TMulticastDelegate<void, TSubclassOf<AFortPawn>>& AFortGameModeAthena::GetNotify
 {
     static auto NotifyNewAIClass = Anchor::Data<TMulticastDelegate<void, TSubclassOf<AFortPawn>>*>(TEXT("AFortGameModeAthena::NotifyNewAIClass"))
         .Exec(TEXT("/Script/FortniteGame.FortGameModeAthena:AddAIClassToReplicationGraph"))
+        .Find("cmp rax, 0x1; sbb rax, *")
+        .Call()
+        .Find("lea rcx, [rsp+0x*]; call 0x*; mov r*, [rsp+0x*]; xor r*, rsp")
+        .Call()
+        .Find("mov rax, [0x*]; cmp dword ptr [rax+*], 0x0")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortGameModeAthena:AddAIClassToReplicationGraph"))
         .Find("add [*+0x20], *")
         .Find("lea rdx, [*]; call 0x*; add rsp, 0x*; pop *; ret")
         .Call()
@@ -276,6 +302,14 @@ TMulticastDelegate<void, TSubclassOf<AFortPawn>>& AFortGameModeAthena::GetNotify
 TMulticastDelegate<void, AActor*, AFortInventory*>& AFortGameModeAthena::GetNotifyAddReplicatedNonPlayerInventory()
 {
     static auto NotifyAddReplicatedNonPlayerInventory = Anchor::Data<TMulticastDelegate<void, AActor*, AFortInventory*>*>(TEXT("AFortGameModeAthena::NotifyAddReplicatedNonPlayerInventory"))
+        .Exec(TEXT("/Script/Engine.Actor:RemoveTickPrerequisiteComponent"))
+        .Find("cmp rax, 0x1; sbb rax, *")
+        .Find("call [rax+*]")
+        .SlotShift(TEXT("/Script/Engine.Default__Actor"), 0x8)
+        .Entry(TEXT("/Script/CraftingRuntime.Default__CraftingObjectBGA"))
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Or()
         .String(TEXT("ReceiveBeginPlay"))
         .Find("lea *, [0x*]")
         .Target()
@@ -304,6 +338,14 @@ TMulticastDelegate<void, AActor*, AFortInventory*>& AFortGameModeAthena::GetNoti
 TMulticastDelegate<void, AActor*, AFortInventory*>& AFortGameModeAthena::GetNotifyRemoveReplicatedNonPlayerInventory()
 {
     static auto NotifyRemoveReplicatedNonPlayerInventory = Anchor::Data<TMulticastDelegate<void, AActor*, AFortInventory*>*>(TEXT("AFortGameModeAthena::NotifyRemoveReplicatedNonPlayerInventory"))
+        .Exec(TEXT("/Script/Engine.Actor:RemoveTickPrerequisiteComponent"))
+        .Find("cmp rax, 0x1; sbb rax, *")
+        .Find("call [rax+*]")
+        .SlotShift(TEXT("/Script/Engine.Default__Actor"), 0x10)
+        .Entry(TEXT("/Script/CraftingRuntime.Default__CraftingObjectBGA"))
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Or()
         .String(TEXT("ReceiveBeginPlay"))
         .Find("lea *, [0x*]")
         .Target()
@@ -486,6 +528,10 @@ void AFortGameModeAthena::ScoreboardMatchStartedOrEndedHelper()
     DETOUR(AFortGameModeAthena, ScoreboardMatchStartedOrEndedHelper, Anchor::Hook()
         .If(UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StaticClass() != nullptr)
         .String(TEXT("MatchEnded,%s,%s"))
+        .Start()
+        .Or()
+        .If(UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StaticClass() != nullptr)
+        .String(TEXT("MatchEnded"), "lea *, [0x*]")
         .Start()
         .Inline());
 
@@ -893,7 +939,15 @@ void AFortGameModeAthena::RemoveFromAlivePlayers(AFortPlayerControllerAthena* PC
         .LastSince("mov *[rsp+0x30], *", "call 0x*")
         .Get();
 
-    if (bTeamSwitching)
+    static auto bOnlyDeathCause = Anchor::Exists()
+        .At((const void*)RemoveFromAlivePlayers)
+        .CallSite()
+        .LastSince("mov r8b, 0x*", "call 0x*")
+        .Get();
+
+    if (bOnlyDeathCause)
+        ((void (*)(AFortGameModeAthena*, AFortPlayerControllerAthena*, EDeathCause, bool))RemoveFromAlivePlayers)(this, PC, DeathCause, bIsTeamSwitching);
+    else if (bTeamSwitching)
         RemoveFromAlivePlayers(this, PC, RemovalInstigator, FinisherPawn, FinishingWeapon, DeathCause, bIsTeamSwitching);
     else if (bDeathCause)
         ((void (*)(AFortGameModeAthena*, AFortPlayerControllerAthena*, APlayerState*, APawn*, UFortWeaponItemDefinition*, EDeathCause))RemoveFromAlivePlayers)(this, PC, RemovalInstigator, FinisherPawn, FinishingWeapon, DeathCause);
@@ -1349,6 +1403,9 @@ TSubclassOf<AActor> AFortGameModeAthena::GetVehicleClassOverride(TSubclassOf<AAc
         .Exec(TEXT("/Script/FortniteGame.FortGameModeAthena:GetVehicleClassOverride"))
         .Find("add [*+0x20], *")
         .Find("lea r8, [*]; lea rdx, [*]; mov rcx, *; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortGameModeAthena:GetVehicleClassOverride"))
+        .Find("lea r8, [rsp+0x*]; mov [r8], rax; lea r*, [rsp+0x*]; mov rcx, r*; mov rdx, r*; call 0x*")
         .Get();
 
     TSubclassOf<AActor> Result;

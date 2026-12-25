@@ -74,6 +74,8 @@ void AFortGameMode::OnPlayerCreatedBuilding(AFortPlayerController* PlayerControl
         .Find("call [rax+*]")
         .LogSlot(TEXT("AFortGameMode::OnPlayerBuildingAction"))
         .VirtualSlotCaller(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "mov rcx, *; ")
+        .Or()
+        .VirtualStartHas(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortGameModeAthena")), "mov dl, 0xb; mov r8, *; mov r9, *; call [rax+*]")
         .Get();
 
     OnPlayerCreatedBuilding(this, PlayerController, BuildingActor);
@@ -128,6 +130,8 @@ void AFortGameMode::OnPlayerRepairedBuilding(AFortPlayerController* PlayerContro
         .Find("call [rax+*]")
         .LogSlot(TEXT("AFortGameMode::OnPlayerBuildingAction"))
         .VirtualSlotCaller(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "mov rcx, *; ")
+        .Or()
+        .VirtualStartHas(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortGameModeAthena")), "mov dl, 0xb; mov r8, *; mov r9, *; call [rax+*]")
         .Get(3 * sizeof(void*));
 
     OnPlayerRepairedBuilding(this, PlayerController, BuildingActor);
@@ -182,6 +186,8 @@ void AFortGameMode::OnPlayerEditedBuilding(AFortPlayerController* PlayerControll
         .Find("call [rax+*]")
         .LogSlot(TEXT("AFortGameMode::OnPlayerBuildingAction"))
         .VirtualSlotCaller(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "mov rcx, *; ")
+        .Or()
+        .VirtualStartHas(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortGameModeAthena")), "mov dl, 0xb; mov r8, *; mov r9, *; call [rax+*]")
         .Get(4 * sizeof(void*));
 
     OnPlayerEditedBuilding(this, PlayerController, BuildingActor);

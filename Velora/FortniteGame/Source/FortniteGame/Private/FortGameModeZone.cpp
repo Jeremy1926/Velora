@@ -59,9 +59,13 @@ void AFortGameModeZone::CreateAIDirector()
         .AtCall());
 
     static auto AIDirector = GetClass()->FindPropertyByName(FName(TEXT("AIDirector")));
+    static auto GameModeAIDirectorBR = GetClass()->FindPropertyByName(FName(TEXT("AIDirectorBR")));
     auto AIDirectors = UFortGameData::Get()->GetAIDirectors();
     auto GameDataBR = AIDirectors ? nullptr : UGameDataBR::Get();
     auto AIDirectorBR = GameDataBR ? GameDataBR->GetAIDirectorBR() : nullptr;
+
+    if (!AIDirectors && !AIDirectorBR && GameModeAIDirectorBR && !GameModeAIDirectorBR->ContainerPtrToValuePtr<TAssetPtr<UClass>>(this)->IsNull())
+        AIDirectorBR = GameModeAIDirectorBR->ContainerPtrToValuePtr<TAssetPtr<UClass>>(this);
 
     if ((!AIDirectors && !AIDirectorBR) || *AIDirector->ContainerPtrToValuePtr<AFortAIDirector*>(this))
         return;
@@ -69,6 +73,9 @@ void AFortGameModeZone::CreateAIDirector()
     static auto bGetAIDirectorStripped = Anchor::Exists()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GetAIDirector"))
         .Find("setnz *; add [*+0x20], *; and qword ptr [*], 0x0")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GetAIDirector"))
+        .Find("cmp rax, 0x1; sbb rax, *; mov [*+0x20], rax; mov qword ptr [*], 0x0")
         .Get();
 
     static auto GameGetAIDirector = bGetAIDirectorStripped ? nullptr : Anchor::Data<const uint8_t*>(TEXT("UFortKismetLibrary::GetAIDirector"))
@@ -83,6 +90,9 @@ void AFortGameModeZone::CreateAIDirector()
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GetAIDirector"))
         .Find("setnz *; add [*+0x20], *; and qword ptr [*], 0x0")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GetAIDirector"))
+        .Find("cmp rax, 0x1; sbb rax, *; mov [*+0x20], rax; mov qword ptr [*], 0x0")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:GetAIDirector"));
 
@@ -253,6 +263,8 @@ bool AFortGameModeZone::ShouldWeaponRemoveGrantedAbilities(AFortWeapon* Weapon, 
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "mov [rsp+0x8], rbx; mov [rsp+0x10], rsi; push rdi; add rsp, 0x*; test rdx, rdx; mov rdi, rdx; mov r11b, 0x1; jz *; cmp r8b, 0x2; jnz *")
         .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "mov [rsp+0x8], rbx; mov [rsp+0x10], rsi; push rdi; sub rsp, 0x20; *; *; *; jz *; cmp r8b, 0x2; jnz *; movsxd rsi, dword ptr [rdx+0x*]")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "test rdx, rdx; setz al; cmp r8b, 0x2; setnz cl; or cl, al; jnz *; mov rcx, rdx; jmp 0x*", "push rsi; push rbx; sub rsp, *; test rdx, rdx; jz *; mov ebx, r8d; mov rsi, rdx; mov rcx, [rdx+0x*]; test rcx, rcx; jz *", "push rsi; push rdi; push rbx; sub rsp, *; test rdx, rdx; jz *; mov ebx, r8d; mov rsi, rdx; mov rdi, [rdx+0x*]; test rdi, rdi; jz *")
         .Get();
 
     return ShouldWeaponRemoveGrantedAbilities(this, Weapon, Reason);
