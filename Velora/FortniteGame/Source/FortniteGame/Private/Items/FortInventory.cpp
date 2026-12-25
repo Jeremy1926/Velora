@@ -49,6 +49,10 @@ void AFortInventory::HandleInventoryLocalUpdate()
         .Exec(TEXT("/Script/FortniteGame.FortInventory:HandleInventoryLocalUpdate"))
         .Find("add rcx, 0x*; add [rdx+0x20], rax; mov rax, [rcx]; jmp [rax+0x*]")
         .Find("jmp [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortInventory:HandleInventoryLocalUpdate"))
+        .Is("mov rax, [rdx+0x20]; *; *; mov [rdx+0x20], rax; mov rax, [rcx+0x*]; add rcx, 0x*; jmp [rax+0x*]")
+        .Find("jmp [rax+0x*]")
         .Optional()
         .Get();
 
