@@ -37,6 +37,11 @@ void UFortDagwoodVehicleManager::OnVehicleSpawnsUpdated(UFortVehicleItemDefiniti
 
     static auto AllowInoperableVehicles = Anchor::Data<int32*>(TEXT("FortValetCVars::AllowInoperableVehicles"))
         .String(TEXT("Athena.AllowInoperableVehicles"))
+        .Is("lea rdx, [0x*]; lea r8, [0x*]")
+        .Find("lea r8, [0x*]")
+        .Target()
+        .Or()
+        .String(TEXT("Athena.AllowInoperableVehicles"))
         .Last("lea r8, [0x*]")
         .Target()
         .Or()
@@ -45,6 +50,11 @@ void UFortDagwoodVehicleManager::OnVehicleSpawnsUpdated(UFortVehicleItemDefiniti
         .Target()
         .Get();
     static auto OverridePercentInoperable = Anchor::Data<float*>(TEXT("FortValetCVars::OverridePercentInoperable"))
+        .String(TEXT("Athena.Valet.OverridePercentInoperable"))
+        .Is("lea rdx, [0x*]; lea r8, [0x*]")
+        .Find("lea r8, [0x*]")
+        .Target()
+        .Or()
         .String(TEXT("Athena.Valet.OverridePercentInoperable"))
         .Last("lea r8, [0x*]")
         .Target()

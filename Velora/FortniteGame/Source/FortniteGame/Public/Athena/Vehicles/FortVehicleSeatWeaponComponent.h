@@ -55,7 +55,7 @@ public:
 
     void EquipVehicleWeapon(AFortPawn* FortPawn, FWeaponSeatDefinition& WeaponSeatDefinition, int32 ItemLevel);
 
-    void UnEquipVehicleWeapon(AFortPawn* FortPawn, FWeaponSeatDefinition& WeaponSeatDefinition, bool bEquipLastWeapon);
+    void UnEquipVehicleWeapon(AFortPawn* FortPawn, FWeaponSeatDefinition& WeaponSeatDefinition, bool bEquipLastWeapon, bool bKeepWeaponItem);
 
     TArray<FWeaponSeatDefinition>& GetWeaponSeatDefinitions();
 

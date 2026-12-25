@@ -242,6 +242,9 @@ bool AFortAthenaVehicleSpawner::GetForceSpawnAlways() const
         .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortAthenaVehicleSpawner:GetForceSpawnAlways")).Find("setnz *; add r*, r*; mov [*+0x20], r*; call 0x*").Get())
         .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicleSpawner:GetForceSpawnAlways"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicleSpawner:GetForceSpawnAlways"))
+        .Find("cmp dword ptr [0x*], 0x0; setnz al; or al, [rcx+0x*]")
         .Get();
 
     if (bInlined)
@@ -256,6 +259,10 @@ bool AFortAthenaVehicleSpawner::GetForceSpawnAlways() const
             .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicleSpawner:GetForceSpawnAlways"))
             .Find("setnz *; add r*, r*")
             .Find("cmp dword ptr [0x*], 0x0")
+            .Target()
+            .Or()
+            .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicleSpawner:GetForceSpawnAlways"))
+            .Find("cmp dword ptr [0x*], 0x0; setnz al; or al, [rcx+0x*]")
             .Target()
             .Get();
 

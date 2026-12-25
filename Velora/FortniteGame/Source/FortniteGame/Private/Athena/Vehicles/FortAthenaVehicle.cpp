@@ -209,6 +209,9 @@ void AFortAthenaVehicle::WakeUp()
         .Find("jmp *")
         .Target()
         .Find("jmp [rax+*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:WakeUp"))
+        .Find("jmp [rax+0x*]")
         .Get();
 
     WakeUp(this);
@@ -228,6 +231,11 @@ AFortPlayerPawn* AFortAthenaVehicle::GetPawnAtSeat(int32 SeatIdx) const
         .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:GetPawnAtSeat"))
         .Find("setnz *")
         .Find("add [*+0x20], *")
+        .Find("call *")
+        .Is("call [*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:GetPawnAtSeat"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
         .Find("call *")
         .Is("call [*]")
         .Optional()
@@ -282,11 +290,21 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
         .Or()
         .String(TEXT("[%s] Pawn=%s Seat=%s"))
         .Start()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAthenaVehicle:ForceEnterSeat"))
         .Optional()
         .Get();
 
     if (!ForceEnterSeatBody)
         return false;
+
+    static auto ForceEnterSeat = Anchor::Optional<bool (*)(AFortAthenaVehicle*, AFortPlayerPawn*, EVehicleSeats, bool)>(TEXT("AFortAthenaVehicle::ForceEnterSeat"))
+        .At(ForceEnterSeatBody)
+        .Has("lea rdx, [0x*]; mov rcx, r*; call [rax+0x*]; test al, al")
+        .Get();
+
+    if (ForceEnterSeat)
+        return ForceEnterSeat(this, Pawn, Seat, bIgnoreDBNOCheck);
 
     static auto CanContainPlayers = Anchor::VirtualFunction<bool (*)(const IFortVehicleInterface*)>(TEXT("IFortVehicleInterface::CanContainPlayers"))
         .At(ForceEnterSeatBody)
@@ -391,6 +409,10 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
         .Get();
 
     static auto SeatPlayerInternal = Anchor::VirtualFunction<void (*)(IFortVehicleInterface*, AFortPlayerPawn*, FName&, int32)>(TEXT("IFortVehicleInterface::SeatPlayerInternal"))
+        .At(ForceEnterSeatBody)
+        .Find("test al, al; jz 0x*; mov rax, [r*]; lea r8, [rsp+0x*]; mov r9d, r*")
+        .Find("call [rax+0x*]")
+        .Or()
         .At(ForceEnterSeatBody)
         .Find("lea r8, [rsp+0x*]")
         .Find("call [rax+0x*]")
@@ -651,6 +673,7 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
     static auto FortPlayerControllerAthena = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerControllerAthena"));
     static auto bDelayedTeleporting = FortPlayerControllerAthena ? (UBoolProperty*)FortPlayerControllerAthena->FindPropertyByName(FName(TEXT("bDelayedTeleporting"))) : nullptr;
     static auto bIsUsingJetpack = (UBoolProperty*)AFortPlayerPawn::StaticClass()->FindPropertyByName(FName(TEXT("bIsUsingJetpack")));
+    static auto VehicleStateLocal = AFortPlayerPawn::StaticClass()->FindPropertyByName(FName(TEXT("VehicleStateLocal")));
 
     auto VehicleInterface = (IFortVehicleInterface*)GetInterfaceAddress(FortVehicleInterface);
 
@@ -670,7 +693,7 @@ bool AFortAthenaVehicle::ForceEnterSeat(AFortPlayerPawn* Pawn, EVehicleSeats Sea
     if (!bIgnoreDBNOCheck && Pawn->GetIsDBNO())
         return false;
 
-    if (Pawn->GetVehicleStateLocal().GetVehicle() || (bIsUsingJetpack && bIsUsingJetpack->GetPropertyValue_InContainer(Pawn)))
+    if ((VehicleStateLocal ? Pawn->GetVehicleStateLocal().GetVehicle() : Pawn->GetCurrentVehicle()) || (bIsUsingJetpack && bIsUsingJetpack->GetPropertyValue_InContainer(Pawn)))
         return false;
 
     auto EnterVehicleTag = (const FGameplayTag*)(GameplayTags() + AthenaEnterVehicle);
@@ -729,6 +752,13 @@ float AFortAthenaVehicle::ModifyIncomingDamage(float Damage, const FGameplayTagC
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts")) != nullptr)
         .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:ModifyIncomingDamage"))
         .Find("add [*+0x20], *; mov rax, [*]; mov rcx, *; mov rdx, [rax+0x*]")
+        .Find("mov rdx, [rax+0x*]")
+        .LogSlot(TEXT("AFortAthenaVehicle::ModifyIncomingDamage"))
+        .Entry(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts")) != nullptr)
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:ModifyIncomingDamage"))
+        .Find("add [*+0x20], *; mov r8, *; mov rax, [*]; mov rcx, *; mov rdx, [rax+0x*]")
         .Find("mov rdx, [rax+0x*]")
         .LogSlot(TEXT("AFortAthenaVehicle::ModifyIncomingDamage"))
         .Entry(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"))
@@ -859,6 +889,12 @@ void AFortAthenaVehicle::RepairAllDamageableParts(float NewHealth)
             .Find("call [rax+0x*]")
             .Entry(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"))
             .Is("ret*")
+            .Or()
+            .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:RepairAllDamageableParts"))
+            .Find("add [*+0x20], *; movss xmm1, *; mov rax, [*]; mov rcx, *; call [rax+0x*]")
+            .Find("call [rax+0x*]")
+            .Entry(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"))
+            .Is("ret*")
             .Get() != nullptr)
         .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:RepairAllDamageableParts"))
         .Find("jmp [*+0x*]")
@@ -876,6 +912,11 @@ void AFortAthenaVehicle::RepairAllDamageableParts(float NewHealth)
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:RepairAllDamageableParts"))
         .Find("add [*+0x20], *; mov rax, [*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .LogSlot(TEXT("AFortAthenaVehicle::RepairAllDamageableParts"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:RepairAllDamageableParts"))
+        .Find("add [*+0x20], *; movss xmm1, *; mov rax, [*]; mov rcx, *; call [rax+0x*]")
         .Find("call [rax+0x*]")
         .LogSlot(TEXT("AFortAthenaVehicle::RepairAllDamageableParts"))
         .InChildVTables(AFortAthenaVehicle::StaticClass()), Anchor::Hook()
@@ -1019,6 +1060,9 @@ UPrimitiveComponent* AFortAthenaVehicle::GetVehicleBulletCollisionComponent() co
     static auto bInlined = Anchor::Exists()
         .Body(TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts"))
         .Find("mov e*, [r*+0x*]; call 0x*; mov r8d, e*; mov rdx, rax; mov rcx, r*; call 0x*")
+        .Or()
+        .Body(TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts"))
+        .Find("mov e*, [r*+0x*]; mov rax, [0x*]; test rax, rax; jz 0x*; lea rdx, [rsp+0x*]; mov [rdx], rax; mov rcx, r*; mov r8d, e*; call 0x*")
         .Get();
 
     if (bInlined)

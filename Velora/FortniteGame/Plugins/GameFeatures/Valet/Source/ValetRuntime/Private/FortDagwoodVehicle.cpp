@@ -55,6 +55,11 @@ void AFortDagwoodVehicle::AddSpawningFuel()
         .Find("mov rcx, rbx; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/ValetRuntime.FortDagwoodVehicleManager:OnVehicleSpawned"))
+        .Find("mov rcx, rsi; add rsp, 0x20; pop rsi; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
         .Get();
 
     AddSpawningFuel(this);

@@ -36,6 +36,9 @@ bool AFortVehicleManager::GetVehicleManager(const UObject* WorldContextObject, A
         .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortVehicleManager:GetVehicleManager")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *").Get())
         .Exec(TEXT("/Script/FortniteGame.FortVehicleManager:GetVehicleManager"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortVehicleManager:GetVehicleManager"))
+        .Find("call 0x*; mov [r*], rax; test rax, rax; setnz [r*]")
         .Get();
 
     if (bInlined)

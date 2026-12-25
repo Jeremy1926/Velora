@@ -180,6 +180,9 @@ USkeletalMeshComponent* IFortVehicleInterface::GetSkeletalMeshComponent() const
         .Or()
         .Body(TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts"))
         .Find("call [*+0x*]; test rax, rax; mov rbx, rax")
+        .Or()
+        .Body(TEXT("/Script/FortniteGame.FortAthenaVehicle:OnRep_DamageableParts"))
+        .Find("call [*+0x*]; test rax, rax; jz 0x*; mov edx, [*+0x4]; test edx, edx")
         .Get();
 
     return GetSkeletalMeshComponent(this);
