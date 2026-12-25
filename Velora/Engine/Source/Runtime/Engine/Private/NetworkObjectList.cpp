@@ -8,6 +8,12 @@ void FNetworkObjectList::Remove(AActor* const Actor)
     auto& Version = FEngineVersion::Current();
 
     static auto Remove = Anchor::Function<void (*)(FNetworkObjectList*, AActor*)>(TEXT("FNetworkObjectList::Remove"))
+        .String(TEXT("[%s] Deregistering for replication: Actor: %s"))
+        .Start()
+        .Find("mov rcx, [rdi+0x*]; mov rdx, rsi; call 0x*; mov r*, [rsp+0x*]")
+        .Find("call 0x*")
+        .Target()
+        .Or()
         .If(Version.GetMajor() > 4 || Version.GetMinor() >= 20)
         .String(TEXT("NotifyActorDestroyed %s - StartupActor"))
         .Find("mov rcx, [*]; mov rdx, *; call 0x*; mov rdx, [*+0x18]")
