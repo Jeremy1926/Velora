@@ -42,6 +42,11 @@ void UFortAthenaAIBotCustomizationData::GetOverrideCosmeticLoadout(AFortPlayerPa
         .Find("call 0x*")
         .AtCall());
 
+    static auto CustomizationLoadout = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaAIBotCharacterCustomization")))->FindPropertyByName(FName(TEXT("CustomizationLoadout")));
+
+    if (CustomizationLoadout->GetSize() < FFortAthenaLoadout::StaticStruct()->GetPropertiesSize())
+        return;
+
     FFortBotCosmeticItemSetDataTableRow* CosmeticSet = nullptr;
 
     if (GetOverrideCosmeticMode() == EBotDataOverrideCosmeticMode::CosmeticLibrary)
