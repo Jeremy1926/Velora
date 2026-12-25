@@ -273,6 +273,12 @@ void UAbilitySystemComponent::MarkAbilitySpecDirty(FGameplayAbilitySpec& Spec, b
         .Find("mov rcx, *; mov r8b, 0x1; mov rdx, *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .String(TEXT("GiveAbility called with an invalid Ability Class."))
+        .Start()
+        .Find("mov r8b, 0x1")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     MarkAbilitySpecDirty(this, Spec, WasAddOrRemove);
