@@ -21,7 +21,7 @@ struct alignas(8) FEffectRequestContext
     void SetInstigatingActor(AActor* InstigatingActor);
 
 private:
-    uint8 Data[0x80];
+    uint8 Data[0x90];
 };
 
 class UFortControllerEffect : public UObject

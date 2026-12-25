@@ -155,7 +155,8 @@ void UFortControllerEffect_TriggerCustomFeedMessage::TriggerCustomFeedMessage(AC
 void UFortControllerEffect_TriggerCustomFeedMessage::TriggerCustomFeedMessage(AController* TargetController, const FGameplayTag& CustomFeedMessageTag, const FVector& LocalSpaceContextOriginOffset)
 {
     static auto CustomFeedMessageComponentClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerStateComponent_CustomFeedMessage"));
-    static auto NetMulticastTriggerCustomFeedMessageWithContext = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerStateComponent_CustomFeedMessage:NetMulticastTriggerCustomFeedMessageWithContext"));
+    static auto ComponentNetMulticast = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerStateComponent_CustomFeedMessage:NetMulticastTriggerCustomFeedMessageWithContext"));
+    static auto NetMulticastTriggerCustomFeedMessageWithContext = ComponentNetMulticast ? ComponentNetMulticast : (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerStateAthena:NetMulticastTriggerCustomFeedMessageWithContext"));
     static auto CustomFeedMessageGeneratorID = NetMulticastTriggerCustomFeedMessageWithContext ? NetMulticastTriggerCustomFeedMessageWithContext->FindPropertyByName(FName(TEXT("CustomFeedMessageGeneratorID"))) : nullptr;
     static auto Context = NetMulticastTriggerCustomFeedMessageWithContext ? NetMulticastTriggerCustomFeedMessageWithContext->FindPropertyByName(FName(TEXT("Context"))) : nullptr;
     static auto ContextStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.CustomFeedMessageContext"));
@@ -166,7 +167,7 @@ void UFortControllerEffect_TriggerCustomFeedMessage::TriggerCustomFeedMessage(AC
     auto Pawn = TargetController ? TargetController->GetPawn() : nullptr;
     auto CustomFeedMessageComponent = PlayerState && CustomFeedMessageComponentClass ? PlayerState->FindComponentByClass(CustomFeedMessageComponentClass) : nullptr;
 
-    if (!CustomFeedMessageComponent || !NetMulticastTriggerCustomFeedMessageWithContext || !CustomFeedMessageGeneratorID || !Context || !OwningPlayerState || !OriginLocation)
+    if (!PlayerState || (ComponentNetMulticast && !CustomFeedMessageComponent) || !NetMulticastTriggerCustomFeedMessageWithContext || !CustomFeedMessageGeneratorID || !Context || !OwningPlayerState || !OriginLocation)
         return;
 
     alignas(16) uint8 Parms[0x40] = {};
@@ -176,5 +177,8 @@ void UFortControllerEffect_TriggerCustomFeedMessage::TriggerCustomFeedMessage(AC
     *OwningPlayerState->ContainerPtrToValuePtr<TWeakObjectPtr<APlayerState>>(ContextData) = PlayerState;
     OriginLocation->SetPropertyValue_InContainer<FVector>(ContextData, Pawn ? Pawn->GetTransform().TransformPosition(LocalSpaceContextOriginOffset) : FVector(ForceInit));
 
-    CustomFeedMessageComponent->CallRemoteFunction(NetMulticastTriggerCustomFeedMessageWithContext, Parms, nullptr, nullptr);
+    if (ComponentNetMulticast)
+        CustomFeedMessageComponent->CallRemoteFunction(NetMulticastTriggerCustomFeedMessageWithContext, Parms, nullptr, nullptr);
+    else
+        PlayerState->CallRemoteFunction(NetMulticastTriggerCustomFeedMessageWithContext, Parms, nullptr, nullptr);
 }
