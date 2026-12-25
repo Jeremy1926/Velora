@@ -266,6 +266,12 @@ bool ABuildingContainer::AthenaPostApplyPlaylistDataTables(bool bApplyRandomUpgr
         .Find("cmp byte ptr [*+0x*], 0x0; jnl 0x*; *; *; *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .If(GetClass()->FindPropertyByName(FName(TEXT("PotentialRandomUpgrades"))))
+        .Native(TEXT("/Script/FortniteGame.BuildingContainer:SetSearchLootTierGroup"))
+        .Find("cmp byte ptr [*+0x*], 0x0; jnl 0x*; *; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Get();
 
