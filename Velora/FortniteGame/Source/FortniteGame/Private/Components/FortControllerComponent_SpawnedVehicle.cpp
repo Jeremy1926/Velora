@@ -7,6 +7,7 @@
 #include "GameFramework/Controller.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
+#include "UObject/ScriptInterface.h"
 #include "UObject/Stack.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
@@ -63,7 +64,7 @@ AFortAthenaVehicle* UFortControllerComponent_SpawnedVehicle::SpawnVehicleAndEnte
         return nullptr;
     }
 
-    GetSpawnedVehicle() = Vehicle;
+    SetSpawnedVehicle(Vehicle);
 
     return Vehicle;
 }
@@ -81,7 +82,7 @@ void UFortControllerComponent_SpawnedVehicle::ExitSpawnedVehicle()
     if (Pawn && Pawn->GetVehicle() == Vehicle)
         Pawn->ServerOnExitVehicle(ETryExitVehicleBehavior::ForceAlways);
 
-    GetSpawnedVehicle() = nullptr;
+    SetSpawnedVehicle(nullptr);
 
     Vehicle->Destroy();
 }
@@ -91,4 +92,15 @@ AFortAthenaVehicle*& UFortControllerComponent_SpawnedVehicle::GetSpawnedVehicle(
     static auto SpawnedVehicle = StaticClass()->FindPropertyByName(FName(TEXT("SpawnedVehicle")));
 
     return *SpawnedVehicle->ContainerPtrToValuePtr<AFortAthenaVehicle*>(this);
+}
+
+void UFortControllerComponent_SpawnedVehicle::SetSpawnedVehicle(AFortAthenaVehicle* NewSpawnedVehicle)
+{
+    static auto SpawnedVehicle = StaticClass()->FindPropertyByName(FName(TEXT("SpawnedVehicle")));
+    static auto FortVehicleInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface"));
+
+    GetSpawnedVehicle() = NewSpawnedVehicle;
+
+    if (SpawnedVehicle->GetSize() == sizeof(FScriptInterface))
+        SpawnedVehicle->ContainerPtrToValuePtr<FScriptInterface>(this)->SetInterface(NewSpawnedVehicle ? NewSpawnedVehicle->GetInterfaceAddress(FortVehicleInterface) : nullptr);
 }

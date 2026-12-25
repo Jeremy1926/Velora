@@ -3,6 +3,7 @@
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/WeakObjectPtr.h"
 #include "Scanner.h"
 
 UClass* UFortOffhandComponent::StaticClass()
@@ -25,6 +26,11 @@ void UFortOffhandComponent::EquipOffhandWeapon(UFortWorldItem* Item)
 AFortWeapon* UFortOffhandComponent::GetCurrentEquippedOffhandWeapon() const
 {
     static auto CurrentEquippedOffhandWeapon = StaticClass()->FindPropertyByName(FName(TEXT("CurrentEquippedOffhandWeapon")));
+
+    static auto bWeakOffhandWeapon = CurrentEquippedOffhandWeapon->IsWeakObjectProperty();
+
+    if (bWeakOffhandWeapon)
+        return (AFortWeapon*)CurrentEquippedOffhandWeapon->ContainerPtrToValuePtr<FWeakObjectPtr>(this)->Get();
 
     return *CurrentEquippedOffhandWeapon->ContainerPtrToValuePtr<AFortWeapon*>(this);
 }

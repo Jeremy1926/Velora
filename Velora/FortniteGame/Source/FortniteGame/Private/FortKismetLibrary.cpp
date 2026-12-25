@@ -168,6 +168,9 @@ void UFortKismetLibrary::execGiveItemToInventoryOwner(FFrame& Stack, void* const
         .Find("call 0x*; mov rcx, [rbp+0x*]; mov rbx, [rsp+0x*]; mov [rcx], rax")
         .Call()
         .Has("call 0x*; lea r11, [rsp+0x*]; xor eax, eax; mov rbx, [r11+0x*]; mov rsi, [r11+0x*]")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner")));
 
@@ -926,6 +929,9 @@ void UFortKismetLibrary::execSpawnItemVariantPickupInWorld(FFrame& Stack, void* 
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:SpawnItemVariantPickupInWorld"))
         .Has("call 0x*; lea rcx, [rax+0x8]; call 0x*; lea rcx, [rsp+0x*]; and qword ptr [*], 0x0; call 0x*; lea r11, [rsp+0x*]")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:SpawnItemVariantPickupInWorld"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:SpawnItemVariantPickupInWorld")));
 
@@ -1242,16 +1248,21 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayer(FFrame& Stack, void* const 
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer"))
         .Find("call 0x*; movaps xmm6, [rsp+0x*]; mov [r*], eax")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")));
 
     static auto bHasItemVariantGuid = ((UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")))->FindPropertyByName(FName(TEXT("ItemVariantGuid"))) != nullptr;
+    static auto bHasSkipVerbRemoval = ((UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")))->FindPropertyByName(FName(TEXT("bSkipVerbRemoval"))) != nullptr;
 
     AFortPlayerController* PlayerController = nullptr;
     UFortWorldItemDefinition* ItemDefinition = nullptr;
     FGuid ItemVariantGuid;
     int32 AmountToRemove = 0;
     uint32 bForceRemoval = 0;
+    uint32 bSkipVerbRemoval = 0;
 
     Stack.StepCompiledIn(&PlayerController);
     Stack.StepCompiledIn(&ItemDefinition);
@@ -1261,6 +1272,10 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayer(FFrame& Stack, void* const 
 
     Stack.StepCompiledIn(&AmountToRemove);
     Stack.StepCompiledIn(&bForceRemoval);
+
+    if (bHasSkipVerbRemoval)
+        Stack.StepCompiledIn(&bSkipVerbRemoval);
+
     Stack.Code += !!Stack.Code;
 
     *(int32*)Z_Param__Result = K2_RemoveItemFromPlayer(PlayerController, ItemDefinition, AmountToRemove, !!bForceRemoval);
@@ -1289,6 +1304,9 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayerByGuid(FFrame& Stack, void* 
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayerByGuid"))
         .Find("call [rax+0x*]; mov ebx, eax; movaps xmm6, [rsp+0x*]; mov [r15], ebx")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayerByGuid"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayerByGuid")));
 
@@ -1351,6 +1369,9 @@ void UFortKismetLibrary::execPickLootDrops(FFrame& Stack, void* const Z_Param__R
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:PickLootDrops"))
         .Find("add [*+0x20], *; call 0x*; mov [rsp+0x28], rax; call 0x*; lea rdi, [0x*]; mov rbx, [rbp-0x*]")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:PickLootDrops"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:PickLootDrops")));
 
@@ -1421,8 +1442,13 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorld(FFrame& Stack, void* const Z_
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorld"))
         .Find("xor r14d, r14d")
         .Find("setnz *; add [*+0x20], *; mov rbx, [rsp+0x*]; mov [rsi], r14; add rsp, *")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorld"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorld")));
+
+    static auto OptionalOwnerInstigatorParam = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorld")))->FindPropertyByName(FName(TEXT("OptionalOwnerInstigator")));
 
     UObject* WorldContextObject = nullptr;
     UFortWorldItemDefinition* ItemDefinition = nullptr;
@@ -1438,6 +1464,7 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorld(FFrame& Stack, void* const Z_
     EFortPickupSpawnSource Source = EFortPickupSpawnSource::Unset;
     AFortPlayerController* OptionalOwnerPC = nullptr;
     uint32 bPickupOnlyRelevantToOwner = 0;
+    AActor* OptionalOwnerInstigator = nullptr;
 
     Stack.StepCompiledIn(&WorldContextObject);
     Stack.StepCompiledIn(&ItemDefinition);
@@ -1453,6 +1480,10 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorld(FFrame& Stack, void* const Z_
     Stack.StepCompiledIn(&Source);
     Stack.StepCompiledIn(&OptionalOwnerPC);
     Stack.StepCompiledIn(&bPickupOnlyRelevantToOwner);
+
+    if (OptionalOwnerInstigatorParam)
+        Stack.StepCompiledIn(&OptionalOwnerInstigator);
+
     Stack.Code += !!Stack.Code;
 
     *(AFortPickup**)Z_Param__Result = SpawnItemVariantPickupInWorld(WorldContextObject, ItemDefinition, NumberToSpawn, Position.Get(), Direction.Get(), OverrideMaxStackCount, !!bToss, !!bRandomRotation, !!bBlockedFromAutoPickup, PickupInstigatorHandle, SourceType, Source, OptionalOwnerPC, !!bPickupOnlyRelevantToOwner);
@@ -1510,6 +1541,9 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorldWithLootTier(FFrame& Stack, vo
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithLootTier"))
         .Find("call 0x*; mov rsi, [rsp+0x*]; test rsi, rsi; jz 0x*; mov rcx, [0x*]; test rcx, rcx")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithLootTier"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithLootTier")));
 
@@ -1595,8 +1629,13 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorldWithClass(FFrame& Stack, void*
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithClass"))
         .Find("mov [rsi], r14; add rsp, 0x*")
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithClass"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithClass")));
+
+    static auto OptionalOwnerInstigatorParam = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithClass")))->FindPropertyByName(FName(TEXT("OptionalOwnerInstigator")));
 
     UObject* WorldContextObject = nullptr;
     UFortWorldItemDefinition* ItemDefinition = nullptr;
@@ -1613,6 +1652,7 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorldWithClass(FFrame& Stack, void*
     EFortPickupSpawnSource Source = EFortPickupSpawnSource::Unset;
     AFortPlayerController* OptionalOwnerPC = nullptr;
     uint32 bPickupOnlyRelevantToOwner = 0;
+    AActor* OptionalOwnerInstigator = nullptr;
 
     Stack.StepCompiledIn(&WorldContextObject);
     Stack.StepCompiledIn(&ItemDefinition);
@@ -1629,6 +1669,10 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorldWithClass(FFrame& Stack, void*
     Stack.StepCompiledIn(&Source);
     Stack.StepCompiledIn(&OptionalOwnerPC);
     Stack.StepCompiledIn(&bPickupOnlyRelevantToOwner);
+
+    if (OptionalOwnerInstigatorParam)
+        Stack.StepCompiledIn(&OptionalOwnerInstigator);
+
     Stack.Code += !!Stack.Code;
 
     *(AFortPickup**)Z_Param__Result = K2_SpawnPickupInWorldWithClass(WorldContextObject, ItemDefinition, PickupClass, NumberToSpawn, Position, Direction, OverrideMaxStackCount, !!bToss);
@@ -1641,6 +1685,8 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorldWithClassAndItemEntry(FFrame& 
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithClassAndItemEntry"))
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithClassAndItemEntry")));
+
+    static auto OptionalOwnerInstigatorParam = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:K2_SpawnPickupInWorldWithClassAndItemEntry")))->FindPropertyByName(FName(TEXT("OptionalOwnerInstigator")));
 
     alignas(16) uint8 ItemEntryTemp[0x400] = {};
     UObject* WorldContextObject = nullptr;
@@ -1655,6 +1701,7 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorldWithClassAndItemEntry(FFrame& 
     EFortPickupSpawnSource Source = EFortPickupSpawnSource::Unset;
     AFortPlayerController* OptionalOwnerPC = nullptr;
     uint32 bPickupOnlyRelevantToOwner = 0;
+    AActor* OptionalOwnerInstigator = nullptr;
 
     Stack.StepCompiledIn(&WorldContextObject);
 
@@ -1671,6 +1718,10 @@ void UFortKismetLibrary::execK2_SpawnPickupInWorldWithClassAndItemEntry(FFrame& 
     Stack.StepCompiledIn(&Source);
     Stack.StepCompiledIn(&OptionalOwnerPC);
     Stack.StepCompiledIn(&bPickupOnlyRelevantToOwner);
+
+    if (OptionalOwnerInstigatorParam)
+        Stack.StepCompiledIn(&OptionalOwnerInstigator);
+
     Stack.Code += !!Stack.Code;
 
     auto World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;

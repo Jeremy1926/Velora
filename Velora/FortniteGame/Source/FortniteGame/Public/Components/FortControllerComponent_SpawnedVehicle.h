@@ -18,4 +18,6 @@ public:
     void ExitSpawnedVehicle();
 
     AFortAthenaVehicle*& GetSpawnedVehicle();
+
+    void SetSpawnedVehicle(AFortAthenaVehicle* NewSpawnedVehicle);
 };
