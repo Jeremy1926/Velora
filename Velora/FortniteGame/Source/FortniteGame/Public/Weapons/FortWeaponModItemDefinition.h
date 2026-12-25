@@ -7,11 +7,13 @@
 #include "Containers/UnrealString.h"
 #include "GameplayTagContainer.h"
 
+class AFortPickup;
 class AFortPlayerStateAthena;
 class AFortWeapon;
 class UFortWeaponItemDefinition;
 class UFortWeaponModItemDefinition;
 struct FFortItemEntry;
+struct FFrame;
 enum class EFortRarity : uint8;
 
 struct FFortWeaponModSlot
@@ -123,4 +125,12 @@ public:
     static void RemoveModSetNameFromItemEntry(FFortItemEntry& ItemEntry);
 
     static void RemoveModSetNameFromWeapon(AFortWeapon* Weapon);
+
+    static const UFortWeaponModSetData* GetRandomWeaponModSetData(const UObject* WorldContext, const UFortWeaponItemDefinition* WeaponItemDefinition);
+
+    void execGetRandomWeaponModSetData(FFrame& Stack, void* const Z_Param__Result);
+
+    static void ApplyModSetToPickup(const UFortWeaponModSetData* ModSet, AFortPickup* WeaponPickup);
+
+    void execApplyModSetToPickup(FFrame& Stack, void* const Z_Param__Result);
 };

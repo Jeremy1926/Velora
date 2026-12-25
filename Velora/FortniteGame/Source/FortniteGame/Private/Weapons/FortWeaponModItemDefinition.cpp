@@ -5,6 +5,7 @@
 #include "Items/FortWorldItem.h"
 #include "Items/FortInventory.h"
 #include "Items/FortItemDefinition.h"
+#include "Items/FortPickup.h"
 #include "Items/FortWeaponItemDefinition.h"
 #include "Engine/World.h"
 #include "FortniteGame.h"
@@ -12,9 +13,11 @@
 #include "Math/UnrealMathUtility.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
+#include "UObject/Stack.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
+#include "Detour.h"
 
 FFortSavedWeaponModSlot::FFortSavedWeaponModSlot(const FFortWeaponModSlot& InSlot)
     : WeaponModTemplateID(InSlot.WeaponMod ? InSlot.WeaponMod->GetPersistentName() : FString())
@@ -438,4 +441,57 @@ void UFortWeaponModFunctionLibrary::RemoveModSetNameFromWeapon(AFortWeapon* Weap
 
     if (Item)
         RemoveModSetNameFromItemEntry(Item->GetItemEntry());
+}
+
+const UFortWeaponModSetData* UFortWeaponModFunctionLibrary::GetRandomWeaponModSetData(const UObject* WorldContext, const UFortWeaponItemDefinition* WeaponItemDefinition)
+{
+    auto WeaponModManager = UFortWeaponModManager::Get(WorldContext);
+
+    return WeaponModManager ? WeaponModManager->TryGetRandomModSetForWeaponItemDefinition(WeaponItemDefinition) : nullptr;
+}
+
+void UFortWeaponModFunctionLibrary::execGetRandomWeaponModSetData(FFrame& Stack, void* const Z_Param__Result)
+{
+    DETOUR(UFortWeaponModFunctionLibrary, execGetRandomWeaponModSetData, Anchor::Hook()
+        .If(::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:GetRandomWeaponModSetData")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff").Get())
+        .StubExec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:GetRandomWeaponModSetData"))
+        .Optional()
+        .InExec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:GetRandomWeaponModSetData")));
+
+    UObject* WorldContext = nullptr;
+    UFortWeaponItemDefinition* WeaponItemDefinition = nullptr;
+
+    Stack.StepCompiledIn(&WorldContext);
+    Stack.StepCompiledIn(&WeaponItemDefinition);
+    Stack.Code += !!Stack.Code;
+
+    *(const UFortWeaponModSetData**)Z_Param__Result = GetRandomWeaponModSetData(WorldContext, WeaponItemDefinition);
+}
+
+void UFortWeaponModFunctionLibrary::ApplyModSetToPickup(const UFortWeaponModSetData* ModSet, AFortPickup* WeaponPickup)
+{
+    if (!ModSet || !WeaponPickup)
+        return;
+
+    auto& MultiItemPickupEntries = WeaponPickup->GetMultiItemPickupEntries();
+
+    ApplyModSetToItemEntry(ModSet, MultiItemPickupEntries.Num() ? MultiItemPickupEntries[0] : WeaponPickup->GetPrimaryPickupItemEntry());
+}
+
+void UFortWeaponModFunctionLibrary::execApplyModSetToPickup(FFrame& Stack, void* const Z_Param__Result)
+{
+    DETOUR(UFortWeaponModFunctionLibrary, execApplyModSetToPickup, Anchor::Hook()
+        .If(::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:ApplyModSetToPickup")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff").Get())
+        .StubExec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:ApplyModSetToPickup"))
+        .Optional()
+        .InExec(TEXT("/Script/FortniteGame.FortWeaponModFunctionLibrary:ApplyModSetToPickup")));
+
+    UFortWeaponModSetData* ModSet = nullptr;
+    AFortPickup* WeaponPickup = nullptr;
+
+    Stack.StepCompiledIn(&ModSet);
+    Stack.StepCompiledIn(&WeaponPickup);
+    Stack.Code += !!Stack.Code;
+
+    ApplyModSetToPickup(ModSet, WeaponPickup);
 }
