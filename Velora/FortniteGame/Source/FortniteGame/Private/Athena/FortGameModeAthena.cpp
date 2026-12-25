@@ -645,7 +645,12 @@ APawn* AFortGameModeAthena::SpawnDefaultPawnFor_Implementation(AController* NewP
             .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
             .Get();
 
-        if (auto AbilitySet = UFortGameData::Get()->GetAthenaPlayerAbilitySet())
+        auto AbilitySet = PlayerController->GetPlayerAbilitySetBR();
+
+        if (!AbilitySet)
+            AbilitySet = UFortGameData::Get()->GetAthenaPlayerAbilitySet();
+
+        if (AbilitySet)
         {
             for (auto& GameplayAbility : AbilitySet->GetGameplayAbilities())
             {

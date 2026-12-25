@@ -5,6 +5,7 @@
 
 class UFortGameFeaturePluginManager;
 class IAbilitySystemInterface;
+class UFortAbilitySet;
 
 class UFortGlobals : public UObject
 {
@@ -15,7 +16,7 @@ public:
 
     static bool HasInitializePlayerGameplayAbilities();
 
-    static void InitializePlayerGameplayAbilities(IAbilitySystemInterface* PlayerStateOrProxy);
+    static void InitializePlayerGameplayAbilities(IAbilitySystemInterface* PlayerStateOrProxy, UFortAbilitySet* AbilitySet);
 
     FString* GetBRMapFullName();
 

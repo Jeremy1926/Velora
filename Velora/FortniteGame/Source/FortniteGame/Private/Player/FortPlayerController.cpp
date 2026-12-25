@@ -22,6 +22,7 @@
 #include "Pawns/FortPlayerPawn.h"
 #include "Weapons/FortWeap_BuildingTool.h"
 #include "Weapons/FortWeap_EditingTool.h"
+#include "Abilities/FortAbilitySet.h"
 #include "Abilities/FortGameplayAbility.h"
 #include "Abilities/FortMovementSet.h"
 #include "AI/FortAIFunctionLibrary.h"
@@ -42,6 +43,7 @@
 #include "UObject/Class.h"
 #include "UObject/Stack.h"
 #include "UObject/ScriptInterface.h"
+#include "UObject/SoftObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UnrealType.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -1167,6 +1169,13 @@ TMap<UClass*, int32>& AFortPlayerController::GetToySummonCounts()
     static auto ToySummonCounts = GetClass()->FindPropertyByName(FName(TEXT("ToySummonCounts")));
 
     return *ToySummonCounts->ContainerPtrToValuePtr<TMap<UClass*, int32>>(this);
+}
+
+UFortAbilitySet* AFortPlayerController::GetPlayerAbilitySetBR() const
+{
+    static auto PlayerAbilitySetBR = GetClass()->FindPropertyByName(FName(TEXT("PlayerAbilitySetBR")));
+
+    return PlayerAbilitySetBR ? PlayerAbilitySetBR->ContainerPtrToValuePtr<TSoftObjectPtr<UFortAbilitySet>>(this)->LoadSynchronous() : nullptr;
 }
 
 void AFortPlayerController::DropItemsOnPawnDestruction(AActor* DamageCauser, const FGameplayTagContainer& DeathTags, AFortPlayerPawn* DestroyedPawn, bool& bDroppedItems)

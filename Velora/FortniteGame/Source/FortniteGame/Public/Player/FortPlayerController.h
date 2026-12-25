@@ -16,6 +16,7 @@ class AFortInventory;
 class AFortPawn;
 class AFortPlayerPawn;
 class AFortQuickBars;
+class UFortAbilitySet;
 class UFortControllerComponent_Interaction;
 class UFortItem;
 class UFortItemDefinition;
@@ -183,6 +184,8 @@ public:
     TArray<AActor*>& GetActiveToyInstances();
 
     TMap<UClass*, int32>& GetToySummonCounts();
+
+    UFortAbilitySet* GetPlayerAbilitySetBR() const;
 
     void DropItemsOnPawnDestruction(AActor* DamageCauser, const FGameplayTagContainer& DeathTags, AFortPlayerPawn* DestroyedPawn, bool& bDroppedItems);
 

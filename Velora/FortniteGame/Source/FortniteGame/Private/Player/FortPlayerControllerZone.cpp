@@ -148,7 +148,7 @@ void AFortPlayerControllerZone::ServerAcknowledgePossession_Implementation(APawn
         static auto AbilitySystemInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameplayAbilities.AbilitySystemInterface"));
 
         if (auto PlayerState = GetPlayerState())
-            UFortGlobals::InitializePlayerGameplayAbilities((IAbilitySystemInterface*)PlayerState->GetInterfaceAddress(AbilitySystemInterface));
+            UFortGlobals::InitializePlayerGameplayAbilities((IAbilitySystemInterface*)PlayerState->GetInterfaceAddress(AbilitySystemInterface), GetPlayerAbilitySetBR());
     }
 
     if (GameServerAcknowledgePossession)

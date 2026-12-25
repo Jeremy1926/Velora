@@ -32,9 +32,9 @@ bool UFortGlobals::HasInitializePlayerGameplayAbilities()
     return bHasInitializePlayerGameplayAbilities;
 }
 
-void UFortGlobals::InitializePlayerGameplayAbilities(IAbilitySystemInterface* PlayerStateOrProxy)
+void UFortGlobals::InitializePlayerGameplayAbilities(IAbilitySystemInterface* PlayerStateOrProxy, UFortAbilitySet* AbilitySet)
 {
-    static auto InitializePlayerGameplayAbilities = Anchor::Function<void (*)(IAbilitySystemInterface*)>(TEXT("UFortGlobals::InitializePlayerGameplayAbilities"))
+    static auto InitializePlayerGameplayAbilities = Anchor::Function<void (*)(IAbilitySystemInterface*, UFortAbilitySet*)>(TEXT("UFortGlobals::InitializePlayerGameplayAbilities"))
         .String(TEXT("InitializePlayerGameplayAbilities with invalid PlayerStateOrProxy!"))
         .Start()
         .Or()
@@ -42,7 +42,7 @@ void UFortGlobals::InitializePlayerGameplayAbilities(IAbilitySystemInterface* Pl
         .Start()
         .Get();
 
-    InitializePlayerGameplayAbilities(PlayerStateOrProxy);
+    InitializePlayerGameplayAbilities(PlayerStateOrProxy, AbilitySet);
 }
 
 FString* UFortGlobals::GetBRMapFullName()
