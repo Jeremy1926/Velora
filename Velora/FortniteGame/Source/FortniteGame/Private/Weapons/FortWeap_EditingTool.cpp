@@ -32,6 +32,10 @@ void AFortWeap_EditingTool::SetEditActor(ABuildingSMActor* InEditActor)
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortWeap_EditingTool"), "push rbx; *; mov rbx, rcx; cmp byte ptr [rcx+0x*], 0x3; jnz *; sub rcx, *; call 0x*; mov rax, [rbx]; mov rcx, rbx")
         .Or()
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortWeap_EditingTool"), "push rbx; *; cmp byte ptr [rcx+0x*], 0x3; mov rbx, rcx; jnz *; sub rcx, *; call 0x*; mov rax, [rbx]; mov rcx, rbx")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortWeap_EditingTool"), "push rsi; push rdi; sub rsp, 0x28; cmp byte ptr [rcx+0x*], 0x3; jz 0x*; add rsp, 0x28; pop rdi; pop rsi; ret*; mov rdi, rdx; mov rsi, rcx; test rdx, rdx")
+        .Or()
+        .FieldVirtual(TEXT("/Script/FortniteGame.Default__FortWeap_EditingTool"), "push rsi; sub rsp, 0x20; cmp byte ptr [rcx+0x*], 0x3; jz 0x*; add rsp, 0x20; pop rsi; ret*; mov rsi, rcx; mov [rcx+%x], rdx", StaticClass()->FindPropertyByName(FName(TEXT("EditActor"))))
         .Get();
 
     SetEditActor(this, InEditActor);
