@@ -4,6 +4,14 @@
 
 TSharedPtr<IAnalyticsProvider> UFortAnalytics::CreateAnalyticsProvider(const FString& UserID, const FString& GameSessionID, const FString& Platform, EAnalyticsProviderType ProviderType, const FString& GameState)
 {
+    static auto CreateAnalyticsProviderParams = Anchor::Optional<TSharedPtr<IAnalyticsProvider> (*)(EAnalyticsProviderType, const FAnalyticsProviderParams&)>(TEXT("UFortAnalytics::CreateAnalyticsProvider"))
+        .String(TEXT("FortAnalyticsProviderOverride="))
+        .Start()
+        .Get();
+
+    if (CreateAnalyticsProviderParams)
+        return CreateAnalyticsProviderParams(ProviderType, FAnalyticsProviderParams { UserID, GameSessionID, GameState, Platform, FString() });
+
     static auto CreateAnalyticsProvider = Anchor::Function<TSharedPtr<IAnalyticsProvider> (*)(const FString&, const FString&, const FString&, EAnalyticsProviderType, const FString&)>(TEXT("UFortAnalytics::CreateAnalyticsProvider"))
         .String(TEXT("%s|[EMPTY]"))
         .Start()

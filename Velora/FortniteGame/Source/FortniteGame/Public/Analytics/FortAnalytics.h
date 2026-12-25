@@ -15,6 +15,15 @@ enum class EAnalyticsProviderType
     EsportsServerGameInstance
 };
 
+struct FAnalyticsProviderParams
+{
+    FString UserID;
+    FString GameSessionID;
+    FString GameState;
+    FString Platform;
+    FString PlatformFlavor;
+};
+
 class UFortAnalytics
 {
 public:
