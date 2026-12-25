@@ -110,6 +110,18 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::TickComponent(float Del
         .Call()
         .Find("mulss xmm1, *")
         .Find("call [*+0x*]")
+        .Or()
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm*, *; mov r*, [r*+0x28]; mov rax, [r*]; mov rax, [rax+0x*]")
+        .Find("mov rax, [rax+0x*]")
+        .Or()
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm*, *; mov r*, [r*+0x28]; mov rax, [r*]; *; *; *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Or()
+        .At(Scanner::Virtual<const void*>(&((UActorComponent*)UActorComponent::StaticClass()->GetDefaultObject(false))->GetPrimaryComponentTick(), sizeof(void*) * 3))
+        .Find("mulss xmm1, *")
+        .Find("call [*+0x*]")
         .InChildVTablesCounted(StaticClass()));
 
     auto GameState = Cast<AFortGameStateAthena>(GetOwner());
