@@ -1106,7 +1106,7 @@ void AFortPlayerController::ServerSetAutoEquipBetterItems_Implementation(bool bA
 void AFortPlayerController::ServerEnqueuePhysicsImpulse_Implementation(AActor* PhysicActor, const TGameValue<FVector>& ImpulseValue, const TGameValue<FVector>& ImpulsePoint, int32 ServerFrame)
 {
     DETOUR(AFortPlayerController, ServerEnqueuePhysicsImpulse_Implementation, Anchor::Hook()
-        .If(::Anchor::Exists().Event(TEXT("ServerEnqueuePhysicsImpulse")).Caller().Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; movups xmm0, [r*]").Get())
+        .If(::Anchor::Exists().Event(TEXT("ServerEnqueuePhysicsImpulse")).Caller().Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; movups xmm0, [r*]").Or().Event(TEXT("ServerEnqueuePhysicsImpulse")).Caller().Find("mov edx, [rsp+0x*]; mov [rsp+0x20], r*; mov r8, r*; mov r9, r*; call 0x*").Get())
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEnqueuePhysicsImpulse"))
         .Find("call [r10+*]")
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
@@ -1127,6 +1127,10 @@ void AFortPlayerController::ServerEnqueuePhysicsImpulse_Implementation(AActor* P
         .Event(TEXT("ServerEnqueuePhysicsImpulse"))
         .Caller()
         .Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; movups xmm0, [r*]")
+        .Or()
+        .Event(TEXT("ServerEnqueuePhysicsImpulse"))
+        .Caller()
+        .Find("mov rcx, [r*+0x*]; test rcx, rcx; jnz 0x*")
         .Disp();
 
     static auto EnqueuePhysicsImpulse = Anchor::Function<void (*)(void*, int32, const void*)>(TEXT("AFortPlayerController::EnqueuePhysicsImpulse"))
@@ -1135,6 +1139,18 @@ void AFortPlayerController::ServerEnqueuePhysicsImpulse_Implementation(AActor* P
         .Find("mov rcx, [r*+0x*]; test rcx, rcx; jz 0x*; movups xmm0, [r*]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Event(TEXT("ServerEnqueuePhysicsImpulse"))
+        .Caller()
+        .Find("mov edx, [rsp+0x*]; mov [rsp+0x20], r*; mov r8, r*; mov r9, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto bSeparateArguments = Anchor::Exists()
+        .Event(TEXT("ServerEnqueuePhysicsImpulse"))
+        .Caller()
+        .Find("mov edx, [rsp+0x*]; mov [rsp+0x20], r*; mov r8, r*; mov r9, r*; call 0x*")
         .Get();
 
     if (!PhysicActor)
@@ -1148,6 +1164,9 @@ void AFortPlayerController::ServerEnqueuePhysicsImpulse_Implementation(AActor* P
 
     if (!Impulses)
         return;
+
+    if (bSeparateArguments)
+        return ((void (*)(void*, int32, AActor*, const TGameValue<FVector>&, const TGameValue<FVector>&))EnqueuePhysicsImpulse)(Impulses, ServerFrame, PhysicActor, ImpulseValue, ImpulsePoint);
 
     struct
     {
