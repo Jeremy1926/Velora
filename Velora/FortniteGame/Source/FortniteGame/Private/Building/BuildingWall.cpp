@@ -259,6 +259,9 @@ void ABuildingWall::SetIsDoorOpen(EDoorOpenStyle InDoorOpenStyle, AFortPawn* Int
         .Or()
         .Native(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
         .Find("mov [rsp+0x*], e*; mov r8, [rsp+0x*]; mov dl, 0x1; mov rcx, *; call 0x*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.BuildingWall:OnNearDoorTriggerTouched"))
+        .Find("call 0x*; mov r8, [rsp+0x*]; mov dl, 0x1; mov rcx, *; call 0x*")
         .Get();
 
     if (bWeakInteractingPawn)
