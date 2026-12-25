@@ -41,6 +41,19 @@ float FCachedRechargeAmmoData::GetChargeRate() const
     return *(ChargeRate ? ChargeRate : RechargeTotalDuration)->ContainerPtrToValuePtr<float>(this);
 }
 
+bool FCachedRechargeAmmoData::IsOnCooldown(float ServerWorldTimeSeconds) const
+{
+    static auto Cooldown = StaticStruct()->FindPropertyByName(FName(TEXT("Cooldown")));
+    static auto LastConsumedAmmoTime = StaticStruct()->FindPropertyByName(FName(TEXT("LastConsumedAmmoTime")));
+
+    if (!Cooldown || !LastConsumedAmmoTime)
+        return false;
+
+    const int32 CooldownTime = *Cooldown->ContainerPtrToValuePtr<int32>(this);
+
+    return CooldownTime > 0 && ServerWorldTimeSeconds - *LastConsumedAmmoTime->ContainerPtrToValuePtr<float>(this) < CooldownTime;
+}
+
 int32 FCachedRechargeAmmoData::GetAmountToRecharge() const
 {
     static auto AmountToRecharge = StaticStruct()->FindPropertyByName(FName(TEXT("AmountToRecharge")));
@@ -124,7 +137,7 @@ void UFortControllerComponent_RechargeWeapons::TickComponent(float DeltaTime, EL
 
     for (auto& RechargeData : GetWeaponToRechargeDataMap())
     {
-        if (RechargeData.Value->GetServerStartTime() >= 0.0f && ServerWorldTimeSeconds - RechargeData.Value->GetServerStartTime() >= RechargeData.Value->GetChargeRate())
+        if (RechargeData.Value->GetServerStartTime() >= 0.0f && !RechargeData.Value->IsOnCooldown(ServerWorldTimeSeconds) && ServerWorldTimeSeconds - RechargeData.Value->GetServerStartTime() >= RechargeData.Value->GetChargeRate())
             RechargedItemGuids.Add(RechargeData.Key);
     }
 

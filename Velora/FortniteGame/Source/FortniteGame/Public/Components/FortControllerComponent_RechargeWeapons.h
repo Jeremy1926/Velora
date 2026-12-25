@@ -21,6 +21,8 @@ struct FCachedRechargeAmmoData
 
     float GetChargeRate() const;
 
+    bool IsOnCooldown(float ServerWorldTimeSeconds) const;
+
     int32 GetAmountToRecharge() const;
 
     const TSoftObjectPtr<UFortWorldItemDefinition>& GetAmmoItemDefinition() const;
