@@ -386,6 +386,13 @@ UProperty* UStruct::GetPropertyLink() const
         .Target()
         .Find("mov r*, [rcx+0x*]")
         .Decoded()
+        .Or()
+        .String(TEXT("InitialBenchmarkState"))
+        .Find("mov edx, [r*]; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov r*, [rcx+0x*]; mov r*, r*; and r*, 0xfffffffffffffffe")
+        .Decoded()
         .Get();
 
     if (PropertyLink)
