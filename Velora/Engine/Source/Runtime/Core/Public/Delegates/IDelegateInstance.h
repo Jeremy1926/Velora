@@ -100,6 +100,9 @@ public:
     {
         auto Layout = GetLayout();
 
+        if (Layout == 3)
+            return Callable((TDelegateInstanceLayout<true>*)Instance, std::integral_constant<int32, 3>());
+
         if (Layout == 2)
             return Callable((TDelegateInstanceLayout<true>*)Instance, std::integral_constant<int32, 2>());
 

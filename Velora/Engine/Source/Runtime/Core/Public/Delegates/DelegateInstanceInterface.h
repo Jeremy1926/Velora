@@ -4,6 +4,21 @@
 
 class FDelegateBase;
 
+struct FDelegateAllocation
+{
+    FDelegateAllocation(FDelegateBase& InBase)
+        : Base(&InBase)
+    {
+    }
+
+    operator FDelegateBase&() const
+    {
+        return *Base;
+    }
+
+    FDelegateBase* Base;
+};
+
 template<typename FuncType, int32 Layout>
 struct IBaseDelegateInstance;
 
@@ -33,6 +48,16 @@ struct IBaseDelegateInstance<RetValType(ParamTypes...), 2> : public TDelegateIns
         CreateCopy(*(FDelegateBase*)(&Base + 1));
         LeaveCriticalSection(&Base);
     }
+
+    virtual RetValType Execute(ParamTypes... Params) const = 0;
+
+    virtual bool ExecuteIfSafe(ParamTypes... Params) const = 0;
+};
+
+template<typename RetValType, typename... ParamTypes>
+struct IBaseDelegateInstance<RetValType(ParamTypes...), 3> : public TDelegateInstanceLayout<true>
+{
+    virtual void CreateCopy(const FDelegateAllocation& Allocation) = 0;
 
     virtual RetValType Execute(ParamTypes... Params) const = 0;
 

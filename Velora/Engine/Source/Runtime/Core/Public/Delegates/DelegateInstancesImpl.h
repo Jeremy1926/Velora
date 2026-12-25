@@ -54,7 +54,7 @@ public:
         return Handle;
     }
 
-    void CreateCopy(FDelegateBase& Base) override
+    void CreateCopy(std::conditional_t<Layout == 3, const FDelegateAllocation&, FDelegateBase&> Base) override
     {
         new (Base) TBaseUObjectMethodDelegateInstance(*this);
     }
@@ -132,7 +132,7 @@ public:
         return Handle;
     }
 
-    void CreateCopy(FDelegateBase& Base) override
+    void CreateCopy(std::conditional_t<Layout == 3, const FDelegateAllocation&, FDelegateBase&> Base) override
     {
         new (Base) TBaseFunctorDelegateInstance(*this);
     }
@@ -199,7 +199,7 @@ public:
         return Handle;
     }
 
-    void CreateCopy(FDelegateBase& Base) override
+    void CreateCopy(std::conditional_t<Layout == 3, const FDelegateAllocation&, FDelegateBase&> Base) override
     {
         new (Base) TBaseStaticDelegateInstance(*this);
     }
