@@ -23,6 +23,9 @@ bool UFortControllerComponent_Aircraft::IsInAircraft() const
         .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_Aircraft:IsInAircraft"))
         .Optional()
         .Find("cmp qword ptr [rcx+0x*], 0x0; setnz al")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_Aircraft:IsInAircraft"))
+        .Find("cmp qword ptr [rcx+0x*], 0x0; setnz [r8]")
         .Disp();
 
     if (CurrentAircraft > 0)
@@ -50,6 +53,11 @@ bool& UFortControllerComponent_Aircraft::GetIsAttemptingAircraftJump()
 void UFortControllerComponent_Aircraft::ServerAttemptAircraftJump_Implementation(TGameValue<FRotator> GameClientRotation)
 {
     DETOUR(UFortControllerComponent_Aircraft, ServerAttemptAircraftJump_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_Aircraft:ServerAttemptAircraftJump"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [*+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_Aircraft"), "ret*")
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_Aircraft:ServerAttemptAircraftJump"))
         .Find("call [*+0x*]", 2)
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_Aircraft"), "ret*")

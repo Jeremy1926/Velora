@@ -20,8 +20,9 @@
 UClass* UFortControllerComponent_InventoryService::StaticClass()
 {
     static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService"));
+    static auto GlobalCurrencyClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortControllerComponent_GlobalCurrency"));
 
-    return Class;
+    return Class ? Class : GlobalCurrencyClass;
 }
 
 UCurveTable* UFortControllerComponent_InventoryService::GetDefaultCurrencyPayoutTable()
@@ -35,6 +36,12 @@ UCurveTable* UFortControllerComponent_InventoryService::GetDefaultCurrencyPayout
         .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService:GetDefaultCurrencyPayoutTable")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *").Get())
         .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService:GetDefaultCurrencyPayoutTable"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService:GetDefaultCurrencyPayoutTable"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *; call 0x*; mov rcx, rax; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_GlobalCurrency:GetDefaultCurrencyPayoutTable"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *; call 0x*; mov rcx, rax; call 0x*")
         .Get();
 
     if (bInlined)
@@ -57,6 +64,12 @@ UFortResourceItemDefinition* UFortControllerComponent_InventoryService::GetDefau
     static auto bInlined = Anchor::Exists()
         .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService:GetDefaultGlobalCurrencyItemDefinition"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService:GetDefaultGlobalCurrencyItemDefinition"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *; call 0x*; lea rcx, [rax+0x*]; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_GlobalCurrency:GetDefaultGlobalCurrencyItemDefinition"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *; call 0x*; lea rcx, [rax+0x*]; call 0x*")
         .Get();
 
     if (bInlined)
@@ -84,6 +97,14 @@ UFortControllerComponent_InventoryService* UFortControllerComponent_InventorySer
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService:GetInventoryServiceComponent"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_InventoryService:GetInventoryServiceComponent"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [*+0x*]; jmp 0x*; xor eax, eax")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_GlobalCurrency:GetGlobalCurrencyComponent"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [*+0x*]; jmp 0x*; xor eax, eax")
         .Get();
 
     if (bInlined)

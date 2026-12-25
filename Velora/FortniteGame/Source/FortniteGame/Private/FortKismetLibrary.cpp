@@ -638,6 +638,11 @@ FActiveGameplayEffectHandle UFortKismetLibrary::ApplyGlobalEnvironmentGameplayEf
         .Find("mov rdx, *; mov [rsp+0x20], *; lea r8, [rsp+0x*]; mov r9d, *; lea rcx, *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
+        .Find("lea r8, [rsp+0x*]; mov [r8], *; mov rdx, *; mov [rsp+0x20], *; lea *, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     FActiveGameplayEffectHandle ActiveGameplayEffectHandle;
@@ -652,6 +657,11 @@ FActiveGameplayEffectHandle UFortKismetLibrary::ApplyGlobalEnvironmentGameplayEf
         .Target()
         .Or()
         .Pattern("48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 56 41 57 48 83 EC 30 83 09 FF 45 8B F9 48 8B 6C 24 70 49 8B D8 C6 41 04 00 48 8B F2 48 8B F9 48 85 D2 74 ? 48 8B CA E8")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
+        .Find("mov r8, [rsp+0x*]; mov rdx, [rsp+0x*]; mov [rsp+0x20], *; lea *, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     ApplyGlobalEnvironmentGameplayEffectToActor(&ActiveGameplayEffectHandle, EffectTargetActor, GameplayEffect, GameplayEffectLevel, AdditionalContextTags);
@@ -1047,6 +1057,9 @@ bool UFortKismetLibrary::AreAthenaVehiclesEnabled()
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:AreAthenaVehiclesEnabled"))
         .Find("setnz *; add r*, r*; mov [*+0x20], r*; call 0x*; cmp byte ptr [rax+0x*], 0x0; jz 0x*; call 0x*; cmp byte ptr [rax+0x*], 0x0")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:AreAthenaVehiclesEnabled"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *; call 0x*; cmp byte ptr [rax+0x*], *; jnz 0x*; call 0x*; mov al, [rax+0x*]")
         .Get();
 
     if (!bInlined)

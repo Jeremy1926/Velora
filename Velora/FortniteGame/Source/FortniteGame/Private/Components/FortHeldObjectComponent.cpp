@@ -247,6 +247,9 @@ float UFortHeldObjectComponent::GetGravityScale() const
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortHeldObjectComponent:GetGravityScale"))
         .Find("setnz *; add rcx, 0x*; add r*, r*; xor r8d, r8d; mov [*+0x20], r*; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortHeldObjectComponent:GetGravityScale"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *; add rcx, 0x*")
         .Get();
 
     if (bInlined)
@@ -361,6 +364,9 @@ float UFortHeldObjectComponent::GetMaxSpeed() const
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortHeldObjectComponent:GetMaxSpeed"))
         .Find("setnz *; add rcx, 0x*; add r*, r*; xor r8d, r8d; mov [*+0x20], r*; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortHeldObjectComponent:GetMaxSpeed"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *; add rcx, 0x*")
         .Get();
 
     if (bInlined)

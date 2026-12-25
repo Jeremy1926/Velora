@@ -36,8 +36,9 @@ float FCachedRechargeAmmoData::GetServerStartTime() const
 float FCachedRechargeAmmoData::GetChargeRate() const
 {
     static auto ChargeRate = StaticStruct()->FindPropertyByName(FName(TEXT("ChargeRate")));
+    static auto RechargeTotalDuration = StaticStruct()->FindPropertyByName(FName(TEXT("RechargeTotalDuration")));
 
-    return *ChargeRate->ContainerPtrToValuePtr<float>(this);
+    return *(ChargeRate ? ChargeRate : RechargeTotalDuration)->ContainerPtrToValuePtr<float>(this);
 }
 
 int32 FCachedRechargeAmmoData::GetAmountToRecharge() const
@@ -141,6 +142,12 @@ void UFortControllerComponent_RechargeWeapons::OnItemInstanceRemoved(UFortWorldI
 {
     static auto OnItemInstanceRemoved = Anchor::VirtualFunction<void (*)(UFortControllerComponent_RechargeWeapons*, UFortWorldItem*)>(TEXT("UFortControllerComponent_RechargeWeapons::OnItemInstanceRemoved"))
         .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Is("test rdx, rdx; jz 0x*; push rbx; sub rsp, 0x30") && Entry.Has("call [rax+0x*]; lea r*, [r*+0x*]; lea r*, [r*+0x*]; call 0x*; lea r*, [r*+0x*]; lea r*, [r*+0x*]; call 0x*"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Is("test rdx, rdx; jz 0x*; mov [rsp+0x8], rbx; push rdi; sub rsp, 0x30") && Entry.Has("call [rax+0x*]; mov eax, [rbx+0x*]; cmp eax, [rbx+0x*]; jz 0x*"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Has("lea rax, [rsp+0x*]; mov rcx, rdx; mov rdx, rax; call [r8+0x*]; mov eax, [rsi+0x*]; cmp eax, [rsi+0x*]; jnz 0x*"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Has("lea rax, [rsp+0x*]; mov rcx, rdx; mov rdx, rax; call [r8+0x*]; cmp dword ptr [rsi+0x*], 0x0; jnz 0x*; cmp dword ptr [rsi+0x*], 0x0"); })
         .Get();
 
     if (OnItemInstanceRemoved)
@@ -156,6 +163,8 @@ void UFortControllerComponent_RechargeWeapons::OnWeaponConsumedAmmo(const FGuid&
         .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const ::Anchor::FCode& Entry) { return Entry.Has("dec eax; cmp [rsp+0x*], eax; jnz 0x*; mov rcx, *; mov r8b, 0x1"); })
         .Or()
         .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const ::Anchor::FCode& Entry) { return Entry.Has("dec eax; cmp [rsp+0x*], eax; jnz 0x*; mov rdx, *; mov r8b, 0x1"); })
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov eax, [r*]; dec eax; cmp [r*], eax; jnz 0x*; mov rcx, *; mov rdx, *; mov r8b, 0x1; call 0x*"); })
         .InChildVTablesCounted(StaticClass()));
 
     Original(ItemGuid);
@@ -251,6 +260,10 @@ void UFortControllerComponent_RechargeWeapons::GetAmmoStackInfo(const FGuid& Ite
         .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Has("dec eax; cmp [rsp+0x*], eax; jnz 0x*; mov rdx, *; mov r8b, 0x1"); })
         .Find("call 0x*; mov eax, [rsp+0x*]; dec eax")
         .Target()
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Has("mov eax, [r*]; dec eax; cmp [r*], eax; jnz 0x*; mov rcx, *; mov rdx, *; mov r8b, 0x1; call 0x*"); })
+        .Find("call 0x*; mov eax, [r*]; dec eax")
+        .Target()
         .Get();
 
     GetAmmoStackInfo(this, ItemGuid, OutMaxAmount, OutCurrentAmount);
@@ -270,6 +283,11 @@ bool UFortControllerComponent_RechargeWeapons::UpdateServerStartForItem(const FG
         .Target()
         .Or()
         .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Has("dec eax; cmp [rsp+0x*], eax; jnz 0x*; mov rdx, *; mov r8b, 0x1"); })
+        .Find("mov r8b, 0x1")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_RechargeWeapons"), [](const Anchor::FCode& Entry) { return Entry.Has("mov eax, [r*]; dec eax; cmp [r*], eax; jnz 0x*; mov rcx, *; mov rdx, *; mov r8b, 0x1; call 0x*"); })
         .Find("mov r8b, 0x1")
         .Find("call 0x*")
         .Target()
