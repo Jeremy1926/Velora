@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Building/BuildingSMActor.h"
+#include "Athena/FortGameStateAthena.h"
 #include "Items/FortInventory.h"
 #include "Items/FortLootPackage.h"
 #include "Items/FortPickup.h"
@@ -10,6 +11,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "FortGameData.h"
 #include "FortniteGame.h"
+#include "Modifiers/FortGameplayMutator.h"
 #include "Engine/CurveTable.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
@@ -589,12 +591,29 @@ float ABuildingSMActor::DetermineMaxResourcesToSpawn(bool bRandomize)
 
     static auto WorldSettingsClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortWorldSettings"));
     static auto ResourceRateOverride = WorldSettingsClass->FindPropertyByName(FName(TEXT("ResourceRateOverride")));
+    static auto MutatorClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaMutator_ResourceRateOverride"));
+    static auto ResourceRateOverrideIndex = MutatorClass->FindPropertyByName(FName(TEXT("ResourceRateOverrideIndex")));
+    static auto ResourceRateOverrides = MutatorClass->FindPropertyByName(FName(TEXT("ResourceRateOverrides")));
 
     const FString ContextString(TEXT("ABuildingSMActor::DetermineMaxResourcesToSpawn"));
     const auto ResourceAmount = GetBuildingResourceAmountOverride();
     auto WorldSettings = GetWorld()->GetWorldSettings();
     auto RateOverride = WorldSettings && WorldSettings->IsA(WorldSettingsClass) ? *ResourceRateOverride->ContainerPtrToValuePtr<UCurveTable*>(WorldSettings) : nullptr;
-    auto Curve = RateOverride && ResourceAmount.RowName != NAME_None ? RateOverride->FindCurve(ResourceAmount.RowName, ContextString) : nullptr;
+    auto GameState = Cast<AFortGameStateAthena>(GetWorld()->GetGameState());
+    auto Mutator = GameState ? GameState->GetMutatorByClass_Implementation(this, MutatorClass) : nullptr;
+    FRealCurve* Curve = nullptr;
+
+    if (Mutator && ResourceAmount.RowName != NAME_None)
+    {
+        auto& MutatorRates = *ResourceRateOverrides->ContainerPtrToValuePtr<TArray<UCurveTable*>>(Mutator);
+        const int32 RateIndex = *ResourceRateOverrideIndex->ContainerPtrToValuePtr<int32>(Mutator);
+
+        if (MutatorRates.IsValidIndex(RateIndex) && MutatorRates[RateIndex])
+            Curve = MutatorRates[RateIndex]->FindCurve(ResourceAmount.RowName, ContextString);
+    }
+
+    if (!Curve && RateOverride && ResourceAmount.RowName != NAME_None)
+        Curve = RateOverride->FindCurve(ResourceAmount.RowName, ContextString);
 
     if (!Curve && ResourceAmount.CurveTable && ResourceAmount.RowName != NAME_None)
         Curve = ResourceAmount.CurveTable->FindCurve(ResourceAmount.RowName, ContextString);
