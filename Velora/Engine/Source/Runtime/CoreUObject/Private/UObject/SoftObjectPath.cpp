@@ -92,7 +92,7 @@ FString FSoftObjectPath::GetSubPathString() const
         return *(const FString*)SubPathString;
 
     if (!IsSubPathAllocated())
-        return FString((const ANSICHAR*)SubPathString);
+        return SubPathString[sizeof(SubPathString) - 1] < sizeof(SubPathString) ? FString((const ANSICHAR*)SubPathString) : FString();
 
     return ((const TArray<uint8>*)SubPathString)->Num() ? FString(*(const ANSICHAR* const*)SubPathString) : FString();
 }
