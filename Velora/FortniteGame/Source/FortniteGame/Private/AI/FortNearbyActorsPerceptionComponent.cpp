@@ -66,7 +66,7 @@ void UFortNearbyActorsPerceptionComponent::TickComponent(float DeltaTime, ELevel
         .Or()
         .String(TEXT("[%s] AIDirector or AffiliationManager are nullptr, are you on the dedicated server side? AIDirector: %s, AffiliationManager: %s"))
         .Start()
-        .Find("jmp 0x*; mov qword ptr [r*+0x*], 0x0; xor e*, e*")
+        .Find("shl r*, 0x3; jmp 0x*; mov qword ptr [r*+0x*], 0x0")
         .Find("mov qword ptr [r*+0x*], 0x0")
         .Disp();
 
