@@ -50,6 +50,13 @@ float FFortWeaponModSetRow::GetRandomWeight() const
     return *RandomWeight->ContainerPtrToValuePtr<float>(this);
 }
 
+int32 FDataRegistryId::GetTypeSize()
+{
+    static auto TypeSize = ((UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/DataRegistry.DataRegistryId")))->GetPropertiesSize();
+
+    return TypeSize;
+}
+
 UClass* UFortWeaponModItemDefinition::StaticClass()
 {
     static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortWeaponModItemDefinition"));
@@ -172,21 +179,135 @@ UDataTable* UFortWeaponPickupSpawnModData::GetModSetDataTable() const
     return *ModSetDataTable->ContainerPtrToValuePtr<UDataTable*>(this);
 }
 
-const UFortWeaponModSetData* UFortWeaponPickupSpawnModData::TryGetRandomModSetForWeaponItemDefinition(const UFortWeaponItemDefinition* WeaponItemDefinition) const
+UClass* UFortWeaponModManager::StaticClass()
 {
-    auto ModSetDataTable = GetModSetDataTable();
+    static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortWeaponModManager"));
+
+    return Class;
+}
+
+UFortWeaponModManager* UFortWeaponModManager::Get(const UObject* WorldContextObject)
+{
+    auto World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+
+    return World && StaticClass() ? (UFortWeaponModManager*)World->GetSubsystemBase(StaticClass()) : nullptr;
+}
+
+UFortWeaponPickupSpawnModData* UFortWeaponModManager::GetAutoApplyModDataAsset() const
+{
+    static auto AutoApplyModDataAsset = StaticClass()->FindPropertyByName(FName(TEXT("AutoApplyModDataAsset")));
+
+    return AutoApplyModDataAsset ? *AutoApplyModDataAsset->ContainerPtrToValuePtr<UFortWeaponPickupSpawnModData*>(this) : nullptr;
+}
+
+TArray<const FFortWeaponModSetRow*> UFortWeaponModManager::GetModSetRows() const
+{
+    TArray<const FFortWeaponModSetRow*> ModSetRows;
+
+    if (auto AutoApplyModDataAsset = GetAutoApplyModDataAsset())
+    {
+        if (auto ModSetDataTable = AutoApplyModDataAsset->GetModSetDataTable())
+        {
+            for (auto& RowPair : ModSetDataTable->RowMap)
+                ModSetRows.Add((const FFortWeaponModSetRow*)RowPair.Value);
+        }
+
+        return ModSetRows;
+    }
+
+    static auto WeaponModBucketRegistryType = StaticClass()->FindPropertyByName(FName(TEXT("WeaponModBucketRegistryType")));
+
+    if (!WeaponModBucketRegistryType)
+        return ModSetRows;
+
+    static auto DataRegistrySubsystem = Anchor::Optional<UObject**>(TEXT("UDataRegistrySubsystem::Get"))
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("mov rcx, [0x*]; mov edx, [r*+0x*]; call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("mov edx, [r*+0x*]; mov rcx, [0x*]; call 0x*")
+        .Find("mov rcx, [0x*]")
+        .Target()
+        .Get();
+
+    static auto GetRegistryForType = Anchor::Optional<UObject* (*)(UObject*, FName)>(TEXT("UDataRegistrySubsystem::GetRegistryForType"))
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("mov rcx, [0x*]; mov edx, [r*+0x*]; call 0x*")
+        .Call()
+        .Or()
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("mov edx, [r*+0x*]; mov rcx, [0x*]; call 0x*")
+        .Call()
+        .Get();
+
+    static auto GetPossibleRegistryIds = Anchor::VirtualFunction<void (*)(const UObject*, TArray<FDataRegistryId>&, bool)>(TEXT("UDataRegistry::GetPossibleRegistryIds"))
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("mov r8b, 0x1; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("mov r8b, 0x1; mov rax, [r*]; mov rcx, r*; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    static auto GetCachedItemRaw = Anchor::VirtualFunction<FDataRegistryCacheGetResult* (*)(const UObject*, FDataRegistryCacheGetResult*, const uint8*&, const UScriptStruct*&, const FDataRegistryId&)>(TEXT("UDataRegistry::GetCachedItemRaw"))
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("call [rax+0x*]; cmp byte ptr [rsp+0x*], 0x0")
+        .Or()
+        .String(TEXT("[%s] num mod set buckets %i"))
+        .Start()
+        .Find("xorps xmm6, xmm6; mov rdx, r*; mov rcx, r*; call 0x*")
+        .Call()
+        .Find("call [rax+0x*]; cmp byte ptr [rax], 0x0")
+        .Get();
+
+    if (!DataRegistrySubsystem || !*DataRegistrySubsystem || !GetRegistryForType || !GetPossibleRegistryIds || !GetCachedItemRaw)
+        return ModSetRows;
+
+    auto DataRegistry = GetRegistryForType(*DataRegistrySubsystem, WeaponModBucketRegistryType->GetPropertyValue_InContainer<FName>(this));
+
+    if (!DataRegistry)
+        return ModSetRows;
+
+    TArray<FDataRegistryId> RegistryIds;
+    GetPossibleRegistryIds(DataRegistry, RegistryIds, false);
+
+    for (auto& RegistryId : RegistryIds)
+    {
+        FDataRegistryCacheGetResult Result;
+        const uint8* ItemMemory = nullptr;
+        const UScriptStruct* ItemStruct = nullptr;
+
+        if (!GetCachedItemRaw(DataRegistry, &Result, ItemMemory, ItemStruct, RegistryId)->ItemStatus)
+            continue;
+
+        if (ItemMemory && ItemStruct && ItemStruct->IsChildOf(FFortWeaponModSetRow::StaticStruct()) && ((const FFortWeaponModSetRow*)ItemMemory)->GetRandomWeight() > 0.0f)
+            ModSetRows.Add((const FFortWeaponModSetRow*)ItemMemory);
+    }
+
+    return ModSetRows;
+}
+
+const UFortWeaponModSetData* UFortWeaponModManager::TryGetRandomModSetForWeaponItemDefinition(const UFortWeaponItemDefinition* WeaponItemDefinition) const
+{
     const FGameplayTag BucketTag = WeaponItemDefinition ? WeaponItemDefinition->GetWeaponModBucketTag() : FGameplayTag();
 
-    if (!ModSetDataTable || !BucketTag.IsValid())
+    if (!BucketTag.IsValid())
         return nullptr;
 
     TArray<const FFortWeaponModSetRow*> BucketEntries;
     float TotalWeight = 0.0f;
 
-    for (auto& RowPair : ModSetDataTable->RowMap)
+    for (auto Row : GetModSetRows())
     {
-        auto Row = (const FFortWeaponModSetRow*)RowPair.Value;
-
         if (Row && Row->GetSet() && Row->GetBucketTag() == BucketTag)
         {
             BucketEntries.Add(Row);
@@ -213,7 +334,7 @@ const UFortWeaponModSetData* UFortWeaponPickupSpawnModData::TryGetRandomModSetFo
     return nullptr;
 }
 
-bool UFortWeaponPickupSpawnModData::TryApplyRandomModSetToItemEntry(FFortItemEntry& ItemEntry) const
+bool UFortWeaponModManager::TryApplyRandomModSetToItemEntry(FFortItemEntry& ItemEntry) const
 {
     auto WeaponItemDefinition = Cast<UFortWeaponItemDefinition>(ItemEntry.GetItemDefinition());
 
@@ -226,27 +347,6 @@ bool UFortWeaponPickupSpawnModData::TryApplyRandomModSetToItemEntry(FFortItemEnt
         return false;
 
     return UFortWeaponModFunctionLibrary::ApplyModSetToItemEntry(ModSet, ItemEntry);
-}
-
-UClass* UFortWeaponModManager::StaticClass()
-{
-    static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortWeaponModManager"));
-
-    return Class;
-}
-
-UFortWeaponModManager* UFortWeaponModManager::Get(const UObject* WorldContextObject)
-{
-    auto World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
-
-    return World && StaticClass() ? (UFortWeaponModManager*)World->GetSubsystemBase(StaticClass()) : nullptr;
-}
-
-UFortWeaponPickupSpawnModData* UFortWeaponModManager::GetAutoApplyModDataAsset() const
-{
-    static auto AutoApplyModDataAsset = StaticClass()->FindPropertyByName(FName(TEXT("AutoApplyModDataAsset")));
-
-    return AutoApplyModDataAsset ? *AutoApplyModDataAsset->ContainerPtrToValuePtr<UFortWeaponPickupSpawnModData*>(this) : nullptr;
 }
 
 bool UFortWeaponModFunctionLibrary::ApplyWeaponModToItemEntry(FFortItemEntry& ItemEntry, UFortWeaponModItemDefinition* WeaponMod)

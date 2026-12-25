@@ -267,11 +267,8 @@ void UFortLootPackage::PickLootDropsFromLootPackage(TArray<FFortItemEntry>& OutL
                             auto ItemEntry = new(OutLootToDrop) FFortItemEntry(ItemDefinition, NumberToStack, FMath::Max(ItemLevel, 0));
                             ItemEntry->GetLevel() = ItemDefinition->ClampItemLevel(ItemEntry->GetLevel());
 
-                            auto WeaponModManager = UFortWeaponModManager::Get(((UGameEngine*)GEngine)->GetGameInstance());
-                            auto AutoApplyModDataAsset = WeaponModManager ? WeaponModManager->GetAutoApplyModDataAsset() : nullptr;
-
-                            if (AutoApplyModDataAsset)
-                                AutoApplyModDataAsset->TryApplyRandomModSetToItemEntry(*ItemEntry);
+                            if (auto WeaponModManager = UFortWeaponModManager::Get(((UGameEngine*)GEngine)->GetGameInstance()))
+                                WeaponModManager->TryApplyRandomModSetToItemEntry(*ItemEntry);
 
                             NumberToDrop -= NumberToStack;
                         }

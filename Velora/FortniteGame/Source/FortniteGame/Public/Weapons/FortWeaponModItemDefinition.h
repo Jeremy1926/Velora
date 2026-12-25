@@ -44,6 +44,23 @@ struct FFortWeaponModSetRow : public FTableRowBase
     float GetRandomWeight() const;
 };
 
+struct FDataRegistryCacheGetResult
+{
+    uint8 ItemStatus;
+    uint8 VersionSource;
+    int32 CacheVersion;
+};
+
+struct FDataRegistryId
+{
+    static int32 GetTypeSize();
+};
+
+template<>
+class TArray<FDataRegistryId, FDefaultAllocator> : public TRuntimeSizedArray<FDataRegistryId>
+{
+};
+
 class UFortWeaponModItemDefinition : public UFortWorldItemDefinition
 {
 public:
@@ -70,10 +87,6 @@ public:
     static UClass* StaticClass();
 
     UDataTable* GetModSetDataTable() const;
-
-    const UFortWeaponModSetData* TryGetRandomModSetForWeaponItemDefinition(const UFortWeaponItemDefinition* WeaponItemDefinition) const;
-
-    bool TryApplyRandomModSetToItemEntry(FFortItemEntry& ItemEntry) const;
 };
 
 class UFortWeaponModManager : public UObject
@@ -84,6 +97,12 @@ public:
     static UFortWeaponModManager* Get(const UObject* WorldContextObject);
 
     UFortWeaponPickupSpawnModData* GetAutoApplyModDataAsset() const;
+
+    TArray<const FFortWeaponModSetRow*> GetModSetRows() const;
+
+    const UFortWeaponModSetData* TryGetRandomModSetForWeaponItemDefinition(const UFortWeaponItemDefinition* WeaponItemDefinition) const;
+
+    bool TryApplyRandomModSetToItemEntry(FFortItemEntry& ItemEntry) const;
 };
 
 class UFortWeaponModFunctionLibrary : public UObject
