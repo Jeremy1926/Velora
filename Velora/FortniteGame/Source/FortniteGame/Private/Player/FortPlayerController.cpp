@@ -3530,6 +3530,34 @@ void AFortPlayerController::SetBuildFree(bool bInBuildFree)
         bBuildFree->SetPropertyValue_InContainer(this, bInBuildFree);
 }
 
+void AFortPlayerController::ServerBroadcastPlayerChangedBuildMode_Implementation(bool bIsInBuildMode)
+{
+    DETOUR(AFortPlayerController, ServerBroadcastPlayerChangedBuildMode_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerBroadcastPlayerChangedBuildMode"))
+        .Find("ret*")
+        .Last("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto OnPlayerChangedBuildMode = GetClass()->FindPropertyByName(FName(TEXT("OnPlayerChangedBuildMode")));
+
+    if (OnPlayerChangedBuildMode)
+        OnPlayerChangedBuildMode->ContainerPtrToValuePtr<FMulticastScriptDelegate>(this)->ProcessMulticastDelegate<UObject>(&bIsInBuildMode);
+}
+
+void AFortPlayerController::ServerRetryLocalPlaceBuildableClass_Implementation()
+{
+    DETOUR(AFortPlayerController, ServerRetryLocalPlaceBuildableClass_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerRetryLocalPlaceBuildableClass"))
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    ProcessEvent(FindFunctionChecked(FName(TEXT("ClientRetryLocalPlaceBuildableClass"))), nullptr);
+}
+
 void AFortPlayerController::ServerSuicide_Implementation()
 {
     static auto ServerSuicide = Anchor::VirtualFunction<void (*)(AFortPlayerController*)>(TEXT("AFortPlayerController::ServerSuicide_Implementation"))

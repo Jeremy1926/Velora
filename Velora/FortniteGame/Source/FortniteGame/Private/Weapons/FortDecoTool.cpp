@@ -36,6 +36,14 @@ void AFortDecoTool::SpawnDecoInternal(const TGameValue<FVector>& Location, const
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
         .Find("call [r10+0x*]")
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortDecoTool"), "ret*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x20)
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortDecoTool"), "ret*")
         .Optional()
         .InChildVTables(StaticClass()));
 
@@ -51,6 +59,13 @@ void AFortDecoTool::SpawnDecoInternal(const TGameValue<FVector>& Location, const
         .Find("call [r10+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
         .Find("call [r10+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x20)
         .Get();
 
     static auto GetDecoItemDefinitionSlot = Anchor::Slot(TEXT("AFortDecoTool::GetDecoItemDefinition"))
@@ -68,6 +83,14 @@ void AFortDecoTool::SpawnDecoInternal(const TGameValue<FVector>& Location, const
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
         .Find("call [r10+0x*]")
         .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), -0x18)
+        .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x8)
         .Find("call [rax+0x*]")
         .Get();
 
@@ -117,6 +140,11 @@ void AFortDecoTool::SpawnDecoInternal(const TGameValue<FVector>& Location, const
         .Find("call 0x*")
         .Find("test rax, rax")
         .Is("test rax, rax; jz 0x*; test r*, r*; jz 0x*; test r*, r*; jz 0x*; call 0x*")
+        .Or()
+        .At(Scanner::Virtual<const void*>(StaticClass()->GetDefaultObject(false), SpawnDecoInternalSlot, -0x18))
+        .Find("call [rax+0x*]")
+        .Find("call 0x*")
+        .Find("test rax, rax; setz *; test r*, r*; setz *; test r*, r*; setz *")
         .Get();
 
     const int32 InitializationReasonValue = TrapItemDefinition && DecoItemDefinition->IsA(TrapItemDefinition) ? TrapTool : PlacementTool;
@@ -141,6 +169,12 @@ void AFortDecoTool::FinishedSpawnAction(bool bFreeDeco)
         .Reference("mov edx, [0x*]; mov rbx, [rax+0x*]; call 0x*; xor r8d, r8d; mov rdx, rax; mov rcx, rdi; mov rax, rbx")
         .Start()
         .Is("mov [rsp+0x8], rbx; push rdi; sub rsp, 0x20; mov rax, [rcx]; mov rdi, rcx; mov edx, [0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Native(TEXT("/Script/FortniteGame.FortDecoTool:OnCarriedActorDestroyed"))
+        .Find("jmp 0x*")
+        .Target()
         .Or()
         .Event(TEXT("ClientForceCancelBuildingTool"))
         .Get();
@@ -188,6 +222,15 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Find("call [r10+0x*]")
         .LogSlot(TEXT("AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation"))
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
+        .Or()
+        .If(!DETOUR_ORIGINAL(AFortPlayerController, ServerCreateBuildingActorInternal))
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Has("test byte ptr [rax+0x*], 0x2")
         .Optional()
         .Inline());
 
@@ -304,6 +347,41 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Find("mov rcx, r*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("mov r8b, 0x1; call 0x*")
+        .Call()
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto GetAutoCreateAttachmentBuildingShapes = Anchor::Optional<void (*)(const void*, TArray<UObject*>*, bool)>(TEXT("UFortDecoItemDefinition::GetAutoCreateAttachmentBuildingShapes"))
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("mov r8b, 0x1; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto ShouldIgnoreExtraPieceCost = Anchor::Optional<bool (*)(const UFortItemDefinition*, AFortPlayerPawn*)>(TEXT("UFortDecoItemDefinition::ShouldIgnoreExtraPieceCost"))
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("call [rax+0x*]", 2)
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     static auto GetBuildingTypeFromBuildingAttachmentType = Anchor::Function<int32 (*)(EBuildingAttachmentType)>(TEXT("AFortDecoHelper::GetBuildingTypeFromBuildingAttachmentType"))
@@ -374,6 +452,7 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
         .Find("call 0x*; mov r*, eax; cmp eax, 0xe")
         .Target()
+        .Optional()
         .Get();
 
     static auto GameplayTags = Anchor::Function<const uint8* (*)()>(TEXT("UFortGlobals::GameplayTags"))
@@ -492,6 +571,17 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Find("cmp eax, 0x*; mov e*, eax")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("call [rax+0x*]", 2)
+        .Call()
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     static auto TrapExtraPieceCostIgnore = Anchor::Offset(TEXT("FFortGlobalGameplayTags::TrapExtraPieceCostIgnore"))
@@ -543,6 +633,16 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Find("call [r10+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
         .Find("mov rdx, rax; mov rcx, rbx; call 0x*")
+        .Call()
+        .Find("lea rdx, [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("call [rax+0x*]", 2)
         .Call()
         .Find("lea rdx, [rax+0x*]")
         .Disp();
@@ -610,6 +710,18 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Find("lea rdx, [rax+0x*]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("call [rax+0x*]", 2)
+        .Call()
+        .Find("lea rdx, [rax+0x*]")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     static auto FindAvailableBuildingClassForBuildingTypeAndEditModePattern = Anchor::Function<UClass** (*)(AFortPlayerController*, UClass**, int32, const TArray<UObject*>*, bool, uint8)>(TEXT("AFortPlayerController::FindAvailableBuildingClassForBuildingTypeAndEditModePattern"))
@@ -642,6 +754,16 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Find("mov [rsp+0x20], al")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("call [rax+0x*]", 2)
+        .Find("call 0x*", 2)
+        .Target()
         .Get();
 
     static auto SpawnDecoInternal = Anchor::VirtualFunction<void (*)(AFortDecoTool*, const TGameValue<FVector>*, const TGameValue<FRotator>*, ABuildingSMActor*, EBuildingAttachmentType, bool)>(TEXT("AFortDecoTool::SpawnDecoInternal"))
@@ -655,6 +777,13 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
         .Find("call [r10+0x*]; add rsp, 0x*")
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
         .Find("call [r10+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x20)
         .Optional()
         .Get();
 
@@ -682,7 +811,10 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
     auto& Shapes = *AutoCreateAttachmentBuildingShapes->ContainerPtrToValuePtr<FScriptArray>(DecoItemDefinition);
     const int32 ShapeSize = AutoCreateAttachmentBuildingShapes->GetInner()->GetSize();
 
-    for (int32 Index = 0; Index < Shapes.Num(); Index++)
+    if (GetAutoCreateAttachmentBuildingShapes)
+        GetAutoCreateAttachmentBuildingShapes(&Shapes, &AllowedShapes, true);
+
+    for (int32 Index = 0; !GetAutoCreateAttachmentBuildingShapes && Index < Shapes.Num(); Index++)
     {
         auto Shape = (const uint8*)Shapes.GetData() + Index * ShapeSize;
 
@@ -693,14 +825,20 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
     if (!AllowedShapes.Num())
         return;
 
-    const int32 BuildingType = GetBuildingTypeFromBuildingAttachmentType(InBuildingAttachmentType);
-
     static auto None = (int32)StaticEnum<EFortBuildingType>()->GetValueByName(FName(TEXT("EFortBuildingType::None")));
+
+    const uint8 AttachmentType = (uint8)InBuildingAttachmentType;
+    int32 BuildingType = None;
+
+    if (GetBuildingTypeFromBuildingAttachmentType)
+        BuildingType = GetBuildingTypeFromBuildingAttachmentType(InBuildingAttachmentType);
+    else if (AttachmentType <= 7 && ((0xC7 >> AttachmentType) & 1))
+        BuildingType = (int32)(AttachmentType == 1 ? EFortBuildingType::Wall : EFortBuildingType::Floor);
 
     if (BuildingType == None)
         return;
 
-    const bool bIgnoreCostCheck = DoesItemDefinitionHaveGameplayTag(DecoItemDefinition, GameplayTags() + TrapExtraPieceCostIgnore);
+    const bool bIgnoreCostCheck = ShouldIgnoreExtraPieceCost ? ShouldIgnoreExtraPieceCost(DecoItemDefinition, PlayerController->GetMyFortPawn()) : DoesItemDefinitionHaveGameplayTag(DecoItemDefinition, GameplayTags() + TrapExtraPieceCostIgnore);
 
     UClass* BuildingClass = nullptr;
     FindAvailableBuildingClassForBuildingTypeAndEditModePattern(PlayerController, &BuildingClass, BuildingType, &AllowedShapes, bIgnoreCostCheck, *AutoCreateAttachmentBuildingResourceType->ContainerPtrToValuePtr<uint8>(DecoItemDefinition));
@@ -833,6 +971,19 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
             .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
             .Find("call 0x*; test rax, rax; jz 0x*; mov r*, r*; mov r*, r*; mov r*, r*; call 0x*")
             .Target()
+            .Or()
+            .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+            .Has("call [r11+0x*]")
+            .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+            .Find("ret*")
+            .Last("call [r10+0x*]")
+            .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool_ContextTrap"), 0x30)
+            .Find("call 0x*; test eax, eax; jz 0x*")
+            .Call()
+            .Find("call [rax+0x*]")
+            .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
+            .Find("call 0x*; test rax, rax; jz 0x*; mov rcx, rax; mov rdx, r*; mov r8, r*; call 0x*")
+            .Target()
             .Get();
 
         static auto GetExistingBuildingInGridLocation = Anchor::Function<ABuildingSMActor* (*)(UObject*, const ABuildingSMActor*, const TGameValue<FVector>*)>(TEXT("UBuildingStructuralSupportSystem::GetExistingBuildingInGridLocation"))
@@ -945,6 +1096,21 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
             .Find("jz 0x*")
             .Find("call 0x*")
             .Target()
+            .Or()
+            .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+            .Has("call [r11+0x*]")
+            .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+            .Find("ret*")
+            .Last("call [r10+0x*]")
+            .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool_ContextTrap"), 0x30)
+            .Find("call 0x*; test eax, eax; jz 0x*")
+            .Call()
+            .Find("call [rax+0x*]")
+            .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
+            .Find("call 0x*; test rax, rax; jz 0x*; mov rcx, rax; mov rdx, r*; mov r8, r*; call 0x*")
+            .Find("jz 0x*")
+            .Find("call 0x*")
+            .Target()
             .Get();
 
         auto StructuralSupportSystem = GetCurrent(this);
@@ -962,6 +1128,60 @@ void AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation(const TGameV
     }
 
     SpawnDecoInternal(this, &GameLocation, &GameRotation, Building, InBuildingAttachmentType, false);
+}
+
+void AFortDecoTool::ServerCreateBuildingAndSpawnDecoFacing_Implementation(const TGameValue<FVector>& BuildingLocation, EFortCardinalDirection BuildingDirection, const TGameValue<FVector>& Location, const TGameValue<FRotator>& Rotation, EBuildingAttachmentType InBuildingAttachmentType, bool bSpawnDecoOnExtraPiece, const TGameValue<FVector>& BuildingExtraPieceLocation)
+{
+    DETOUR(AFortDecoTool, ServerCreateBuildingAndSpawnDecoFacing_Implementation, Anchor::Hook(TEXT("AFortDecoTool::ServerCreateBuildingAndSpawnDeco_Implementation"), &AFortDecoTool::ServerCreateBuildingAndSpawnDecoFacing_Implementation)
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r11+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortDecoTool"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto CreateBuildingAndSpawnDecoInternal = Anchor::VirtualFunction<void (*)(AFortDecoTool*, const TGameValue<FVector>*, const TGameValue<FRotator>*, const TGameValue<FVector>*, const TGameValue<FRotator>*, EBuildingAttachmentType, bool, const TGameValue<FVector>*)>(TEXT("AFortDecoTool::CreateBuildingAndSpawnDecoInternal"))
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Get();
+
+    FRotator BuildingRotation(0.0f, 0.0f, 0.0f);
+
+    switch (BuildingDirection)
+    {
+    case EFortCardinalDirection::North:
+        BuildingRotation.Yaw = -90.0f;
+        break;
+    case EFortCardinalDirection::South:
+        BuildingRotation.Yaw = 90.0f;
+        break;
+    case EFortCardinalDirection::West:
+        BuildingRotation.Yaw = 180.0f;
+        break;
+    }
+
+    const TGameValue<FRotator> GameBuildingRotation(BuildingRotation);
+
+    CreateBuildingAndSpawnDecoInternal(this, &BuildingLocation, &GameBuildingRotation, &Location, &Rotation, InBuildingAttachmentType, bSpawnDecoOnExtraPiece, &BuildingExtraPieceLocation);
+}
+
+void AFortDecoTool::ServerSpawnDeco_Implementation(const TGameValue<FVector>& Location, const TGameValue<FRotator>& Rotation, ABuildingSMActor* AttachedActor, EBuildingAttachmentType InBuildingAttachmentType)
+{
+    DETOUR(AFortDecoTool, ServerSpawnDeco_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortDecoTool"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    SpawnDecoInternal(Location, Rotation, AttachedActor, InBuildingAttachmentType, false);
 }
 
 AFortPlayerController* AFortDecoTool::GetPlayerController() const
@@ -997,6 +1217,15 @@ AFortPlayerController* AFortDecoTool::GetPlayerController() const
         .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
         .Find("call [r10+0x*]; add rsp, 0x*")
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
         .Find("call 0x*")
         .Target()
         .Get();
@@ -1035,6 +1264,14 @@ UFortItemDefinition* AFortDecoTool::GetDecoItemDefinition() const
         .Find("call [r10+0x*]; add rsp, 0x*")
         .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
         .Find("call [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Has("call [r11+0x*]")
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerSpawnDeco"))
+        .Find("ret*")
+        .Last("call [r10+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortDecoTool"), 0x30)
+        .Find("call [rax+0x*]")
         .Get();
 
     return GetDecoItemDefinition(this);

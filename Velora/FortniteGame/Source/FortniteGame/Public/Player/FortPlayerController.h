@@ -181,6 +181,10 @@ public:
 
     void ServerPlayEmoteItem_Implementation(UFortMontageItemDefinitionBase* EmoteAsset);
 
+    void ServerBroadcastPlayerChangedBuildMode_Implementation(bool bIsInBuildMode);
+
+    void ServerRetryLocalPlaceBuildableClass_Implementation();
+
     void ServerSuicide_Implementation();
 
     void SetViewTargetAndNotifyClient(AActor* NewViewTarget, FViewTargetTransitionParams TransitionParams);
