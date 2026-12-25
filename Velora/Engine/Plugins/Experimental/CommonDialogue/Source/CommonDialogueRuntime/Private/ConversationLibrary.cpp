@@ -57,6 +57,46 @@ UConversationInstance* UConversationLibrary::StartConversation(FGameplayTag Conv
     return ConversationInstance;
 }
 
+const uint8* UConversationLibrary::GetStrippedStartConversation()
+{
+    static auto StrippedStartConversation = Anchor::Address()
+        .If(UConversationInstance::HasServerLayout())
+        .Native(TEXT("/Script/FortniteGame.FortNonPlayerConversationParticipantComponent:StartConversation"))
+        .FieldHas("add *, %x", UFortNonPlayerConversationParticipantComponent::StaticClass() ? UFortNonPlayerConversationParticipantComponent::StaticClass()->FindPropertyByName(FName(TEXT("InteractorParticipantTag"))) : nullptr)
+        .Find("call 0x*; test rax, rax; jz 0x*; cmp byte ptr [rax+0x*], 0x0")
+        .Target()
+        .Get();
+
+    return StrippedStartConversation;
+}
+
+UConversationInstance* UConversationLibrary::StartConversationByReference(const void* ConversationEntryTag, AActor* Instigator, const void* InstigatorTag, AActor* Target, const void* TargetTag, UClass* const* ConversationInstanceClass)
+{
+    DETOUR(UConversationLibrary, StartConversationByReference, Anchor::Hook()
+        .Native(TEXT("/Script/FortniteGame.FortNonPlayerConversationParticipantComponent:StartConversation"))
+        .AtCallsTo(GetStrippedStartConversation()), Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortInteractInterface:ServerOnAttemptInteract"))
+        .Find("setnz *; add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), TEXT("/Script/FortniteGame.FortInteractInterface"))
+        .AtCallsTo(GetStrippedStartConversation()), Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortInteractInterface:ServerOnAttemptInteract"))
+        .Find("setnz *; add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__BuildingGameplayActorConversationCompatible"), TEXT("/Script/FortniteGame.FortInteractInterface"))
+        .AtCallsTo(GetStrippedStartConversation()), Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortInteractInterface:ServerOnAttemptInteract"))
+        .Find("setnz *; add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__BuildingProp_ConversationCompatible"), TEXT("/Script/FortniteGame.FortInteractInterface"))
+        .AtCallsTo(GetStrippedStartConversation()));
+
+    if (auto ParticipantComponent = Target ? Target->FindComponentByClass<UFortNonPlayerConversationParticipantComponent>() : nullptr)
+        ParticipantComponent->InitializeServices();
+
+    return StartConversation(TGameLayout<FGameplayTag>::Load(ConversationEntryTag), Instigator, TGameLayout<FGameplayTag>::Load(InstigatorTag), Target, TGameLayout<FGameplayTag>::Load(TargetTag));
+}
+
 void UConversationLibrary::execStartConversation(FFrame& Stack, void* const Z_Param__Result)
 {
     DETOUR(UConversationLibrary, execStartConversation, Anchor::Hook()
