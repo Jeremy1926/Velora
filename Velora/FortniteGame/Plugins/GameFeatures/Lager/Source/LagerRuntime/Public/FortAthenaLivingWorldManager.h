@@ -533,7 +533,7 @@ public:
 
     static bool GetAISpawnerDataCullDistance(UClass* AISpawnerDataClass, float& OutCullDistance);
 
-    int32 PreRegisterInDensityGrids(const FVector& Location, float DensityRange, float DensityValue, FEventRuntimeSpawnData::FActorDescription& ActorDescription, TArray<uint64, TInlineAllocator<1>>& OutTagPreRegistrationHandles);
+    int32 PreRegisterInDensityGrids(const FVector& Location, float DensityRange, float DensityValue, FEventRuntimeSpawnData::FActorDescription& ActorDescription, UFortAthenaLivingWorldEncounterInstance* EncounterInstance, TArray<uint64, TInlineAllocator<1>>& OutTagPreRegistrationHandles);
 
     void RemovePreRegistrationFromDensityGrids(FPendingActorSpawnEventRequest::FActorInfo& ActorInfo, UFortAthenaLivingWorldEncounterInstance* EncounterInstance);
 

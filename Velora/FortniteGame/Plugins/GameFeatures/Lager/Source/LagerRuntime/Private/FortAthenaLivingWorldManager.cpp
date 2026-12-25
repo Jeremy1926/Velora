@@ -5470,7 +5470,7 @@ bool UFortAthenaLivingWorldManager::GetAISpawnerDataCullDistance(UClass* AISpawn
     return true;
 }
 
-int32 UFortAthenaLivingWorldManager::PreRegisterInDensityGrids(const FVector& Location, float DensityRange, float DensityValue, FEventRuntimeSpawnData::FActorDescription& ActorDescription, TArray<uint64, TInlineAllocator<1>>& OutTagPreRegistrationHandles)
+int32 UFortAthenaLivingWorldManager::PreRegisterInDensityGrids(const FVector& Location, float DensityRange, float DensityValue, FEventRuntimeSpawnData::FActorDescription& ActorDescription, UFortAthenaLivingWorldEncounterInstance* EncounterInstance, TArray<uint64, TInlineAllocator<1>>& OutTagPreRegistrationHandles)
 {
     for (int32 Index = 0; Index < ActorDescription.TagDensityRegistrations.Num(); Index++)
     {
@@ -5488,6 +5488,10 @@ int32 UFortAthenaLivingWorldManager::PreRegisterInDensityGrids(const FVector& Lo
     }
 
     auto ActorDensityGrid = GetActorDensityGrid();
+    auto ActorDensityReservoir = EncounterInstance && (HasPairLookups() || HasValueLookups()) ? EncounterInstance->GetActorDensityReservoir() : nullptr;
+
+    if (ActorDensityGrid && ActorDensityReservoir)
+        ActorDensityGrid->UpdateActorDensityValue(ActorDensityReservoir, FMath::Max(0.0f, ActorDensityGrid->GetActorDensityValue(ActorDensityReservoir) - DensityValue));
 
     return ActorDensityGrid ? ActorDensityGrid->PreRegisterActor(Location, DensityRange, DensityValue) : INDEX_NONE;
 }
@@ -5721,7 +5725,7 @@ void UFortAthenaLivingWorldManager::ProcessEventRequest(FEventRequest& EventRequ
         ActorInfo.ActorClass = ActorClass;
         ActorInfo.RequestID = INDEX_NONE;
         ActorInfo.Index = Index;
-        ActorInfo.PreRegistrationHandle = PreRegisterInDensityGrids(Location, DensityRange, ActorDescription.GetDensityValue(), ActorDescription, ActorInfo.TagPreRegistrationHandles);
+        ActorInfo.PreRegistrationHandle = PreRegisterInDensityGrids(Location, DensityRange, ActorDescription.GetDensityValue(), ActorDescription, EventRequest.EncounterInstance, ActorInfo.TagPreRegistrationHandles);
 
         if (Config::bLogLivingWorld && ActorInfo.PreRegistrationHandle == INDEX_NONE)
             UE_LOG(LogVelora, Log, TEXT("LivingWorld request %d actor %d: no density slot at %.0f %.0f %.0f, range %.0f, value %.2f"), EventRequest.RequestID, Index, Location.X, Location.Y, Location.Z, DensityRange, ActorDescription.GetDensityValue());

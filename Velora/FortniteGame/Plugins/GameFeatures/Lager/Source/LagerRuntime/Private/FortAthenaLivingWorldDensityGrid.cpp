@@ -529,6 +529,20 @@ void FFortAthenaLivingWorldDensityGrid::RemoveActor(AActor* InActor)
 
 float FFortAthenaLivingWorldDensityGrid::GetActorDensityValue(AActor* InActor)
 {
+    static auto GetActorDataIndex = Anchor::Optional<int32 (*)(FFortAthenaLivingWorldDensityGrid*, AActor*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetActorDataIndex"))
+        .At((const void*)UFortAthenaLivingWorldManager::GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir())
+        .Find("mov rcx, r*; mov rdx, r*; call 0x*; cmp eax, 0xffffffff; jz 0x*; mov eax, eax")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (GetActorDataIndex && HasEventRuntimeAnchors())
+    {
+        int32 ActorDataIndex = GetActorDataIndex(this, InActor);
+
+        return GetEventRuntimeAnchors().GetPreRegistrationDensityValue(this, &ActorDataIndex);
+    }
+
     static auto NativeGetActorDensityValue = Anchor::Function<float (*)(FFortAthenaLivingWorldDensityGrid*, AActor*)>(TEXT("FFortAthenaLivingWorldDensityGrid::GetActorDensityValue"))
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnSpawnedActorDestroy"))
         .Find("mov rcx, r14; mov rdi, rdx; call 0x*")
@@ -594,6 +608,12 @@ void FFortAthenaLivingWorldDensityGrid::UpdateActorDensityValue(AActor* InActor,
         .Or()
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnSpawnedActorDestroy"))
         .Find("mov rcx, r12; mov rdx, [rdx+0x*]; movaps xmm2, xmm0; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(UFortAthenaLivingWorldManager::HasPairLookups() || UFortAthenaLivingWorldManager::HasValueLookups())
+        .At((const void*)UFortAthenaLivingWorldManager::GetRemovePreRegistrationFromDensityGridAndUpdateDensityReservoir())
+        .Find("movaps xmm2, xmm*; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
