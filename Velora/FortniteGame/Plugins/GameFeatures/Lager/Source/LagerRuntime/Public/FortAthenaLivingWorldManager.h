@@ -188,17 +188,31 @@ public:
     {
         struct FActorDescription
         {
+            static int32 GetTypeSize();
+
+            static int32 GetDensityValueOffset();
+
+            uint8 GetSpawnAroundEnvironmentQueryRunMode();
+
+            float GetDensityValue();
+
+            float GetDensityRangeOverride();
+
+            bool GetbSpawnAroundDefaultPoint();
+
+            bool GetbUpdateDefaultPosition();
+
+            bool GetbSharePreviousActorEQSResult();
+
             TArray<UClass*, TInlineAllocator<1>> SpawnerDataClasses;
             TArray<uint8> TagDensityRegistrations;
             uint8 Pad28[0x10];
             int32 PrefabGuid[4];
             UClass* ActorClass;
             FWeakObjectPtr SpawnAroundEnvironmentQuery;
-            uint8 Pad58[0x20];
-            float DensityValue;
-            float DensityRangeOverride;
-            bool bSpawnAroundDefaultPoint;
         };
+
+        FActorDescription& GetActorDescription(int32 Index);
 
         TArray<FActorDescription> ActorDescriptions;
         uint8 Pad10[0x10];
@@ -336,6 +350,18 @@ public:
 
     static const uint8* GetDestroyEncounterSpawnedActors();
 
+    static bool HasBudgetResults();
+
+    int32 GetCategoryActorBudget(FFortAthenaLivingWorldCategory* Category, FCategoryRuntime* CategoryRuntime);
+
+    static int32 GetCategoryEventInstanceBudget(FFortAthenaLivingWorldCategory* Category, FCategoryRuntime* CategoryRuntime);
+
+    static int32 GetEventActorBudget(FFortAthenaLivingWorldEvent* Event, FEventRuntime* EventRuntime, int32 SafeZonePhase);
+
+    static int32 GetEventInstanceBudget(FFortAthenaLivingWorldEvent* Event, FEventRuntime* EventRuntime, int32 SafeZonePhase);
+
+    static int32 GetEncounterEventRuntimesOffset();
+
     void TickEventRuntimes(float DeltaTime);
 
     void ReleasePendingEventInstances();
@@ -423,6 +449,10 @@ public:
     static int32 GetEventInstancesOffset();
 
     static int32 GetPendingActorSpawnEventRequestsOffset();
+
+    static int32 GetPendingEventRequestsOffset();
+
+    static int32 GetOnSpawnedActorFailedSlot();
 
     static void LivingWorldManagerRegisterPointProvider(AActor* PointProvider);
 
