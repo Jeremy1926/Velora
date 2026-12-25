@@ -203,6 +203,11 @@ TSharedPtr<FRepLayout, ESPMode::ThreadSafe> UNetDriver::GetFunctionRepLayout(UFu
     static auto GetFunctionRepLayout = Anchor::Function<void (*)(UNetDriver*, TSharedPtr<FRepLayout, ESPMode::ThreadSafe>*, UFunction*)>(TEXT("UNetDriver::GetFunctionRepLayout"))
         .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
         .Start()
+        .Find("call 0x*; mov dword ptr [rsp+0x*], 0x0; mov eax, [r*+0x*]")
+        .Target()
+        .Or()
+        .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
+        .Start()
         .Find("call [rax+0x*]; test al, al; jnz 0x*")
         .Find("call 0x*")
         .Target()
@@ -1067,6 +1072,9 @@ ENetMode UNetDriver::GetNetMode() const
 bool UNetDriver::IsLevelInitializedForActor(const AActor* InActor, const UNetConnection* InConnection) const
 {
     static auto IsLevelInitializedForActor = Anchor::VirtualFunction<bool (*)(const UNetDriver*, const AActor*, const UNetConnection*)>(TEXT("UNetDriver::IsLevelInitializedForActor"))
+        .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
+        .Last("call [*]; test al, al")
+        .Or()
         .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
         .Start()
         .Find("call [*]; test al, al")
