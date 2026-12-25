@@ -907,12 +907,18 @@ void AFortGameStateAthena::SetCurrentPlaylistName(FName PlaylistName)
     auto GameMode = World ? Cast<AFortGameModeAthena>(World->GetAuthGameMode()) : nullptr;
 
     if (!GameMode || !GameMode->GetPlaylistManager())
+    {
+        UE_LOG(LogVelora, Error, TEXT("No playlist manager for playlist %s"), *PlaylistName.ToString());
         return;
+    }
 
     auto NewPlaylist = GameMode->GetPlaylistManager()->GetAthenaPlaylist(PlaylistName);
 
     if (!NewPlaylist)
+    {
+        UE_LOG(LogVelora, Error, TEXT("Could not find playlist %s"), *PlaylistName.ToString());
         return;
+    }
 
     if (PlaylistInfo)
     {
