@@ -249,6 +249,8 @@ public:
 
         float GetTotalFilterWeight();
 
+        UObject* GetEventData();
+
         bool RequiresPointProviders();
 
         void* GetSpawnerDataFilter();

@@ -2645,6 +2645,14 @@ float UFortAthenaLivingWorldManager::FEventDataRuntime::GetTotalFilterWeight()
     return TotalFilterWeight;
 }
 
+UObject* UFortAthenaLivingWorldManager::FEventDataRuntime::GetEventData()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldEventDataRuntime"));
+    static auto EventDataProperty = Struct ? Struct->FindPropertyByName(FName(TEXT("EventData"))) : nullptr;
+
+    return EventDataProperty ? *EventDataProperty->ContainerPtrToValuePtr<UObject*>(this) : EventData.Get();
+}
+
 bool UFortAthenaLivingWorldManager::FEventDataRuntime::RequiresPointProviders()
 {
     return GetbRequirePointProvidersOffset() <= 0 || *((uint8*)this + GetbRequirePointProvidersOffset());
@@ -4926,11 +4934,11 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
 
             alignas(8) uint8 PointFilter[0x40] = {};
 
-            ConstructPointProviderFilterRules((FFortAthenaLivingWorldPointProviderFilterRules*)PointFilter, this, Event, EventDataRuntime->EventData.Get(), ActorCount, DensityForActors, SpawnData->DensityRange);
+            ConstructPointProviderFilterRules((FFortAthenaLivingWorldPointProviderFilterRules*)PointFilter, this, Event, EventDataRuntime->GetEventData(), ActorCount, DensityForActors, SpawnData->DensityRange);
 
             PointProvider = GetRandomPointProviderFromEventDataRuntime(EventDataRuntime, *(FFortAthenaLivingWorldPointProviderFilterRules*)PointFilter, StartIndices.IsValidIndex(SpawnDataIndex) ? StartIndices[SpawnDataIndex] : INDEX_NONE);
 
-            if (Config::bLogLivingWorld && !PointProvider.GetObject() && !NoProviderEventDatas.Contains(EventDataRuntime->EventData.Get()))
+            if (Config::bLogLivingWorld && !PointProvider.GetObject() && !NoProviderEventDatas.Contains(EventDataRuntime->GetEventData()))
             {
                 static FGameplayTagQuery EmptyTagQuery;
 
@@ -4939,7 +4947,7 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
                 for (auto& RuntimePointProvider : EventDataRuntime->PointProviders)
                     EnabledCount += IsActivePointProvider(RuntimePointProvider, EmptyTagQuery, *(FFortAthenaLivingWorldPointProviderFilterRules*)PointFilter) ? 1 : 0;
 
-                UE_LOG(LogVelora, Log, TEXT("LivingWorld no provider for %s: %d providers in the event, %d of them enabled, %d filter entries, %d actors, density range %.0f"), EventDataRuntime->EventData.Get() ? *EventDataRuntime->EventData.Get()->GetName() : TEXT("None"), EventDataRuntime->PointProviders.Num(), EnabledCount, EventDataRuntime->FilterEntries.Num(), ActorCount, SpawnData->DensityRange);
+                UE_LOG(LogVelora, Log, TEXT("LivingWorld no provider for %s: %d providers in the event, %d of them enabled, %d filter entries, %d actors, density range %.0f"), EventDataRuntime->GetEventData() ? *EventDataRuntime->GetEventData()->GetName() : TEXT("None"), EventDataRuntime->PointProviders.Num(), EnabledCount, EventDataRuntime->FilterEntries.Num(), ActorCount, SpawnData->DensityRange);
             }
         }
 
@@ -4965,7 +4973,7 @@ void UFortAthenaLivingWorldManager::GenerateEventRequests(UFortAthenaLivingWorld
         {
             UObject* EventData;
             int32 ActorCount;
-        } RequestedEvent{ EventRuntime->GetEventDataRuntime(SpawnData->EventDataRuntimeIndex).EventData.Get(), ActorCount };
+        } RequestedEvent{ EventRuntime->GetEventDataRuntime(SpawnData->EventDataRuntimeIndex).GetEventData(), ActorCount };
 
         if (bHasPointProvider && GetOnSpawnedActorFailedSlot() > 0)
             (*(void (***)(void*, void*))PointProvider.GetInterface())[GetOnSpawnedActorFailedSlot() / sizeof(void*) + 2](PointProvider.GetInterface(), &RequestedEvent);
@@ -5052,7 +5060,7 @@ void UFortAthenaLivingWorldManager::CancelEventRequest(const FEventRequest& Even
     if (PointProviderInterface && GetOnSpawnedActorFailedSlot() > 0 && OnEventFinishedSlot > 0)
     {
         auto EventRuntime = FindEventRuntime(EventRequest.Event, EventRequest.EncounterInstance);
-        auto EventData = EventRuntime && EventRequest.SpawnData ? EventRuntime->GetEventDataRuntime(EventRequest.SpawnData->EventDataRuntimeIndex).EventData.Get() : nullptr;
+        auto EventData = EventRuntime && EventRequest.SpawnData ? EventRuntime->GetEventDataRuntime(EventRequest.SpawnData->EventDataRuntimeIndex).GetEventData() : nullptr;
 
         for (int32 Index = 0; Index < EventRequest.ActorCount; Index++)
             (*(void (***)(void*, UObject**))PointProviderInterface)[GetOnSpawnedActorFailedSlot() / sizeof(void*)](PointProviderInterface, &EventData);
@@ -5615,7 +5623,7 @@ void UFortAthenaLivingWorldManager::ProcessEventRequest(FEventRequest& EventRequ
             TGameValue<FVector> GameLocation(Location);
             TGameValue<FRotator> GameRotation(Rotation);
 
-            ConstructPointProviderFilterRules((FFortAthenaLivingWorldPointProviderFilterRules*)PointFilter, this, Event, EventDataRuntime->EventData.Get(), RemainingActorCount, DensityForActors, DensityRange);
+            ConstructPointProviderFilterRules((FFortAthenaLivingWorldPointProviderFilterRules*)PointFilter, this, Event, EventDataRuntime->GetEventData(), RemainingActorCount, DensityForActors, DensityRange);
 
             if (!(*(bool (***)(void*, void*, TGameValue<FVector>*, TGameValue<FRotator>*, void*))PointProviderInterface)[(GetFiltersTagsSlot - sizeof(void*)) / sizeof(void*)](PointProviderInterface, PointFilter, &GameLocation, &GameRotation, nullptr))
             {
@@ -5719,7 +5727,7 @@ void UFortAthenaLivingWorldManager::ProcessEventRequest(FEventRequest& EventRequ
             EQSSpawn.SpawnerDataClass = SpawnerDataClass;
             EQSSpawn.ActorClass = ActorClass;
             EQSSpawn.EnvironmentQuery = EnvironmentQueries[Index];
-            EQSSpawn.EventData = EventDataRuntime->EventData.Get();
+            EQSSpawn.EventData = EventDataRuntime->GetEventData();
             EQSSpawn.DefaultPosition = DefaultLocation;
             EQSSpawn.DefaultRotation = DefaultRotation;
             EQSSpawn.EventRequestID = EventRequest.RequestID;
@@ -5733,7 +5741,7 @@ void UFortAthenaLivingWorldManager::ProcessEventRequest(FEventRequest& EventRequ
         }
         else
         {
-            const int32 RequestID = RequestSpawnToAISpawnerSystem(AISpawner, Locations[Index], Rotations[Index], SpawnerDataClass, ActorClass, EventDataRuntime->EventData.Get(), SpawnedActor, bCompleted);
+            const int32 RequestID = RequestSpawnToAISpawnerSystem(AISpawner, Locations[Index], Rotations[Index], SpawnerDataClass, ActorClass, EventDataRuntime->GetEventData(), SpawnedActor, bCompleted);
 
             PendingActorSpawnRequests[PendingRequestIndex].ActorInfos[Index].RequestID = RequestID;
 
