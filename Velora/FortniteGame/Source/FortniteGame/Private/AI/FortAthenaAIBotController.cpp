@@ -486,6 +486,11 @@ void AFortAthenaAIBotController::ApplyCharacterCustomization(const FFortAthenaLo
         .Or()
         .FieldPattern("? 8B D9 ? 83 B9 %o 00 74 ? ? 85 D2", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("PlayerBotPawn"))) : nullptr)
         .Start()
+        .Or()
+        .String(TEXT("[%s] on %s... there is no Character in the cosmetic loadout! (Component: %s)"))
+        .Last("mov rcx, r*; mov rdx, r*; xor r8d, r8d; xor r9d, r9d; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Optional()
         .Inline());
 
