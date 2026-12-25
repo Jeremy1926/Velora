@@ -1545,7 +1545,14 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SetStormDamagePaused(bo
 
 bool& UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetStormDamagePaused()
 {
+    static TWeakObjectPtr<UFortGameStateComponent_BattleRoyaleGamePhaseLogic> PausedComponent;
     static bool bStormDamagePaused = false;
+
+    if (PausedComponent.Get() != this)
+    {
+        PausedComponent = this;
+        bStormDamagePaused = false;
+    }
 
     return bStormDamagePaused;
 }
