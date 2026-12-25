@@ -18,13 +18,18 @@
 FFortAthenaLivingWorldPointProviderFilterRules::FFortAthenaLivingWorldPointProviderFilterRules(bool bOnlyInSafeZone, bool bCheckForActorDensity, int32 ExpectedSpawnCount)
     : Data{}
 {
-    if (HasEventRules())
-        *(int32*)(Data + 0x10) = ExpectedSpawnCount;
-    else if (GetFlagsOffset())
-        *(int32*)Data = ExpectedSpawnCount;
+    if (HasExpectedSpawnCount())
+        GetDensityRules().ExpectedSpawnCount = ExpectedSpawnCount;
 
-    Data[HasDensityRules() ? GetPlayerDistanceOffset() + 0x9 : GetFlagsOffset()] = bOnlyInSafeZone;
-    Data[HasDensityRules() ? GetPlayerDistanceOffset() + 0xC : GetFlagsOffset() + 1] = bCheckForActorDensity;
+    if (HasDensityRules())
+    {
+        GetPlayerDistanceRules().bOnlyInSafeZone = bOnlyInSafeZone;
+        GetPlayerDistanceRules().bCheckForActorDensity = bCheckForActorDensity;
+        return;
+    }
+
+    GetSafeZoneRules().bOnlyInSafeZone = bOnlyInSafeZone;
+    GetSafeZoneRules().bCheckForActorDensity = bCheckForActorDensity;
 }
 
 FFortAthenaLivingWorldPointProviderFilterRules::FFortAthenaLivingWorldPointProviderFilterRules(FFortAthenaLivingWorldEvent* Event, UFortAthenaLivingWorldEventData* EventData, int32 ExpectedSpawnCount, float DensityComputationRange, float MaxActorDensity)
@@ -34,8 +39,8 @@ FFortAthenaLivingWorldPointProviderFilterRules::FFortAthenaLivingWorldPointProvi
         return;
 
     const int32 NumActorDescriptions = EventData ? FMath::Min(ExpectedSpawnCount, EventData->GetActorDescriptions().Num()) : 0;
-    auto DensityRules = Data + (HasEventRules() ? 0x10 : 0x0);
-    auto PlayerDistanceRules = Data + GetPlayerDistanceOffset();
+    auto& DensityRules = GetDensityRules();
+    auto& PlayerDistanceRules = GetPlayerDistanceRules();
     float DensityCostOfEvent = 0.0f;
 
     for (int32 Index = 0; Index < NumActorDescriptions; Index++)
@@ -45,22 +50,26 @@ FFortAthenaLivingWorldPointProviderFilterRules::FFortAthenaLivingWorldPointProvi
         DensityCostOfEvent += ActorDensityValue ? ActorDensityValue->GetValueAtLevel(0.0f) : 0.0f;
     }
 
-    *(float*)(DensityRules + 0x4) = DensityCostOfEvent;
-    *(float*)(DensityRules + 0x8) = DensityComputationRange;
-    *(float*)PlayerDistanceRules = Event->GetMinDistanceToPlayer();
-    *(float*)(PlayerDistanceRules + 0x4) = Event->GetMaxDistanceToPlayer();
-    PlayerDistanceRules[0x8] = Event->GetbCanSpawnWithoutMatchingPlayerDistance();
-    PlayerDistanceRules[0xA] = Event->GetbOnlyInNextSafeZone();
-    PlayerDistanceRules[0xB] = Event->GetbOnlyInNextSafeZoneIfStormShrinking();
+    DensityRules.DensityCostOfEvent = DensityCostOfEvent;
+    DensityRules.DensityComputationRange = DensityComputationRange;
+    PlayerDistanceRules.MinDistanceToPlayer = Event->GetMinDistanceToPlayer();
+    PlayerDistanceRules.MaxDistanceToPlayer = Event->GetMaxDistanceToPlayer();
+    PlayerDistanceRules.bCanSpawnWithoutMatchingPlayerDistance = Event->GetbCanSpawnWithoutMatchingPlayerDistance();
+    PlayerDistanceRules.bOnlyInNextSafeZone = Event->GetbOnlyInNextSafeZone();
+    PlayerDistanceRules.bOnlyInNextSafeZoneIfStormShrinking = Event->GetbOnlyInNextSafeZoneIfStormShrinking();
 
     if (!HasEventRules())
         return;
 
-    auto TagDensityConditions = Event->GetTagDensityConditions();
+    auto& EventFilterRules = GetEventFilterRules();
 
-    *(void**)Data = TagDensityConditions ? TagDensityConditions->GetData() : nullptr;
-    *(int32*)(Data + 0x8) = TagDensityConditions ? TagDensityConditions->Num() : 0;
-    *(float*)(Data + 0x1C) = Event->GetMaxActorDensityOverride() < 0.0f ? MaxActorDensity : FMath::Min(Event->GetMaxActorDensityOverride(), MaxActorDensity);
+    if (auto TagDensityConditions = Event->GetTagDensityConditions())
+        EventFilterRules.TagDensityConditions = TArrayView<FFortAthenaLivingWorldEventTagDensityCondition>(TagDensityConditions->GetData(), TagDensityConditions->Num());
+
+    EventFilterRules.MaxActorDensity = Event->GetMaxActorDensityOverride() < 0.0f ? MaxActorDensity : FMath::Min(Event->GetMaxActorDensityOverride(), MaxActorDensity);
+
+    if (HasEventData())
+        ((FEventDataFilterRules*)Data)->EventData = EventData;
 }
 
 UScriptStruct* FFortAthenaLivingWorldPointProviderFilterRules::StaticStruct()
@@ -70,55 +79,72 @@ UScriptStruct* FFortAthenaLivingWorldPointProviderFilterRules::StaticStruct()
     return Struct;
 }
 
-int32 FFortAthenaLivingWorldPointProviderFilterRules::GetFlagsOffset()
+bool FFortAthenaLivingWorldPointProviderFilterRules::HasExpectedSpawnCount()
 {
-    static auto FlagsOffset = StaticStruct() && StaticStruct()->GetPropertiesSize() >= (int32)(sizeof(int32) * 2) ? (int32)sizeof(int32) : 0;
+    static auto bHasExpectedSpawnCount = StaticStruct() && StaticStruct()->GetPropertiesSize() >= (int32)sizeof(FSpawnRules);
 
-    return FlagsOffset;
-}
-
-bool FFortAthenaLivingWorldPointProviderFilterRules::HasEventRules()
-{
-    static auto bHasEventRules = StaticStruct() && StaticStruct()->GetPropertiesSize() >= 0x30;
-
-    return bHasEventRules;
+    return bHasExpectedSpawnCount;
 }
 
 bool FFortAthenaLivingWorldPointProviderFilterRules::HasDensityRules()
 {
-    static auto bHasDensityRules = StaticStruct() && StaticStruct()->GetPropertiesSize() >= 0x1C;
+    static auto bHasDensityRules = StaticStruct() && StaticStruct()->GetPropertiesSize() >= (int32)sizeof(FDensityFilterRules);
 
     return bHasDensityRules;
 }
 
-int32 FFortAthenaLivingWorldPointProviderFilterRules::GetPlayerDistanceOffset()
+bool FFortAthenaLivingWorldPointProviderFilterRules::HasEventRules()
 {
-    static auto bHasEventDataName = StaticStruct() && StaticStruct()->GetPropertiesSize() >= 0x38;
+    static auto bHasEventRules = StaticStruct() && StaticStruct()->GetPropertiesSize() >= (int32)sizeof(FEventFilterRules);
 
-    return bHasEventDataName ? 0x28 : HasEventRules() ? 0x20 : 0xC;
+    return bHasEventRules;
+}
+
+bool FFortAthenaLivingWorldPointProviderFilterRules::HasEventData()
+{
+    static auto bHasEventData = StaticStruct() && StaticStruct()->GetPropertiesSize() >= (int32)sizeof(FEventDataFilterRules);
+
+    return bHasEventData;
+}
+
+FFortAthenaLivingWorldPointProviderFilterRules::FSafeZoneRules& FFortAthenaLivingWorldPointProviderFilterRules::GetSafeZoneRules() const
+{
+    return HasExpectedSpawnCount() ? ((FSpawnRules*)Data)->SafeZoneRules : *(FSafeZoneRules*)Data;
+}
+
+FFortAthenaLivingWorldPointProviderFilterRules::FEventFilterRules& FFortAthenaLivingWorldPointProviderFilterRules::GetEventFilterRules() const
+{
+    return HasEventData() ? ((FEventDataFilterRules*)Data)->EventFilterRules : *(FEventFilterRules*)Data;
+}
+
+FFortAthenaLivingWorldPointProviderFilterRules::FDensityRules& FFortAthenaLivingWorldPointProviderFilterRules::GetDensityRules() const
+{
+    return HasEventRules() ? GetEventFilterRules().DensityRules : ((FDensityFilterRules*)Data)->DensityRules;
+}
+
+FFortAthenaLivingWorldPointProviderFilterRules::FPlayerDistanceRules& FFortAthenaLivingWorldPointProviderFilterRules::GetPlayerDistanceRules() const
+{
+    return HasEventRules() ? GetEventFilterRules().PlayerDistanceRules : ((FDensityFilterRules*)Data)->PlayerDistanceRules;
 }
 
 int32 FFortAthenaLivingWorldPointProviderFilterRules::GetExpectedSpawnCount() const
 {
-    if (HasEventRules())
-        return *(const int32*)(Data + GetPlayerDistanceOffset() - 0x10);
-
-    return GetFlagsOffset() ? *(const int32*)Data : 0;
+    return HasExpectedSpawnCount() ? GetDensityRules().ExpectedSpawnCount : 0;
 }
 
 bool FFortAthenaLivingWorldPointProviderFilterRules::GetbOnlyInSafeZone() const
 {
-    return Data[HasDensityRules() ? GetPlayerDistanceOffset() + 0x9 : GetFlagsOffset()] != 0;
+    return HasDensityRules() ? GetPlayerDistanceRules().bOnlyInSafeZone : GetSafeZoneRules().bOnlyInSafeZone;
 }
 
 bool FFortAthenaLivingWorldPointProviderFilterRules::GetbCheckForActorDensity() const
 {
-    return Data[HasDensityRules() ? GetPlayerDistanceOffset() + 0xC : GetFlagsOffset() + 1] != 0;
+    return HasDensityRules() ? GetPlayerDistanceRules().bCheckForActorDensity : GetSafeZoneRules().bCheckForActorDensity;
 }
 
 void FFortAthenaLivingWorldPointProviderFilterRules::SetbCheckForActorDensity(bool bCheckForActorDensity)
 {
-    Data[HasDensityRules() ? GetPlayerDistanceOffset() + 0xC : GetFlagsOffset() + 1] = bCheckForActorDensity;
+    (HasDensityRules() ? GetPlayerDistanceRules().bCheckForActorDensity : GetSafeZoneRules().bCheckForActorDensity) = bCheckForActorDensity;
 }
 
 UScriptStruct* FFortAthenaLivingWorldPointProviderSpawnLimiter::StaticStruct()

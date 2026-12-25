@@ -1,14 +1,17 @@
 #pragma once
 
+#include "Containers/ArrayView.h"
 #include "GameplayTagContainer.h"
 #include "Math/Rotator.h"
 #include "Math/Vector.h"
+#include "UObject/WeakObjectPtr.h"
 
 class AActor;
 class UClass;
 class UFortAthenaLivingWorldEventData;
 class UScriptStruct;
 struct FFortAthenaLivingWorldEvent;
+struct FFortAthenaLivingWorldEventTagDensityCondition;
 
 enum class EPointProviderEnableResult : uint8
 {
@@ -25,13 +28,9 @@ struct FFortAthenaLivingWorldPointProviderFilterRules
 
     static UScriptStruct* StaticStruct();
 
-    static int32 GetFlagsOffset();
-
     static bool HasEventRules();
 
     static bool HasDensityRules();
-
-    static int32 GetPlayerDistanceOffset();
 
     int32 GetExpectedSpawnCount() const;
 
@@ -42,7 +41,69 @@ struct FFortAthenaLivingWorldPointProviderFilterRules
     void SetbCheckForActorDensity(bool bCheckForActorDensity);
 
 private:
-    alignas(void*) uint8 Data[0x38];
+    struct FSafeZoneRules
+    {
+        bool bOnlyInSafeZone;
+        bool bCheckForActorDensity;
+    };
+
+    struct FSpawnRules
+    {
+        int32 ExpectedSpawnCount;
+        FSafeZoneRules SafeZoneRules;
+    };
+
+    struct FDensityRules
+    {
+        int32 ExpectedSpawnCount;
+        float DensityCostOfEvent;
+        float DensityComputationRange;
+    };
+
+    struct FPlayerDistanceRules
+    {
+        float MinDistanceToPlayer;
+        float MaxDistanceToPlayer;
+        bool bCanSpawnWithoutMatchingPlayerDistance;
+        bool bOnlyInSafeZone;
+        bool bOnlyInNextSafeZone;
+        bool bOnlyInNextSafeZoneIfStormShrinking;
+        bool bCheckForActorDensity;
+    };
+
+    struct FDensityFilterRules
+    {
+        FDensityRules DensityRules;
+        FPlayerDistanceRules PlayerDistanceRules;
+    };
+
+    struct FEventFilterRules
+    {
+        TArrayView<FFortAthenaLivingWorldEventTagDensityCondition> TagDensityConditions;
+        FDensityRules DensityRules;
+        float MaxActorDensity;
+        FPlayerDistanceRules PlayerDistanceRules;
+    };
+
+    struct FEventDataFilterRules
+    {
+        FWeakObjectPtr EventData;
+        FEventFilterRules EventFilterRules;
+    };
+
+    static bool HasEventData();
+
+    static bool HasExpectedSpawnCount();
+
+    FSafeZoneRules& GetSafeZoneRules() const;
+
+    FDensityRules& GetDensityRules() const;
+
+    FPlayerDistanceRules& GetPlayerDistanceRules() const;
+
+    FEventFilterRules& GetEventFilterRules() const;
+
+    alignas(void*) uint8 Data[sizeof(FEventDataFilterRules)];
 };
 
 struct FFortAthenaLivingWorldPointProviderSpawnLimiter
