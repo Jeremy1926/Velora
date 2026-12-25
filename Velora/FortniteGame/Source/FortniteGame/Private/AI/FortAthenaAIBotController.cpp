@@ -446,6 +446,9 @@ bool AFortAthenaAIBotController::WouldItemFitInBotInventory(UFortWorldItem* Item
         .Or()
         .FieldPattern("88 06 ? 83 BF %o 00 0F 84", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("CachedAIServicePlayerBots"))) : nullptr)
         .Start()
+        .Or()
+        .FieldPattern("88 03 ? 39 A7 %o 0F 84", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("CachedAIServicePlayerBots"))) : nullptr)
+        .Start()
         .Get();
 
     if (!WouldItemFitInBotInventory)
