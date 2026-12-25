@@ -63,6 +63,10 @@ bool FField::IsClassEncoded()
         .Find("call 0x*; mov e*, 0x*; ror r*, 0x*; sub r*, r*; cmp r*, rax")
         .Last("mov r*, [r*+0x*]")
         .Decoded()
+        .Or()
+        .Exec(TEXT("/Script/Engine.KismetArrayLibrary:Array_Length"))
+        .Find("mov r*, [r*+0x88]; mov r*, [r*+0x*]")
+        .Find("test ?l, 0x1")
         .Get();
 
     return bEncoded;
