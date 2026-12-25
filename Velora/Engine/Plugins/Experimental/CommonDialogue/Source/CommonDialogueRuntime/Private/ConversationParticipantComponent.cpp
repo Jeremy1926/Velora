@@ -65,11 +65,15 @@ void UConversationParticipantComponent::ServerNotifyConversationEnded(UConversat
 {
     AActor* Owner = GetOwner();
 
-    if (!Owner || !Owner->HasAuthority() || !Conversation || GetAuth_CurrentConversation() != Conversation)
+    auto& Conversations = GetAuth_Conversations();
+
+    if (!Owner || !Owner->HasAuthority() || !Conversation || !Conversations.Contains(Conversation))
         return;
 
-    GetAuth_CurrentConversation() = nullptr;
-    GetAuth_Conversations().RemoveSingle(Conversation);
+    Conversations.RemoveSingle(Conversation);
+
+    if (GetAuth_CurrentConversation() == Conversation)
+        GetAuth_CurrentConversation() = Conversations.Num() > 0 ? Conversations[Conversations.Num() - 1] : nullptr;
 
     GetConversationsActive()--;
 
