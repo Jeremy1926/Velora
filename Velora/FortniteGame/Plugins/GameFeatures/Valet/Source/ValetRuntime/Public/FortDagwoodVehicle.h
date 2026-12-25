@@ -15,5 +15,7 @@ public:
 
     void AddSpawningFuel();
 
+    void RepairAllDamageableParts(float NewHealth);
+
     void OnRep_IsInoperable();
 };

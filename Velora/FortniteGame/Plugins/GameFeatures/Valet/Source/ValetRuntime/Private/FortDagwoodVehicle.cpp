@@ -90,6 +90,33 @@ void AFortDagwoodVehicle::AddSpawningFuel()
     AddSpawningFuel(this);
 }
 
+void AFortDagwoodVehicle::RepairAllDamageableParts(float NewHealth)
+{
+    DETOUR(AFortDagwoodVehicle, RepairAllDamageableParts, Anchor::Hook()
+        .If(::Anchor::Exists()
+            .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:RepairAllDamageableParts"))
+            .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+            .Find("call [rax+0x*]")
+            .Entry(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"))
+            .Is("ret*")
+            .Get() && !::Anchor::Exists()
+            .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:RepairAllDamageableParts"))
+            .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+            .Find("call [rax+0x*]")
+            .Entry(TEXT("/Script/ValetRuntime.Default__FortDagwoodVehicle"))
+            .Find("pop r*; jmp 0x*")
+            .Get())
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:RepairAllDamageableParts"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]")
+        .LogSlot(TEXT("AFortDagwoodVehicle::RepairAllDamageableParts"))
+        .InVTable(TEXT("/Script/ValetRuntime.Default__FortDagwoodVehicle")));
+
+    Original(NewHealth);
+
+    AFortAthenaVehicle::RepairAllDamageableParts(NewHealth);
+}
+
 void AFortDagwoodVehicle::OnRep_IsInoperable()
 {
     static auto OnRep_IsInoperable = Anchor::Function<void (*)(AFortDagwoodVehicle*)>(TEXT("AFortDagwoodVehicle::OnRep_IsInoperable"))
