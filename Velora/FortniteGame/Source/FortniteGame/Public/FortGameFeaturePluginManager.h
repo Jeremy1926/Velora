@@ -10,5 +10,7 @@ class UFortGameFeaturePluginManager : public UObject
 public:
     static UFortGameFeaturePluginManager* Get();
 
+    bool LoadDeferredBuiltInGameFeaturePlugins();
+
     void GetGameFeatureDataForActivePlugins(TArray<UFortGameFeatureData*>& OutGameFeatureDatas) const;
 };

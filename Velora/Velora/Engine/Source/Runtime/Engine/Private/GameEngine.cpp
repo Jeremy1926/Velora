@@ -52,6 +52,7 @@
 #include "Misc/Guid.h"
 #include "HAL/PlatformProperties.h"
 #include "Misc/EngineVersion.h"
+#include "FortGameFeaturePluginManager.h"
 #include "FortGameInstance.h"
 #include "FortLoadingScreenManager.h"
 #include "Analytics/FortAnalytics.h"
@@ -83,6 +84,10 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
     if (!GIsServer && Config::bGUI && !FGUI::bStartServer)
     {
         State = TEXT("Not Started");
+    }
+    else if (auto GameFeaturePluginManager = GIsServer ? nullptr : UFortGameFeaturePluginManager::Get(); GameFeaturePluginManager && !GameFeaturePluginManager->LoadDeferredBuiltInGameFeaturePlugins())
+    {
+        State = TEXT("Loading Plugins");
     }
     else if (!GIsServer)
     {
