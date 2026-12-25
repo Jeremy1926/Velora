@@ -18,6 +18,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
@@ -162,6 +163,26 @@ void AFortPlayerControllerZone::ServerAcknowledgePossession_Implementation(APawn
 
 void AFortPlayerControllerZone::ServerRestartPlayer_Implementation()
 {
+    static auto bServerRestartPlayerStripped = Anchor::Exists()
+        .Exec(TEXT("/Script/Engine.PlayerController:ServerRestartPlayer"))
+        .Find("sbb r*, *")
+        .Find("jmp [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Get();
+
+    if (bServerRestartPlayerStripped)
+    {
+        Super::ServerRestartPlayer_Implementation();
+
+        if (auto SpectateAfterDeathTimerHandle = GetSpectateAfterDeathTimerHandle())
+            UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, *SpectateAfterDeathTimerHandle);
+
+        if (auto FortPlayerState = Cast<AFortPlayerStateZone>(GetPlayerState()))
+            FortPlayerState->EndSpectating();
+
+        return;
+    }
+
     static auto ServerRestartPlayer = Anchor::VirtualFunction<void (*)(AFortPlayerControllerZone*)>(TEXT("AFortPlayerControllerZone::ServerRestartPlayer_Implementation"))
         .Exec(TEXT("/Script/Engine.PlayerController:ServerRestartPlayer"))
         .Find("jmp [rax+*]")
@@ -472,4 +493,20 @@ void AFortPlayerControllerZone::ServerAttemptExitVehicle_Implementation()
 
     if (AttemptExitVehicle)
         AttemptExitVehicle(VehicleOccupant);
+}
+
+FTimerHandle* AFortPlayerControllerZone::GetSpectateAfterDeathTimerHandle()
+{
+    static auto SpectateAfterDeathTimerHandle = Anchor::Offset(TEXT("AFortPlayerControllerZone::SpectateAfterDeathTimerHandle"))
+        .Event(TEXT("ClientOnPawnRevived"))
+        .Find("lea rdx, [r*+0x*]; call 0x*")
+        .Or()
+        .Event(TEXT("ClientOnPawnRevived"))
+        .Find("lea rdx, [r*+0x*]; mov rcx, rax; call 0x*")
+        .Or()
+        .Event(TEXT("ClientOnPawnRevived"))
+        .Find("lea r*, [r*+0x*]; mov rcx, rax; mov rdx, r*; call 0x*")
+        .Disp();
+
+    return SpectateAfterDeathTimerHandle > 0 ? (FTimerHandle*)((uint8*)this + SpectateAfterDeathTimerHandle) : nullptr;
 }

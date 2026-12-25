@@ -429,3 +429,50 @@ AFortBroadcastRemoteClientInfo* AFortPlayerControllerAthena::GetBroadcastRemoteC
 
     return *BroadcastRemoteClientInfo->ContainerPtrToValuePtr<AFortBroadcastRemoteClientInfo*>(this);
 }
+
+void AFortPlayerControllerAthena::ServerUpdateLevelStreamingHandshakeData_Implementation(bool bClientLevelStreamingState)
+{
+    DETOUR(AFortPlayerControllerAthena, ServerUpdateLevelStreamingHandshakeData_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerUpdateLevelStreamingHandshakeData"))
+        .Find("sbb r*, *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    if (!HasAuthority())
+        return;
+
+    static auto LevelStreamRequestHandshakeState = StaticClass()->FindPropertyByName(FName(TEXT("LevelStreamRequestHandshakeState")));
+
+    *LevelStreamRequestHandshakeState->ContainerPtrToValuePtr<bool>(this) = bClientLevelStreamingState;
+
+    if (bClientLevelStreamingState)
+        GetOnLevelStreamingCompleted().Broadcast();
+}
+
+FSimpleMulticastDelegate& AFortPlayerControllerAthena::GetOnLevelStreamingCompleted()
+{
+    static auto OnLevelStreamingCompleted = Anchor::Offset(TEXT("AFortPlayerControllerAthena::OnLevelStreamingCompleted"))
+        .Exec(TEXT("/Script/FortniteGame.FortAsyncAction_TeleportAndWaitForLevelStreaming:OnLevelStreamingComplete"))
+        .Find("jmp 0x*")
+        .Target()
+        .Find("add rcx, 0x*; mov rdx, r*; call 0x*")
+        .Get();
+
+    return *(FSimpleMulticastDelegate*)((uint8*)this + OnLevelStreamingCompleted);
+}
+
+void AFortPlayerControllerAthena::ServerClientIsReadyToRespawn_Implementation()
+{
+    DETOUR(AFortPlayerControllerAthena, ServerClientIsReadyToRespawn_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerClientIsReadyToRespawn"))
+        .Find("sbb r*, *")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    if (auto FortPlayerState = Cast<AFortPlayerStateAthena>(GetPlayerState()))
+        FortPlayerState->GetRespawnData().GetClientIsReady() = true;
+}

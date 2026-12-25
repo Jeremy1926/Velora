@@ -595,3 +595,24 @@ bool AFortPlayerStateAthena::IsTeamOutOfGame() const
 
     return IsTeamOutOfGame(this);
 }
+
+UScriptStruct* FFortRespawnData::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortRespawnData"));
+
+    return Struct;
+}
+
+bool& FFortRespawnData::GetClientIsReady()
+{
+    static auto bClientIsReady = StaticStruct()->FindPropertyByName(FName(TEXT("bClientIsReady")));
+
+    return *bClientIsReady->ContainerPtrToValuePtr<bool>(this);
+}
+
+FFortRespawnData& AFortPlayerStateAthena::GetRespawnData()
+{
+    static auto RespawnData = StaticClass()->FindPropertyByName(FName(TEXT("RespawnData")));
+
+    return *RespawnData->ContainerPtrToValuePtr<FFortRespawnData>(this);
+}

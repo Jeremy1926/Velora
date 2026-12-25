@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "FortGameStateZone.h"
 #include "Building/BuildingSMActor.h"
+#include "Player/FortPlayerController.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
@@ -108,6 +109,19 @@ UBuildingStructuralSupportSystem* AFortGameStateZone::GetStructuralSupportSystem
     static auto StructuralSupportSystem = GetClass()->FindPropertyByName(FName(TEXT("StructuralSupportSystem")));
 
     return *StructuralSupportSystem->ContainerPtrToValuePtr<UBuildingStructuralSupportSystem*>(this);
+}
+
+void AFortGameStateZone::OnClientPawnLoaded(AFortPlayerController* PlayerController)
+{
+    static auto OnClientPawnLoaded = Anchor::VirtualFunction<void (*)(AFortGameStateZone*, AFortPlayerController*)>(TEXT("AFortGameStateZone::OnClientPawnLoaded"))
+        .FieldUser(TEXT("/Script/FortniteGame.Default__FortPlayerController"), "mov [r*+%x], *; lea rcx, [r*+0x*]; call 0x*", AFortPlayerController::StaticClass()->FindPropertyByName(FName(TEXT("bClientPawnIsLoaded"))))
+        .FieldFind("mov [r*+%x], *; lea rcx, [r*+0x*]; call 0x*", AFortPlayerController::StaticClass()->FindPropertyByName(FName(TEXT("bClientPawnIsLoaded"))))
+        .Find("mov rax, [rcx]; mov rdx, r*; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    if (OnClientPawnLoaded)
+        OnClientPawnLoaded(this, PlayerController);
 }
 
 UBuildingStructuralSupportSystem* UBuildingStructuralSupportSystem::GetCurrent(const UObject* WorldContextObject)

@@ -13,6 +13,7 @@ class UFortWeaponItemDefinition;
 class UScriptStruct;
 struct FGameplayEffectContextHandle;
 struct FGameplayTagContainer;
+struct FTimerHandle;
 
 struct FFortPlayerDeathReport
 {
@@ -61,4 +62,6 @@ public:
     void ServerRequestSeatChange_Implementation(int32 TargetSeatIndex);
 
     void ServerAttemptExitVehicle_Implementation();
+
+    FTimerHandle* GetSpectateAfterDeathTimerHandle();
 };

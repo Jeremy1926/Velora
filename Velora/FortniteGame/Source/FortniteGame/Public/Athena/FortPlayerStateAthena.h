@@ -12,6 +12,13 @@ struct FGameplayTagContainer;
 struct FVector;
 enum class EDeathCause : uint8;
 
+struct FFortRespawnData
+{
+    static UScriptStruct* StaticStruct();
+
+    bool& GetClientIsReady();
+};
+
 struct FDeathInfo
 {
     FDeathInfo();
@@ -94,4 +101,6 @@ public:
     int32& GetRebootCounter();
 
     bool IsTeamOutOfGame() const;
+
+    FFortRespawnData& GetRespawnData();
 };

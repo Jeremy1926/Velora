@@ -67,4 +67,10 @@ public:
     static bool ExternalShouldAlwaysDropItemOnDeathOrLogout(const UFortWorldItem* Item, bool bIgnoreItemMutators);
 
     static void ExternalShouldDropOrDestroyByItemType(AController* Controller, const UFortWorldItemDefinition* ItemDefinition, bool* bShouldDrop, bool* bShouldDestroy);
+
+    void ServerUpdateLevelStreamingHandshakeData_Implementation(bool bClientLevelStreamingState);
+
+    FSimpleMulticastDelegate& GetOnLevelStreamingCompleted();
+
+    void ServerClientIsReadyToRespawn_Implementation();
 };

@@ -28,4 +28,6 @@ public:
     void BeginSpectating(AFortPlayerStateZone* PlayerToSpectate);
 
     void SetOvershieldBarVisible_Implementation(bool NewVisible);
+
+    void EndSpectating();
 };

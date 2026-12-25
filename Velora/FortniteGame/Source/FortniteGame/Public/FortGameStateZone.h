@@ -6,6 +6,7 @@
 #include "Delegates/Delegate.h"
 
 enum class EFortResourceType : uint8;
+class AFortPlayerController;
 class AFortPlayerState;
 class IAbilitySystemInterface;
 class UBuildingStructuralSupportSystem;
@@ -39,6 +40,8 @@ public:
     bool IsRespawningAllowed(AFortPlayerState* PlayerState) const;
 
     UBuildingStructuralSupportSystem* GetStructuralSupportSystem() const;
+
+    void OnClientPawnLoaded(AFortPlayerController* PlayerController);
 };
 
 class UBuildingStructuralSupportSystem : public UObject

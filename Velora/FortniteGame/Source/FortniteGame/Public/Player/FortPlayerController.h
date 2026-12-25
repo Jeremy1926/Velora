@@ -17,6 +17,7 @@ class AFortPawn;
 class AFortPlayerPawn;
 class AFortQuickBars;
 class UFortAbilitySet;
+class UActorComponent;
 class UFortControllerComponent_Interaction;
 class UFortItem;
 class UFortItemDefinition;
@@ -218,6 +219,22 @@ public:
     void SetInfiniteAmmo(bool bInInfiniteAmmo);
 
     void SetBuildFree(bool bInBuildFree);
+
+    void ServerReadyToStartMatch_Implementation();
+
+    void OnReadyToStartMatch();
+
+    void ServerSetClientHasFinishedLoading_Implementation(bool bInHasFinishedLoading);
+
+    void OnHasFinishedLoading();
+
+    void ServerClientPawnLoaded_Implementation(bool bIsPawnLoaded);
+
+    TMulticastDelegate<void, bool>* GetOnClientPawnLoaded();
+
+    void ServerLoadingScreenDropped_Implementation();
+
+    void ServerFinishedLevelStreaming_Implementation(UActorComponent* ComponentStreamingFinishedFor);
 };
 
 inline const TCHAR* const GCheatCommands[][2] =

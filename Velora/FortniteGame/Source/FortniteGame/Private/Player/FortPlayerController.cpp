@@ -3463,3 +3463,130 @@ void AFortPlayerController::SetViewTargetAndNotifyClient(AActor* NewViewTarget, 
 
     SetViewTargetAndNotifyClient(this, NewViewTarget, &TransitionParams);
 }
+
+void AFortPlayerController::ServerReadyToStartMatch_Implementation()
+{
+    DETOUR(AFortPlayerController, ServerReadyToStartMatch_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerReadyToStartMatch"))
+        .Find("sbb r*, *")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    OnReadyToStartMatch();
+}
+
+void AFortPlayerController::OnReadyToStartMatch()
+{
+    static auto OnReadyToStartMatch = Anchor::VirtualFunction<void (*)(AFortPlayerController*)>(TEXT("AFortPlayerController::OnReadyToStartMatch"))
+        .FieldUser(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "test byte ptr [r*+%x], 0x10; jnz 0x*; mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test al, al", StaticClass()->FindPropertyByName(FName(TEXT("bReadyToStartMatch"))))
+        .Find("jmp [rax+0x*]")
+        .Get();
+
+    if (OnReadyToStartMatch)
+        OnReadyToStartMatch(this);
+}
+
+void AFortPlayerController::ServerSetClientHasFinishedLoading_Implementation(bool bInHasFinishedLoading)
+{
+    DETOUR(AFortPlayerController, ServerSetClientHasFinishedLoading_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerSetClientHasFinishedLoading"))
+        .Find("sbb r*, *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bHasClientFinishedLoading = StaticClass()->FindPropertyByName(FName(TEXT("bHasClientFinishedLoading")));
+    static auto bHasServerFinishedLoading = StaticClass()->FindPropertyByName(FName(TEXT("bHasServerFinishedLoading")));
+
+    auto& bClientFinishedLoading = *bHasClientFinishedLoading->ContainerPtrToValuePtr<bool>(this);
+    auto bWasClientFinishedLoading = bClientFinishedLoading;
+
+    bClientFinishedLoading = bInHasFinishedLoading;
+
+    if (*bHasServerFinishedLoading->ContainerPtrToValuePtr<bool>(this) && bInHasFinishedLoading && !bWasClientFinishedLoading)
+        OnHasFinishedLoading();
+}
+
+void AFortPlayerController::OnHasFinishedLoading()
+{
+    static auto OnHasFinishedLoading = Anchor::VirtualFunction<void (*)(AFortPlayerController*)>(TEXT("AFortPlayerController::OnHasFinishedLoading"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:OnRep_bHasServerFinishedLoading"))
+        .Find("call [rax+0x*]")
+        .Get();
+
+    if (OnHasFinishedLoading)
+        OnHasFinishedLoading(this);
+}
+
+void AFortPlayerController::ServerClientPawnLoaded_Implementation(bool bIsPawnLoaded)
+{
+    DETOUR(AFortPlayerController, ServerClientPawnLoaded_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerClientPawnLoaded"))
+        .Find("sbb r*, *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bClientPawnIsLoaded = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bClientPawnIsLoaded")));
+
+    bClientPawnIsLoaded->SetPropertyValue_InContainer(this, bIsPawnLoaded);
+
+    if (bIsPawnLoaded)
+    {
+        if (auto GameState = Cast<AFortGameStateZone>(GetWorld()->GetGameState()))
+            GameState->OnClientPawnLoaded(this);
+    }
+
+    if (auto OnClientPawnLoaded = GetOnClientPawnLoaded())
+        OnClientPawnLoaded->Broadcast(bIsPawnLoaded);
+}
+
+TMulticastDelegate<void, bool>* AFortPlayerController::GetOnClientPawnLoaded()
+{
+    static auto OnClientPawnLoaded = Anchor::Offset(TEXT("AFortPlayerController::OnClientPawnLoaded"))
+        .FieldUser(TEXT("/Script/FortniteGame.Default__FortPlayerController"), "mov [r*+%x], *; lea rcx, [r*+0x*]; call 0x*", StaticClass()->FindPropertyByName(FName(TEXT("bClientPawnIsLoaded"))))
+        .FieldFind("mov [r*+%x], *; lea rcx, [r*+0x*]; call 0x*", StaticClass()->FindPropertyByName(FName(TEXT("bClientPawnIsLoaded"))))
+        .Find("lea rcx, [r*+0x*]")
+        .Disp();
+
+    return OnClientPawnLoaded > 0 ? (TMulticastDelegate<void, bool>*)((uint8*)this + OnClientPawnLoaded) : nullptr;
+}
+
+void AFortPlayerController::ServerLoadingScreenDropped_Implementation()
+{
+    DETOUR(AFortPlayerController, ServerLoadingScreenDropped_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerLoadingScreenDropped"))
+        .Find("sbb r*, *")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bLoadingScreenDropped = StaticClass()->FindPropertyByName(FName(TEXT("bLoadingScreenDropped")));
+
+    *bLoadingScreenDropped->ContainerPtrToValuePtr<bool>(this) = true;
+}
+
+void AFortPlayerController::ServerFinishedLevelStreaming_Implementation(UActorComponent* ComponentStreamingFinishedFor)
+{
+    DETOUR(AFortPlayerController, ServerFinishedLevelStreaming_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerFinishedLevelStreaming"))
+        .Find("sbb r*, *")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    auto FortPlayerState = Cast<AFortPlayerState>(GetPlayerState());
+
+    if (!ComponentStreamingFinishedFor || !FortPlayerState)
+        return;
+
+    static auto ReceivedLoadedPlayerStates = ComponentStreamingFinishedFor->GetClass()->FindPropertyByName(FName(TEXT("ReceivedLoadedPlayerStates")));
+
+    ReceivedLoadedPlayerStates->ContainerPtrToValuePtr<TArray<AFortPlayerState*>>(ComponentStreamingFinishedFor)->AddUnique(FortPlayerState);
+}

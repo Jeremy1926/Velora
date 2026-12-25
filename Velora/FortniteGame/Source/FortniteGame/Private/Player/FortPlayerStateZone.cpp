@@ -236,3 +236,13 @@ void AFortPlayerStateZone::SetOvershieldBarVisible_Implementation(bool NewVisibl
     *bOvershieldBarVisible->ContainerPtrToValuePtr<bool>(this) = NewVisible;
     OnOvershieldVisibilityChanged->ContainerPtrToValuePtr<FMulticastScriptDelegate>(this)->ProcessMulticastDelegate<UObject>(&NewVisible);
 }
+
+void AFortPlayerStateZone::EndSpectating()
+{
+    static auto EndSpectating = Anchor::Function<void (*)(AFortPlayerStateZone*)>(TEXT("AFortPlayerStateZone::EndSpectating"))
+        .Smallest(TEXT("EndSpectating"))
+        .Start()
+        .Get();
+
+    EndSpectating(this);
+}
