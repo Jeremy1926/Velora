@@ -1728,6 +1728,12 @@ void AFortPlayerPawn::ForceOpenParachuteAndOverrideGlider(const UAthenaGliderIte
         .Find("call 0x*")
         .Target()
         .Get();
+    static auto ForceOpenParachute = Anchor::Optional<void (*)(AFortPlayerPawn*, bool)>(TEXT("AFortPlayerPawn::ForceOpenParachute"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
+        .Find("setnz dl; cmp [*+0x20], *; setnz *; add [*+0x20], *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
     static auto BP_ForceOpenParachute = Anchor::Optional<void (*)(AFortPlayerPawn*)>(TEXT("AFortPlayerPawn::BP_ForceOpenParachute"))
         .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
         .Find("call 0x*; test bl, bl; jz 0x*")
@@ -1754,6 +1760,12 @@ void AFortPlayerPawn::ForceOpenParachuteAndOverrideGlider(const UAthenaGliderIte
         return;
     }
 
+    if (ForceOpenParachute)
+    {
+        ForceOpenParachute(this, bForceIntoGliderRedeploy);
+        return;
+    }
+
     BP_ForceOpenParachute(this);
 
     if (bForceIntoGliderRedeploy)
@@ -1768,6 +1780,9 @@ void AFortPlayerPawn::execForceOpenParachuteAndOverrideGlider(FFrame& Stack, voi
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
         .Find("call 0x*; test bl, bl; jz 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider"))
+        .Find("setnz dl; cmp [*+0x20], *; setnz *; add [*+0x20], *; call 0x*")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortPlayerPawn:ForceOpenParachuteAndOverrideGlider")));
 
@@ -1811,6 +1826,22 @@ bool AFortPlayerPawn::CanReviveFromDBNO(AController* EventInstigator)
         .LogSlot(TEXT("AFortPlayerPawn::CanBeHoistedFromDBNO"))
         .SlotShift(this, 3 * sizeof(void*))
         .Has("jnz 0x*; test byte ptr [rcx+0x*], 0x*; jz 0x*; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:DBNOTryStartCarry"))
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; test al, al; jz 0x*; *; *; *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .LogSlot(TEXT("AFortPlayerPawn::CanBeHoistedFromDBNO"))
+        .SlotShift(this, 3 * sizeof(void*))
+        .Has("jnz 0x*; test byte ptr [rcx+0x*], 0x*; jz 0x*; call 0x*")
+        .Or()
+        .String("ResurrectHere")
+        .Find("lea rax, [0x*]")
+        .Target()
+        .IsCode()
+        .Log(TEXT("AFortPlayerControllerZone::ResurrectHere"))
+        .Find("call [*+0x*]; test al, al")
         .Get();
 
     return CanReviveFromDBNO(this, EventInstigator);
