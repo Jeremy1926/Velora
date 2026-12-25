@@ -82,6 +82,9 @@ void AFortGameSession::OpenMatchLevel(const UObject* WorldContextObject)
         if (!PlaylistData && Config::bReload && PreloadPersistentLevel)
             PlaylistData = StaticLoadObject(PlaylistClass, nullptr, TEXT("/BlastBerry/Playlists/Playlist_BlastBerrySquad.Playlist_BlastBerrySquad"));
 
+        if (!PlaylistData && Config::bReload)
+            UE_LOG(LogVelora, Warning, TEXT("No Reload playlist in this build, opening %s"), Playlist);
+
         if (PlaylistData)
             Map = PreloadPersistentLevel->ContainerPtrToValuePtr<TSoftObjectPtr<UWorld>>(PlaylistData)->ToString();
         else
@@ -91,6 +94,15 @@ void AFortGameSession::OpenMatchLevel(const UObject* WorldContextObject)
         {
             auto PlaylistName = wcsrchr(Playlist, '.');
             PlaylistData = UKismetSystemLibrary::GetSoftObjectReferenceFromPrimaryAssetId(FPrimaryAssetId{ { PlaylistClass->GetFName() }, FName(PlaylistName ? PlaylistName + 1 : Playlist) }).LoadSynchronous();
+        }
+
+        if (PlaylistData)
+        {
+            UE_LOG(LogVelora, Log, TEXT("Playlist %s"), *PlaylistData->GetName());
+        }
+        else
+        {
+            UE_LOG(LogVelora, Error, TEXT("Could not load playlist %s, the game takes its default playlist"), Playlist);
         }
 
         if (PlaylistData)
