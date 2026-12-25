@@ -73,7 +73,7 @@ void APlayerController::ServerRestartPlayer_Implementation()
     static auto ServerRestartPlayer = Anchor::VirtualFunction<void (*)(APlayerController*)>(TEXT("APlayerController::ServerRestartPlayer_Implementation"))
         .Exec(TEXT("/Script/Engine.PlayerController:ServerRestartPlayer"))
         .Find("jmp [rax+*]")
-        .Get(TEXT("/Script/Engine.Default__PlayerController"));
+        .Get();
 
     ServerRestartPlayer(this);
 }

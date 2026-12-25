@@ -170,25 +170,21 @@ void AFortPlayerControllerZone::ServerRestartPlayer_Implementation()
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
         .Get();
 
-    if (bServerRestartPlayerStripped)
-    {
-        Super::ServerRestartPlayer_Implementation();
-
-        if (auto SpectateAfterDeathTimerHandle = GetSpectateAfterDeathTimerHandle())
-            UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, *SpectateAfterDeathTimerHandle);
-
-        if (auto FortPlayerState = Cast<AFortPlayerStateZone>(GetPlayerState()))
-            FortPlayerState->EndSpectating();
-
-        return;
-    }
-
     static auto ServerRestartPlayer = Anchor::VirtualFunction<void (*)(AFortPlayerControllerZone*)>(TEXT("AFortPlayerControllerZone::ServerRestartPlayer_Implementation"))
         .Exec(TEXT("/Script/Engine.PlayerController:ServerRestartPlayer"))
         .Find("jmp [rax+*]")
-        .Get(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"));
+        .Get(bServerRestartPlayerStripped ? TEXT("/Script/Engine.Default__PlayerController") : TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"));
 
     ServerRestartPlayer(this);
+
+    if (!bServerRestartPlayerStripped)
+        return;
+
+    if (auto SpectateAfterDeathTimerHandle = GetSpectateAfterDeathTimerHandle())
+        UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, *SpectateAfterDeathTimerHandle);
+
+    if (auto FortPlayerState = Cast<AFortPlayerStateZone>(GetPlayerState()))
+        FortPlayerState->EndSpectating();
 }
 
 void AFortPlayerControllerZone::ServerSpectateActor_Implementation(AActor* NewViewTarget, bool bAllowStateChange)
