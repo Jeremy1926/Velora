@@ -714,6 +714,12 @@ UWorld* AFortAthenaAIBotController::GetWorldOnLootDrop()
         .Start()
         .Find("mov rcx, r*; call 0x*; mov rcx, rax; call 0x*; test rdi, rdi; jz 0x*")
         .Find("call 0x*")
+        .Or()
+        .If(FAILootInfoRowEntry::StaticStruct() && FAILootInfoRowEntry::StaticStruct()->FindPropertyByName(FName(TEXT("OptionalCondition"))))
+        .FieldPattern("38 ? %o", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
+        .Start()
+        .Find("cmp [r*+0x10], *; jz 0x*; mov rcx, r*; call 0x*; test r*, r*; jz 0x*; call 0x*; jmp 0x*")
+        .Find("call 0x*")
         .Optional()
         .AtCall());
 
