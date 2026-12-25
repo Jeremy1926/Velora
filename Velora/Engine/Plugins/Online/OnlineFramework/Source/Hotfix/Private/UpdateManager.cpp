@@ -2,7 +2,7 @@
 #include "UpdateManager.h"
 #include "Scanner.h"
 
-FOnUpdateCheckComplete& UUpdateManager::OnUpdateCheckComplete()
+FOnUpdateCheckComplete* UUpdateManager::OnUpdateCheckComplete()
 {
     static auto UpdateCheckCompleteDelegates = Anchor::Offset(TEXT("UUpdateManager::UpdateCheckCompleteDelegates"))
         .String(TEXT("CheckComplete %s"))
@@ -150,7 +150,12 @@ FOnUpdateCheckComplete& UUpdateManager::OnUpdateCheckComplete()
         .Target()
         .Find("inc [r*+0x*]; mov eax, [r*+0x*]")
         .Find("mov rax, [r*+0x*]")
+        .Or()
+        .String(TEXT("External CheckComplete %s"))
+        .Start()
+        .Find("mov byte ptr [r*+0x*], 0x1; add r*, 0x*; mov rcx, r*; call 0x*")
+        .Find("add r*, 0x*")
         .Get();
 
-    return *(FOnUpdateCheckComplete*)((uint8*)this + UpdateCheckCompleteDelegates);
+    return UpdateCheckCompleteDelegates > 0 ? (FOnUpdateCheckComplete*)((uint8*)this + UpdateCheckCompleteDelegates) : nullptr;
 }

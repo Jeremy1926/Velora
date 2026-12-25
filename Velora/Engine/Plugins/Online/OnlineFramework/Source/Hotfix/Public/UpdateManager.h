@@ -21,5 +21,5 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnUpdateCheckComplete, EUpdateCompletionSta
 class UUpdateManager : public UObject
 {
 public:
-    FOnUpdateCheckComplete& OnUpdateCheckComplete();
+    FOnUpdateCheckComplete* OnUpdateCheckComplete();
 };

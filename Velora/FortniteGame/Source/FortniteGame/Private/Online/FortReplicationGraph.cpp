@@ -129,9 +129,11 @@ void BindCreateReplicationDriverDelegate()
     {
         if (World)
         {
-            if (auto UpdateManager = ((UFortGameInstance*)World->GetGameInstance())->GetUpdateManager())
+            auto UpdateManager = ((UFortGameInstance*)World->GetGameInstance())->GetUpdateManager();
+
+            if (auto OnUpdateCheckComplete = UpdateManager ? UpdateManager->OnUpdateCheckComplete() : nullptr)
             {
-                [[maybe_unused]] static auto UpdateCheckCompleteHandle = UpdateManager->OnUpdateCheckComplete().AddStatic(&FortRepGraphOnHotFixApplied);
+                [[maybe_unused]] static auto UpdateCheckCompleteHandle = OnUpdateCheckComplete->AddStatic(&FortRepGraphOnHotFixApplied);
             }
         }
 
