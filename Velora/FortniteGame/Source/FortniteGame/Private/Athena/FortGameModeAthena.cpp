@@ -376,12 +376,6 @@ TMulticastDelegate<void, AActor*, AFortInventory*>& AFortGameModeAthena::GetNoti
 void AFortGameModeAthena::FinishWorldInitialization()
 {
     DETOUR(AFortGameModeAthena, FinishWorldInitialization, Anchor::Hook()
-        .If(!::Anchor::Exists()
-            .String(TEXT("bEnableMeshNetwork"))
-            .Start()
-            .Caller()
-            .SlotIn(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"))
-            .Get())
         .String(TEXT("bEnableMeshNetwork"))
         .Start()
         .Caller()
