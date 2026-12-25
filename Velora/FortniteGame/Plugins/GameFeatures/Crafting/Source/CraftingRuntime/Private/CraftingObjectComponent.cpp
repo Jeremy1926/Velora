@@ -186,6 +186,12 @@ void UCraftingObjectComponent::CancelCrafting(FCraftingMultiKey Key)
         .Target()
         .Reference("mov r8d, [*]")
         .Start()
+        .Or()
+        .String("Event.Athena.Crafting.CraftingCancelled")
+        .Find("mov [0x*], e*")
+        .Target()
+        .Reference("mov r8d, [*]")
+        .Start()
         .Get();
 
     CancelCrafting(this, Key);
@@ -443,6 +449,15 @@ void UCraftingObjectComponent::HandleCratingObjectResetting(FCraftingMultiKey Ke
         .Find("mov r8b, 0x7")
         .Last("call 0x*")
         .Target()
+        .Or()
+        .String("Event.Athena.Crafting.CraftingCancelled")
+        .Find("mov [0x*], e*")
+        .Target()
+        .Reference("mov r8d, [*]")
+        .Start()
+        .Find("mov r8b, 0x7")
+        .Last("call 0x*")
+        .Target()
         .Get();
 
     HandleCratingObjectResetting(this, Key);
@@ -476,6 +491,15 @@ void UCraftingObjectComponent::SetCraftingObjectState(FCraftingMultiKey Key, ECr
         .Find("mov r8b, 0x7")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .String("Event.Athena.Crafting.CraftingCancelled")
+        .Find("mov [0x*], e*")
+        .Target()
+        .Reference("mov r8d, [*]")
+        .Start()
+        .Find("mov r8b, 0x7")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     static auto OverriddenObjectStateLength = Anchor::Optional<const float*>(TEXT("UCraftingObjectComponent::SetCraftingObjectState overridden object state length"))
@@ -495,6 +519,16 @@ void UCraftingObjectComponent::SetCraftingObjectState(FCraftingMultiKey Key, ECr
         .Start()
         .Find("mov r8b, 0x7; movss xmm0, dword ptr [*]")
         .Find("movss xmm0, dword ptr [*]")
+        .Target()
+        .Or()
+        .String("Event.Athena.Crafting.CraftingCancelled")
+        .Find("mov [0x*], e*")
+        .Target()
+        .Reference("mov r8d, [*]")
+        .Start()
+        .Find("mov r8b, 0x7")
+        .Find("call 0x*")
+        .Last("movss xmm0, dword ptr [*]")
         .Target()
         .Get();
 
