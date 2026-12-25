@@ -92,6 +92,13 @@ FName UObjectBase::GetFName() const
         .String(TEXT("Failed to bind native function %s.%s"))
         .Start()
         .Find("mov edx, [r*+0x*]; lea rcx, [r*+0x*]; call 0x*")
+        .Or()
+        .String(TEXT("Failed to bind native function %s.%s"))
+        .Start()
+        .Find("bt eax, 0xa; jb 0x*")
+        .Find("jb 0x*")
+        .Target()
+        .Is("mov e*, [r*+0x*]")
         .Get();
 
     return TGameLayout<FName>::Load(Name ? (const uint8*)this + Name.Offset : (const uint8*)&NamePrivate);
