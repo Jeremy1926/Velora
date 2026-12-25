@@ -14,11 +14,29 @@ UScriptStruct* FMountedWeaponInfoRepped::StaticStruct()
     return Struct;
 }
 
-AActor*& FMountedWeaponInfoRepped::GetHostVehicleCachedActor()
+AActor* FMountedWeaponInfoRepped::GetHostVehicleCached() const
 {
     static auto HostVehicleCachedActor = StaticStruct()->FindPropertyByName(FName(TEXT("HostVehicleCachedActor")));
+    static auto HostVehicleCached = StaticStruct()->FindPropertyByName(FName(TEXT("HostVehicleCached")));
 
-    return *HostVehicleCachedActor->ContainerPtrToValuePtr<AActor*>(this);
+    return HostVehicleCachedActor ? *HostVehicleCachedActor->ContainerPtrToValuePtr<AActor*>(this) : (AActor*)HostVehicleCached->ContainerPtrToValuePtr<TScriptInterface<IFortVehicleInterface>>(this)->GetObject();
+}
+
+void FMountedWeaponInfoRepped::SetHostVehicleCached(AActor* HostVehicle, void* VehicleInterface)
+{
+    static auto HostVehicleCachedActor = StaticStruct()->FindPropertyByName(FName(TEXT("HostVehicleCachedActor")));
+    static auto HostVehicleCached = StaticStruct()->FindPropertyByName(FName(TEXT("HostVehicleCached")));
+
+    if (HostVehicleCachedActor)
+    {
+        *HostVehicleCachedActor->ContainerPtrToValuePtr<AActor*>(this) = HostVehicle;
+        return;
+    }
+
+    auto& VehicleCached = *HostVehicleCached->ContainerPtrToValuePtr<TScriptInterface<IFortVehicleInterface>>(this);
+
+    VehicleCached.SetObject(HostVehicle);
+    VehicleCached.SetInterface(VehicleInterface);
 }
 
 int32& FMountedWeaponInfoRepped::GetHostVehicleSeatIndexCached()
@@ -59,6 +77,31 @@ TScriptInterface<IFortVehicleInterface> IFortMountedWeaponInterface::BP_GetHostV
 FMountedWeaponInfoRepped& IFortMountedWeaponInterface::GetMountedWeaponInfoRepped()
 {
     static auto GetMountedWeaponInfoRepped = Anchor::VirtualFunction<FMountedWeaponInfoRepped* (*)(IFortMountedWeaponInterface*)>(TEXT("IFortMountedWeaponInterface::GetMountedWeaponInfoRepped"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRangedForVehicle:OnRep_MountedWeaponInfoRepped"))
+        .Find("jmp 0x*")
+        .Target()
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*", 2)
+        .Target()
+        .FieldFind("call [rax+0x*]; test rax, rax; jz 0x*; mov e*, [rax+%x]", FMountedWeaponInfoRepped::StaticStruct()->FindPropertyByName(FName(TEXT("HostVehicleSeatIndexCached"))))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRangedForVehicle:OnRep_MountedWeaponInfoRepped"))
+        .Find("setnz *")
+        .Find("add [*+0x20], *")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*", 2)
+        .Target()
+        .FieldFind("call [rax+0x*]; test rax, rax; jz 0x*; mov e*, [rax+%x]", FMountedWeaponInfoRepped::StaticStruct()->FindPropertyByName(FName(TEXT("HostVehicleSeatIndexCached"))))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRangedForVehicle:OnRep_MountedWeaponInfoRepped"))
+        .Find("jmp 0x*")
+        .Target()
+        .Find("call 0x*")
+        .Target()
+        .FieldFind("call [rax+0x*]; test rax, rax; jz 0x*; mov e*, [rax+%x]", FMountedWeaponInfoRepped::StaticStruct()->FindPropertyByName(FName(TEXT("HostVehicleSeatIndexCached"))))
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.FortWeaponRangedForVehicle:OnRep_MountedWeaponInfoRepped"))
         .Find("jmp 0x*")
         .Target()
@@ -161,6 +204,14 @@ AFortPlayerPawn* IFortMountedWeaponInterface::GetInstigatorPawn()
         .Find("call 0x*")
         .Target()
         .Find("call [rax+0x*]", 2)
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRangedForVehicle:OnRep_MountedWeaponInfoRepped"))
+        .Find("jmp 0x*")
+        .Target()
+        .Find("mov [rsp+0x20], e*")
+        .Find("call 0x*")
+        .Target()
+        .Find("call [rax+0x*]", 2)
         .Get();
 
     return GetInstigatorPawn(this);
@@ -172,7 +223,7 @@ void IFortMountedWeaponInterface::SetupCachedHostVehicleRepped(AFortWeaponRanged
 
     auto& MountedWeaponInfoRepped = GetMountedWeaponInfoRepped();
 
-    if (MountedWeaponInfoRepped.GetHostVehicleCachedActor())
+    if (MountedWeaponInfoRepped.GetHostVehicleCached())
         return;
 
     auto PlayerPawn = GetInstigatorPawn();
@@ -181,11 +232,12 @@ void IFortMountedWeaponInterface::SetupCachedHostVehicleRepped(AFortWeaponRanged
         return;
 
     auto Vehicle = PlayerPawn->GetVehicleStateLocal().GetVehicle();
+    auto VehicleInterface = Vehicle ? Vehicle->GetInterfaceAddress(FortVehicleInterface) : nullptr;
 
-    if (!Vehicle || !Vehicle->GetInterfaceAddress(FortVehicleInterface))
+    if (!VehicleInterface)
         return;
 
-    MountedWeaponInfoRepped.GetHostVehicleCachedActor() = Vehicle;
+    MountedWeaponInfoRepped.SetHostVehicleCached(Vehicle, VehicleInterface);
     MountedWeaponInfoRepped.GetHostVehicleSeatIndexCached() = PlayerPawn->GetVehicleStateLocal().GetSeatIndex();
 
     FinishMountedWeaponInitialization(Weapon);

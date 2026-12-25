@@ -13,7 +13,9 @@ struct FMountedWeaponInfoRepped
 {
     static UScriptStruct* StaticStruct();
 
-    AActor*& GetHostVehicleCachedActor();
+    AActor* GetHostVehicleCached() const;
+
+    void SetHostVehicleCached(AActor* HostVehicle, void* VehicleInterface);
 
     int32& GetHostVehicleSeatIndexCached();
 };
