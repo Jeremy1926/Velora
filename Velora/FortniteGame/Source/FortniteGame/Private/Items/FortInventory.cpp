@@ -68,6 +68,8 @@ void AFortInventory::HandleInventoryLocalUpdate()
             .Virtual((const void* const*)Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), [](const Anchor::FCode& Entry) { return Entry.Is("push rbx; sub rsp, 0x20; mov rbx, rcx; sub rcx, 0x*; call 0x*; xor eax, eax; mov [rbx+0x*], rax; mov [rbx+0x*], rax; mov [rbx+0x*], rax"); })
             .Or()
             .Virtual((const void* const*)Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), [](const Anchor::FCode& Entry) { return Entry.Is("push r*; sub rsp, 0x20; mov r*, rcx; add rcx, 0x*; call 0x*; mov rax, [r*]; mov rcx, r*; add rsp, 0x20; pop r*; jmp [rax+0x*]"); })
+            .Or()
+            .Virtual((const void* const*)Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), [](const Anchor::FCode& Entry) { return Entry.Is("push rsi; sub rsp, 0x20; mov rsi, rcx; add rcx, 0x*; call 0x*; mov eax, [rsi+0x*]; inc eax; xor ecx, ecx; cmp eax, 0xffffffff; cmovnz ecx, eax; mov [rsi+0x*], ecx; mov qword ptr [rsi+0x*], 0xffffffffffffffff; mov rax, [rsi]; mov rcx, rsi; add rsp, 0x20; pop rsi; jmp [rax+0x*]"); })
             .Optional()
             .Get();
 
@@ -144,6 +146,11 @@ int32 AFortInventory::GetOverflowFromAddingItem(const FFortItemEntry& ItemEntry)
         .String(TEXT("SwapEquippedText"))
         .FieldFind("lea rdx, [r*+%x]; mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test eax, eax", AFortPickup::StaticClass()->FindPropertyByName(FName(TEXT("PrimaryPickupItemEntry"))))
         .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:GetOverflowCountIfItemWasAddedToInventory"))
+        .Find("add r*, 0x*; mov rcx, r*; call 0x*")
+        .Call()
+        .Find("mov r8, [rcx+0x*]; mov rcx, rax; mov rdx, rsi; add rsp, 0x20; pop rsi; jmp r8")
         .Optional()
         .Get();
 
@@ -236,6 +243,15 @@ void AFortInventory::SetItemRequiresUpdate(FFortItemEntry& ItemEntry)
         .VirtualStartHas(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), "cmp byte ptr [rcx-0x*], 0x3; mov rbx, rcx")
         .Or()
         .VirtualStartHas(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortInventory"), TEXT("/Script/FortniteGame.FortInventoryInterface")), "mov rbx, rcx; cmp byte ptr [rcx-0x*], 0x3; mov rdi, rdx")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov r8d, 0x1; xor r9d, r9d; call 0x*")
+        .Call()
+        .Find("cmovnle *; mov rcx, r*")
+        .Call()
+        .Find("mov dl, 0x1; call 0x*")
+        .Call()
+        .Find("call [r8+0x*]")
         .Optional()
         .Get();
 
@@ -503,6 +519,11 @@ FFortItemEntry::FFortItemEntry(UFortItemDefinition* InItemDefinition, int32 InCo
         .Or()
         .Native(TEXT("/Script/FortniteGame.FortCreativeItemLibrary:CreateItemVariantEntry"))
         .Has("movups xmm0, [r*]")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov r8d, 0x1; xor r9d, r9d; call 0x*")
+        .Call()
+        .Has("movups xmm0, [r*]")
         .Get();
 
     if (VariantGuidConstructor)
@@ -577,6 +598,10 @@ FFortItemEntry::~FFortItemEntry()
         .Target()
         .Or()
         .Pattern("48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 C7 81 88 01 00 00 00 00 00 00 48 8B D9 48 8B B1 80 01 00 00 48 85 F6 74 ? 48 8B 0D ? ? ? ? 48 85 C9 75 ? E8 ? ? ? ? 48 8B 0D ? ? ? ? 48 8B 01 48 8B D6 FF 50 48 48 8D 8B 40 01 00 00 E8")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov r8d, 0x1; xor r9d, r9d; call 0x*")
+        .Call(3)
         .Get();
 
     Destructor(this);
@@ -612,6 +637,14 @@ const uint8* FFortItemEntry::GetItemComponentData(const UScriptStruct* ScriptStr
         .Target()
         .Find("mov r8, rax; call 0x*; mov rax, [r*+0x8]")
         .Call()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov r8d, 0x1; xor r9d, r9d; call 0x*")
+        .Call()
+        .Find("cmovnle *; mov rcx, r*")
+        .Call()
+        .Find("call 0x*; mov rax, [r*+0x8]; cmp [rax], r*")
+        .Call()
         .Get();
 
     FConstStructView View;
@@ -633,6 +666,14 @@ void FFortItemEntry::SetItemComponentData(const UScriptStruct* ScriptStruct, con
         .Is("jmp 0x*")
         .Target()
         .Find("mov [rdx], rax; mov [rdx+0x8], r*; mov rcx, r*; call 0x*")
+        .Call()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov r8d, 0x1; xor r9d, r9d; call 0x*")
+        .Call()
+        .Find("cmovnle *; mov rcx, r*")
+        .Call()
+        .Find("mov [rdx+0x8], r*; mov rcx, rsi; call 0x*")
         .Call()
         .Get();
 

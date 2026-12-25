@@ -102,6 +102,10 @@ void UFortWeaponItemDefinition::GetInitialAmmunitionQuantities(UObject* WorldCon
         .Find("call 0x*")
         .Target()
         .Has("test rdx, rdx; setz *; test r8, r8")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemEntryFullAmmo"))
+        .Find("mov [rsp+0x20], r*; mov rcx, r*; mov rdx, rax; mov r8, r*; mov r9, r*; call 0x*")
+        .Call()
         .Get();
 
     if (GetInitialAmmunitionQuantities)

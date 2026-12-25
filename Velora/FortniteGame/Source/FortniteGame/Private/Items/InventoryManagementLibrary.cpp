@@ -80,6 +80,9 @@ void UInventoryManagementLibrary::execGiveItemEntryToInventoryOwner(FFrame& Stac
         .Or()
         .Exec(TEXT("/Script/FortniteGame.InventoryManagementLibrary:GiveItemEntryToInventoryOwner"))
         .Find("mov byte ptr [*], 0x0; lea rcx, [rsp+0x*]; call 0x*; mov rcx, [rsp+0x*]; xor rcx, rsp")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.InventoryManagementLibrary:GiveItemEntryToInventoryOwner"))
+        .Find("mov byte ptr [*], 0x0; lea rcx, [rsp+0x*]; call 0x*; mov rax, [rsp+0x*]; xor rax, rsp")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.InventoryManagementLibrary:GiveItemEntryToInventoryOwner")));
 
@@ -100,6 +103,12 @@ bool UInventoryManagementLibrary::RemoveItem(TScriptInterface<IFortInventoryOwne
     DETOUR(UInventoryManagementLibrary, RemoveItem, Anchor::Hook()
         .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
         .Is("sub rsp, 0x28; cmp qword ptr [rcx], 0x0; jnz 0x*; xor al, al; add rsp, 0x28; ret")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
+        .Has("lea rdx, [rsp+0x*]; call [rax+0x*]; mov al, 0x1; jmp 0x*; xor eax, eax")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
+        .Has("lea rdx, [rsp+0x*]; call [rax+0x*]; mov sil, 0x1")
         .AtCallsIn(Anchor::Address()
             .Exec(TEXT("/Script/FortniteGame.InventoryManagementLibrary:RemoveItem"))
             .Get()));

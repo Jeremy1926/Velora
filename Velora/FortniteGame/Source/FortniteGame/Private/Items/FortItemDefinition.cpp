@@ -70,6 +70,16 @@ const uint8* UFortItemDefinition::GetItemComponentData(const UScriptStruct* Scri
         .Find("lea r*, [rsp+0x*]; mov rcx, r*; mov rdx, rax; call 0x*; mov rax, [r*+0x8]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov r8d, 0x1; xor r9d, r9d; call 0x*")
+        .Call()
+        .Find("cmovnle *; mov rcx, r*")
+        .Call()
+        .Find("call 0x*; mov rax, [r*+0x8]; cmp [rax], r*")
+        .Call()
+        .Find("jnz 0x*; mov rcx, rsi; mov rdx, rdi; call 0x*")
+        .Call()
         .Get();
 
     FConstStructView DefaultInstance;
@@ -223,6 +233,12 @@ int32 UFortItemDefinition::ClampItemLevel(int32 ItemLevel) const
         .Find("mov rcx, [r*+0x10]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortMissionLibrary:SpawnMissionItemPickup"))
+        .Find("mov r8d, 0x1; xor r9d, r9d; call 0x*")
+        .Call()
+        .Find("mov rcx, [r*+0x10]; mov edx, e*; call 0x*; mov rcx, r*; mov edx, eax; call 0x*")
+        .Call()
         .Get();
 
     if (NonVirtualClampItemLevel)
