@@ -20,6 +20,8 @@ struct alignas(8) FEffectRequestContext
 
     void SetInstigatingActor(AActor* InstigatingActor);
 
+    void SetEffectReceivingController(AController* EffectReceivingController);
+
 private:
     uint8 Data[0x90];
 };

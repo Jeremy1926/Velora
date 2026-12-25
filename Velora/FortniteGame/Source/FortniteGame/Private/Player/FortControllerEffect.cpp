@@ -51,6 +51,14 @@ void FEffectRequestContext::SetInstigatingActor(AActor* InstigatingActor)
         *InstigatingActorProperty->ContainerPtrToValuePtr<AActor*>(this) = InstigatingActor;
 }
 
+void FEffectRequestContext::SetEffectReceivingController(AController* EffectReceivingController)
+{
+    static auto EffectReceivingControllerProperty = StaticStruct()->FindPropertyByName(FName(TEXT("EffectReceivingController")));
+
+    if (EffectReceivingControllerProperty)
+        *EffectReceivingControllerProperty->ContainerPtrToValuePtr<AController*>(this) = EffectReceivingController;
+}
+
 UClass* UFortControllerEffect::StaticClass()
 {
     static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortControllerEffect"));
@@ -63,6 +71,9 @@ void UFortControllerEffect::ApplyEffect(AController* TargetController, const FEf
     static auto ApplyEffect = Anchor::Function<void (*)(const UFortControllerEffect*, AController*, const FEffectRequestContext&)>(TEXT("UFortControllerEffect::ApplyEffect"))
         .Native(TEXT("/Script/FortniteGame.FortControllerEffect:ApplyEffect"))
         .Get();
+    static auto Function = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortControllerEffect:ApplyEffect"));
+    static auto RequestContextParameter = Function ? Function->FindPropertyByName(FName(TEXT("RequestContext"))) : nullptr;
+    static auto bReceiverInContext = RequestContextParameter && !RequestContextParameter->GetOffset_ForInternal();
 
     if (auto ApplyGameplayEffectBase = Cast<UFortControllerEffect_ApplyGameplayEffectBase>(this))
         return ApplyGameplayEffectBase->ApplyGameplayEffect(TargetController);
@@ -72,6 +83,13 @@ void UFortControllerEffect::ApplyEffect(AController* TargetController, const FEf
 
     if (auto TriggerCustomFeedMessage = Cast<UFortControllerEffect_TriggerCustomFeedMessage>(this))
         return TriggerCustomFeedMessage->TriggerCustomFeedMessage(TargetController);
+
+    if (bReceiverInContext)
+    {
+        const_cast<FEffectRequestContext&>(RequestContext).SetEffectReceivingController(TargetController);
+
+        return ((void (*)(const UFortControllerEffect*, const FEffectRequestContext&))ApplyEffect)(this, RequestContext);
+    }
 
     ApplyEffect(this, TargetController, RequestContext);
 }

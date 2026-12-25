@@ -91,7 +91,7 @@ void UFortConversationTaskNode_GiveGift::GiveGift(UFortNPCConversationParticipan
 
         for (auto Requirement : Definition->GetRequirements())
         {
-            const bool bMet = Requirement && Requirement->IsRequirementMet(PlayerController);
+            const bool bMet = Requirement && Requirement->IsRequirementMet(PlayerController, NPCComponent->GetBotControllerOwner());
 
             bAllMet &= bMet;
             bAnyMet |= bMet;
