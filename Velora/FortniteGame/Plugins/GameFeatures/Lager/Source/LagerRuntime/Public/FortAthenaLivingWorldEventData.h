@@ -38,6 +38,10 @@ struct FFortAthenaLivingWorldEventDataActorSpawnDescription
 
     FScalableFloat* GetActorDensityValue();
 
+    FScalableFloat* GetActorDensityValueOverride();
+
+    static bool GetSpawnerDataDensityValue(UClass* SpawnerDataClass, float& OutDensityValue);
+
     FScalableFloat* GetDensityComputationRangeOverride();
 };
 

@@ -88,6 +88,28 @@ FScalableFloat* FFortAthenaLivingWorldEventDataActorSpawnDescription::GetActorDe
     return ActorDensityValue ? ActorDensityValue->ContainerPtrToValuePtr<FScalableFloat>(this) : nullptr;
 }
 
+FScalableFloat* FFortAthenaLivingWorldEventDataActorSpawnDescription::GetActorDensityValueOverride()
+{
+    static auto ActorDensityValueOverride = StaticStruct()->FindPropertyByName(FName(TEXT("ActorDensityValueOverride")));
+
+    return ActorDensityValueOverride ? ActorDensityValueOverride->ContainerPtrToValuePtr<FScalableFloat>(this) : nullptr;
+}
+
+bool FFortAthenaLivingWorldEventDataActorSpawnDescription::GetSpawnerDataDensityValue(UClass* SpawnerDataClass, float& OutDensityValue)
+{
+    static auto SpawnerDataBase = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaSpawnerDataBase"));
+    static auto DensityValue = SpawnerDataBase ? SpawnerDataBase->FindPropertyByName(FName(TEXT("DensityValue"))) : nullptr;
+
+    auto SpawnerData = DensityValue && SpawnerDataClass ? SpawnerDataClass->GetDefaultObject() : nullptr;
+
+    if (!SpawnerData)
+        return false;
+
+    OutDensityValue = DensityValue->ContainerPtrToValuePtr<FScalableFloat>(SpawnerData)->GetValueAtLevel(0.0f);
+
+    return true;
+}
+
 FScalableFloat* FFortAthenaLivingWorldEventDataActorSpawnDescription::GetDensityComputationRangeOverride()
 {
     static auto DensityComputationRangeOverride = StaticStruct()->FindPropertyByName(FName(TEXT("DensityComputationRangeOverride")));
