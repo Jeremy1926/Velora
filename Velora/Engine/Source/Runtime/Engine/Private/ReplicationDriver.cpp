@@ -10,8 +10,12 @@ UReplicationDriver* UReplicationDriver::CreateReplicationDriver(UNetDriver* NetD
     DETOUR(UReplicationDriver, CreateReplicationDriver, Anchor::Hook()
         .If(FEngineVersion::Current().GetChangelist() >= 19458861)
         .String(TEXT("ReplicationDriverClass is null! Not using ReplicationDriver."))
-        .Optional()
         .Start()
+        .Or()
+        .If(FEngineVersion::Current().GetChangelist() >= 19458861)
+        .String(TEXT("RepDriverEnable"))
+        .Start()
+        .Optional()
         .Inline());
 
     BindCreateReplicationDriverDelegate();
@@ -23,6 +27,11 @@ FCreateReplicationDriver& UReplicationDriver::CreateReplicationDriverDelegate()
 {
     static auto CreateReplicationDriverDelegate = Anchor::Function<FCreateReplicationDriver& (*)()>(TEXT("UReplicationDriver::CreateReplicationDriverDelegate"))
         .String(TEXT("ReplicationDriverClass is null! Not using ReplicationDriver."))
+        .Start()
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .String(TEXT("RepDriverEnable"))
         .Start()
         .Find("call 0x*")
         .Target()
