@@ -1789,7 +1789,7 @@ bool AFortPlayerController::RemoveInventoryItem(const FGuid& ItemGuid, int32 Cou
 {
     auto WorldInventory = GetWorldInventory();
 
-    if (!WorldInventory)
+    if (!WorldInventory || Count < 0)
         return false;
 
     auto& Inventory = WorldInventory->GetInventory();

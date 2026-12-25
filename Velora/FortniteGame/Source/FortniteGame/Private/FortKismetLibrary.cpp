@@ -515,7 +515,7 @@ int32 UFortKismetLibrary::K2_RemoveItemFromPlayerByGuid(AFortPlayerController* P
         if (ItemEntry.GetItemGuid() != ItemGuid)
             continue;
 
-        const int32 Count = FMath::Min(ItemEntry.GetCount(), AmountToRemove);
+        const int32 Count = AmountToRemove < 0 ? ItemEntry.GetCount() : FMath::Min(ItemEntry.GetCount(), AmountToRemove);
 
         return PlayerController->RemoveInventoryItem(ItemGuid, Count, bForceRemoval) ? Count : 0;
     }
