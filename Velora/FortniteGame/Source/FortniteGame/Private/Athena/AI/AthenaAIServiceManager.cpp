@@ -34,6 +34,10 @@ UAthenaAIService* UAthenaAIServiceManager::CreateAIService(UClass* ServiceSubCla
         .String(TEXT("Creating AI Service of class %s"))
         .Start()
         .Has("movsxd rax, dword ptr [r*+0x8]; test rax, rax; jz 0x*; mov r*, [r*]; lea r*, [rax*8]")
+        .Or()
+        .String(TEXT("Creating AI Service of class %s"))
+        .Start()
+        .Has("movsxd rax, dword ptr [r*+0x8]; test rax, rax; jz 0x*; mov r*, [r*]; lea r*, [r*+rax*8]")
         .Get();
 
     if (bCreatesFromArray)
