@@ -2104,6 +2104,12 @@ ABuildingSMActor* AFortPlayerController::ServerCreateBuildingActorInternal(FBuil
                 .FindCall(Anchor::Address()
                     .Native(TEXT("/Script/Engine.GameplayStatics:FinishSpawningActor"))
                     .Get())
+                .Or()
+                .String(TEXT("AFortPlayerController::ServerCreateBuildingActor_Implementation: BuildPreviewMarkerExtraPiece didn't build when we tried."))
+                .Start()
+                .FindCall(Anchor::Address()
+                    .Native(TEXT("/Script/Engine.GameplayStatics:FinishSpawningActor"))
+                    .Get())
                 .Get();
 
             const FTransform SpawnTransform(BuildRot, BuildLoc, FVector(1.0f, 1.0f, 1.0f));
@@ -2152,6 +2158,13 @@ ABuildingSMActor* AFortPlayerController::ServerCreateBuildingActorInternal(FBuil
     }
 
     static auto BuildingIsRestrictedText = Anchor::Data<const FText*>(TEXT("BuildingIsRestrictedText"))
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov dword ptr [rdx+0x8], 0xffffffff")
+        .Find("cmp byte ptr [rsi+0x*], 0x0; jnz 0x*")
+        .FirstOf("mov rcx, [0x*]", "lea rdx, [0x*]")
+        .Target()
+        .Or()
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("lea rdx, [0x*]; lea rcx, *; call 0x*")
@@ -2290,6 +2303,23 @@ ABuildingSMActor* AFortPlayerController::ServerCreateBuildingActorInternal(FBuil
         .Find("movzx r8d, byte ptr [rax+0x*]")
         .Find("lea rdx, [0x*]")
         .Target()
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov [rsp+0x20], al; lea r8, [rsp+0x*]; lea rdx, [rsp+0x*]; mov rcx, *; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
+        .Find("movzx r8d, byte ptr [rax+0x*]")
+        .Find("lea rdx, [0x*]")
+        .Target()
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov [rsp+0x20], al; lea rdx, [rsp+0x*]; lea r8, [rsp+0x*]; lea r9, [rsp+0x*]; mov rcx, *; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea rdx, [0x*]; mov r8b, 0x1; call 0x*")
+        .Target()
         .Get();
 
     FText Message;
@@ -2386,6 +2416,13 @@ void AFortPlayerController::ServerEditBuildingActor_Implementation(ABuildingSMAc
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEditBuildingActor"))
         .Find("add [*+0x20], *")
         .Find("lea r8, [rbp-0x*]; mov [rsp+0x20], *; call r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEditBuildingActor"))
+        .Find("add [*+0x20], *")
+        .Find("mov [rsp+0x20], *; lea r8, [rbp-0x*]; mov r9b, *; mov rcx, *; call r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerEditBuildingActor"))
+        .Find("lea r8, [rsp+0x*]; mov [r8], rax; mov rdx, [*]; mov rax, [r*]; test *, *; setnz *; mov rcx, *; call [rax+0x*]")
         .Get();
 
     if (bClassByAddress && NewBuildingClass)
@@ -2428,6 +2465,14 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
     static auto NoEditPermissionText = Anchor::Data<const FText*>(TEXT("NoEditPermissionText"))
         .Event(TEXT("ServerRepairBuildingActor"))
         .Caller()
+        .Find("or bl, al; jz 0x*; test al, al; jz 0x*; cmp qword ptr [*], 0x0; jz 0x*")
+        .Find("jz 0x*")
+        .Target()
+        .FirstOf("mov rcx, [0x*]", "lea rdx, [0x*]")
+        .Target()
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Caller()
         .Find("lea rdx, [0x*]")
         .Target()
         .Or()
@@ -2461,6 +2506,12 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
     static auto BuildingLocked = Anchor::Data<const FText*>(TEXT("BuildingLocked"))
         .Event(TEXT("ServerRepairBuildingActor"))
         .Caller()
+        .Find("or bl, al; jz 0x*; test al, al; jz 0x*; cmp qword ptr [*], 0x0; jz 0x*")
+        .FirstOf("mov rcx, [0x*]", "lea rdx, [0x*]")
+        .Target()
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Caller()
         .Find("lea rdx, [0x*]", 2)
         .Target()
         .Or()
@@ -2492,6 +2543,13 @@ void AFortPlayerController::ServerRepairBuildingActor_Implementation(ABuildingSM
         .Get();
 
     static auto UnableToAffordRepair = Anchor::Data<const FText*>(TEXT("UnableToAffordRepair"))
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Caller()
+        .Find("or bl, al; jz 0x*; test al, al; jz 0x*; cmp qword ptr [*], 0x0; jz 0x*")
+        .Find("mov rdx, *; call [rax+0x*]; test al, al; jnz 0x*")
+        .FirstOf("mov rcx, [0x*]", "lea rdx, [0x*]")
+        .Target()
+        .Or()
         .Event(TEXT("ServerRepairBuildingActor"))
         .Caller()
         .Find("lea rdx, [0x*]", 3)
@@ -2641,6 +2699,11 @@ bool AFortPlayerController::CanPerformNativeAction(const FGameplayTag& ActionTag
         .Exec(TEXT("/Script/FortniteGame.FortPlayerController:CanPerformNativeAction"))
         .Find("ret")
         .Last("call [r*+0x*]")
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("lea rdx, [0x*]; mov rcx, *; call [rax+0x*]; test al, al; jz 0x*")
+        .Find("call [rax+0x*]")
         .Get();
 
     return CanPerformNativeAction(this, ActionTag);
@@ -2771,6 +2834,14 @@ bool AFortPlayerController::CanAffordToPlaceBuildableClass(FBuildingClassData Bu
         .Find("call rbx; test al, al")
         .Last("mov r8b, [rbp+0x*]")
         .Last("mov rbx, [rax+0x*]")
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov [rsp+0x20], al; lea rdx, [rsp+0x*]; lea r8, [rsp+0x*]; lea r9, [rsp+0x*]; mov rcx, *; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rdi, rdx; mov r8d, *; call [rax+0x*]; mov ebp, eax")
+        .Find("call [rax+0x*]")
         .Optional()
         .Get();
 
@@ -3023,7 +3094,24 @@ EFortStructuralGridQueryResults AFortPlayerController::CanPlaceBuildableClassInS
         .Find("call 0x*")
         .Target()
         .Has("mov [*], ax; mov rax, [rcx]")
+        .Or()
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("call 0x*; mov edi, eax; mov r*, [rsi+0x*]")
+        .Target()
+        .Find("mov [rsp+0x30], r*; mov [rsp+0x28], r*; mov [rsp+0x20], r*")
+        .Find("call 0x*")
+        .Target()
+        .Find("and *, 0x1; mov [rsp+0x20], *; mov rcx, r*")
+        .Find("call 0x*")
+        .Target()
+        .Has("mov al, [*]; mov [r*], al; cmp byte ptr [*], 0x1")
         .Optional()
+        .Get();
+
+    static auto bClassByValue = Anchor::Exists()
+        .At((const void*)CanPlaceWithResult)
+        .Has("mov rdx, r*; mov r8, r*; mov r9, r*; call [rax+0x*]")
         .Get();
 
     static auto CanPlaceAfterClassCopy = Anchor::VirtualFunction<EFortStructuralGridQueryResults (*)(AFortPlayerController*, UClass* const*, TGameValue<FVector>&, TGameValue<FRotator>&, bool, TArray<ABuildingActor*>*, EFortBuildPreviewMarkerOptionalAdjustment&)>(TEXT("AFortPlayerController::CanPlaceBuildableClassInStructuralGrid after the class copy"))
@@ -3131,7 +3219,7 @@ EFortStructuralGridQueryResults AFortPlayerController::CanPlaceBuildableClassInS
     EFortStructuralGridQueryResults QueryResults;
 
     if (CanPlaceWithResult)
-        QueryResults = CanPlaceWithResult(this, &BuildingClass, GameBuildLoc, GameBuildRot, bMirrored, ExistingBuildings, MarkerOptionalAdjustment);
+        QueryResults = CanPlaceWithResult(this, bClassByValue ? (UClass* const*)BuildingClass : &BuildingClass, GameBuildLoc, GameBuildRot, bMirrored, ExistingBuildings, MarkerOptionalAdjustment);
     else if (CanPlaceAfterClassCopy)
         QueryResults = CanPlaceAfterClassCopy(this, &BuildingClass, GameBuildLoc, GameBuildRot, bMirrored, ExistingBuildings, MarkerOptionalAdjustment);
     else if (bClassByAddress)
@@ -3161,6 +3249,10 @@ int32 AFortPlayerController::PayBuildableClassPlacementCost(FBuildingClassData B
         .String(TEXT("Failed to remove item %s during pay building costs, item duplicated!"))
         .Start()
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
+        .Or()
+        .String(TEXT("Failed to remove item %ls during pay building costs, item duplicated!"))
+        .Start()
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
         .Get();
 
     return PayBuildableClassPlacementCost(this, BuildingClassData);
@@ -3169,6 +3261,11 @@ int32 AFortPlayerController::PayBuildableClassPlacementCost(FBuildingClassData B
 FText AFortPlayerController::GetErrorMessageFromStructuralQuery(EFortStructuralGridQueryResults QueryResults) const
 {
     static auto GetErrorMessageFromStructuralQuery = Anchor::VirtualFunction<FText* (*)(const AFortPlayerController*, FText*, EFortStructuralGridQueryResults)>(TEXT("AFortPlayerController::GetErrorMessageFromStructuralQuery"))
+        .Event(TEXT("ServerCreateBuildingActor"))
+        .Caller()
+        .Find("mov rdx, rbx; mov r8d, *; call [rax+0x*]; lea rcx, [*]; mov rdx, rbx; call 0x*")
+        .Find("call [rax+0x*]")
+        .Or()
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("mov r8d, *; *; call [*+0x*]")
@@ -3214,6 +3311,10 @@ bool AFortPlayerController::HasPermissionToEditWorld(ABuildingActor* BuildingAct
     static auto HasPermissionToEditWorld = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, ABuildingActor*, const TGameValue<FVector>&, const TGameValue<FRotator>&)>(TEXT("AFortPlayerController::HasPermissionToEditWorld"))
         .Event(TEXT("ServerRepairBuildingActor"))
         .Caller()
+        .Find("call [rax+0x*]; or bl, al; jz 0x*; test al, al; jz 0x*; cmp qword ptr [*], 0x0; jz 0x*")
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Caller()
         .Find("call [rax+0x*]; mov rcx, [*]; mov *b, al")
         .Find("mov *, [rcx+0x*]")
         .Or()
@@ -3250,6 +3351,12 @@ bool AFortPlayerController::CanAffordToRepair(ABuildingSMActor* BuildingActorToR
     static auto CanAffordToRepair = Anchor::VirtualFunction<bool (*)(const AFortPlayerController*, ABuildingSMActor*)>(TEXT("AFortPlayerController::CanAffordToRepair"))
         .Event(TEXT("ServerRepairBuildingActor"))
         .Caller()
+        .Find("or bl, al; jz 0x*; test al, al; jz 0x*; cmp qword ptr [*], 0x0; jz 0x*")
+        .Find("mov rdx, *; call [rax+0x*]; test al, al; jnz 0x*")
+        .Find("call [rax+0x*]")
+        .Or()
+        .Event(TEXT("ServerRepairBuildingActor"))
+        .Caller()
         .Find("call [*+0x*]; test al, al; jz *; mov rdx, *; mov rcx, *; call 0x*")
         .Or()
         .Event(TEXT("ServerRepairBuildingActor"))
@@ -3271,6 +3378,10 @@ int32 AFortPlayerController::PayBuildingRepairCost(ABuildingSMActor* BuildingAct
         .String(TEXT("Failed to remove item %s during repair, item duplicated!"))
         .Start()
         .Log(TEXT("AFortPlayerController::PayBuildingRepairCost"))
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
+        .Or()
+        .String(TEXT("Failed to remove item %ls during repair, item duplicated!"))
+        .Start()
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
         .Get();
 
@@ -3499,6 +3610,10 @@ bool AFortPlayerController::ForceEquipValidWeapon()
         .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
         .Last("mov r*, [r*+0x*]; test r*, r*; jz 0x*; mov rcx, r*; call 0x*; test al, al; jz 0x*")
         .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .Find("call [rax+0x*]; mov r*, r*; mov edx, [r*]; mov r*, r*; call 0x*; jmp 0x*")
         .AtCall(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
 
     auto MyFortPawn = GetMyFortPawn();
