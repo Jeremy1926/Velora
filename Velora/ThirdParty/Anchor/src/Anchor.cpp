@@ -4540,6 +4540,7 @@ namespace Anchor
                 auto Begin = Image + Section.VirtualAddress;
                 auto End = Begin + Section.Misc.VirtualSize;
                 const uint8_t* Marker = nullptr;
+                const uint8_t* Earlier = nullptr;
 
                 for (auto Address = Begin; Address + 6 <= End; Address++)
                 {
@@ -4550,7 +4551,9 @@ namespace Anchor
                     else if (Address[0] == 0x0F && (Address[1] & 0xF0) == 0x80 && *(int32_t*)(Address + 2) < 0 && *(int32_t*)(Address + 2) >= -0x1000)
                         Head = Address + 6 + *(int32_t*)(Address + 2);
 
-                    if (Head && Head >= Begin && Marker && Marker >= Head && Marker + 1 < Address && IsDecryption(Head, Address))
+                    auto Mixed = Marker && Marker + 1 >= Address ? Earlier : Marker;
+
+                    if (Head && Head >= Begin && Mixed && Mixed >= Head && IsDecryption(Head, Address))
                     {
                         if (Copy = 0; Decrypt(Machine, Body, Head, Address, Text, Copy))
                             Table.emplace_back(Text, (uint32_t)(Address - Image), Copy);
@@ -4559,7 +4562,10 @@ namespace Anchor
                     }
 
                     if ((Address[0] & 0xFC) == 0x30 && (Address[1] >> 6) != 3)
+                    {
+                        Earlier = Marker;
                         Marker = Address;
+                    }
                 }
             }
 
