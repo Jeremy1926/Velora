@@ -33,4 +33,6 @@ public:
     bool ContainsPlayers() const;
 
     void RequestSeatChange(AFortPlayerControllerZone* PlayerController, int32 TargetSeatIndex);
+
+    void DestroyVehicle();
 };

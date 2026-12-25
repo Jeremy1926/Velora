@@ -725,6 +725,15 @@ void AFortPawn::HandleFallingDamage(float FallDistance, UAbilitySystemComponent*
     HandleFallingDamage(this, FallDistance, InAbilitySystemComponent, EventData, DamageMultiplier);
 }
 
+void AFortPawn::ForceKillWithTags(const FGameplayTagContainer& DeathReasons, AController* KillerController, AActor* KillerActor)
+{
+    static auto ForceKillWithTags = Anchor::Function<void (*)(AFortPawn*, const FGameplayTagContainer&, AController*, AActor*)>(TEXT("AFortPawn::ForceKillWithTags"))
+        .Native(TEXT("/Script/FortniteGame.FortPawn:ForceKillWithTags"))
+        .Get();
+
+    ForceKillWithTags(this, DeathReasons, KillerController, KillerActor);
+}
+
 bool AFortPawn::InternalEquipWeapon(AFortWeapon* Weapon)
 {
     static auto InternalEquipWeapon = Anchor::VirtualFunction<bool (*)(AFortPawn*, AFortWeapon*)>(TEXT("AFortPawn::InternalEquipWeapon"))

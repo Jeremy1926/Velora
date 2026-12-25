@@ -262,6 +262,8 @@ public:
     UFortItem* BP_GetInventoryItemWithGuid(const FGuid& ItemGuid) const;
 
     void ExecuteInventoryItem(const FGuid& ItemGuid, float Delay, bool bForceExecute, bool bActivateSlotAfterSettingFocused);
+
+    void ServerForcedSuicide_Implementation();
 };
 
 inline const TCHAR* const GCheatCommands[][2] =

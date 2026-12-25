@@ -18,6 +18,7 @@ class UFortWeaponItemDefinition;
 struct FFrame;
 struct FGameplayEventData;
 struct FGameplayTag;
+struct FGameplayTagContainer;
 struct FGuid;
 struct FHitResult;
 
@@ -105,6 +106,8 @@ public:
     FGameplayEventData* GetLandedEventData(FGameplayEventData* OutEventData, float FallDistance, const FHitResult& Hit);
 
     void HandleFallingDamage(float FallDistance, UAbilitySystemComponent* InAbilitySystemComponent, const FGameplayEventData* EventData, float DamageMultiplier);
+
+    void ForceKillWithTags(const FGameplayTagContainer& DeathReasons, AController* KillerController, AActor* KillerActor);
 
     bool InternalEquipWeapon(AFortWeapon* Weapon);
 

@@ -48,6 +48,8 @@
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UnrealType.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/IConsoleManager.h"
+#include "Athena/Vehicles/FortVehicleInterface.h"
 #include "Misc/Parse.h"
 #include "GUI.h"
 #include "Scanner.h"
@@ -3826,4 +3828,34 @@ void AFortPlayerController::ExecuteInventoryItem(const FGuid& ItemGuid, float De
         .Get();
 
     ExecuteInventoryItem(this, ItemGuid, Delay, bForceExecute, bActivateSlotAfterSettingFocused, false);
+}
+
+void AFortPlayerController::ServerForcedSuicide_Implementation()
+{
+    DETOUR(AFortPlayerController, ServerForcedSuicide_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerForcedSuicide"))
+        .Find("sbb r*, *")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    auto PlayerPawn = Cast<AFortPlayerPawn>(GetPawn());
+
+    if (!PlayerPawn)
+        return;
+
+    static auto ForcedSuicideDestroysVehicle = IConsoleManager::Get().FindConsoleVariable(TEXT("fort.ForcedSuicideDestroysVehicle"));
+
+    if (auto VehicleInterface = PlayerPawn->GetCurrentVehicle() && ForcedSuicideDestroysVehicle && ForcedSuicideDestroysVehicle->GetInt() ? PlayerPawn->GetVehicleInterface() : nullptr)
+        return VehicleInterface->DestroyVehicle();
+
+    static auto InstantDeathTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Effect.InstantDeath")));
+    static auto PlayerInitiatedDeathTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Event.Death.PlayerInitiated")));
+
+    FGameplayTagContainer DeathReasons;
+    DeathReasons.AddTag(InstantDeathTag);
+    DeathReasons.AddTag(PlayerInitiatedDeathTag);
+
+    PlayerPawn->ForceKillWithTags(DeathReasons, this, nullptr);
 }

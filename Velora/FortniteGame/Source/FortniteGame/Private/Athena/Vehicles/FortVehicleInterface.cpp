@@ -217,3 +217,13 @@ void IFortVehicleInterface::RequestSeatChange(AFortPlayerControllerZone* PlayerC
 
     RequestSeatChange(this, PlayerController, TargetSeatIndex);
 }
+
+void IFortVehicleInterface::DestroyVehicle()
+{
+    static auto DestroyVehicle = Anchor::VirtualFunction<void (*)(IFortVehicleInterface*)>(TEXT("IFortVehicleInterface::DestroyVehicle"))
+        .Exec(TEXT("/Script/FortniteGame.FortVehicleInterface:DestroyVehicle"))
+        .Find("jmp [rax+0x*]")
+        .Get();
+
+    DestroyVehicle(this);
+}
