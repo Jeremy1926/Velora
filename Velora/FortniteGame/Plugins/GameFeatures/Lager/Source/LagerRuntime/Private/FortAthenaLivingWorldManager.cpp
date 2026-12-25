@@ -2657,7 +2657,21 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .At(GetQueryEventBudget())
         .Get();
 
-    static auto bHasAnchors = bHasEventRuntimes && (!StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector"))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
+    static auto bHasReorderedLookup = Anchor::Exists()
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8)
+        .At(GetQueryEventBudget())
+        .Find("call 0x*", 2)
+        .Target()
+        .Is("push rbx; add rsp, *; sub rcx, 0x*; mov [rsp+0x38], rdx; xor r11d, r11d; lea rbx, [r8+0x*]")
+        .Or()
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8)
+        .At(GetQueryEventBudget())
+        .Find("call 0x*", 2)
+        .Target()
+        .Is("push rbx; add rsp, *; sub rcx, 0x*; lea rbx, [r8+0x*]; mov [rsp+0x38], rdx; xor r11d, r11d")
+        .Get();
+
+    static auto bHasAnchors = (bHasEventRuntimes || bHasReorderedLookup) && ((!bHasReorderedLookup && !StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector")))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
 
     return bHasAnchors && !UE::CompactSet::IsEnabled();
 }
@@ -5600,6 +5614,15 @@ void (*UFortAthenaLivingWorldManager::GetAddWorldPatrolPaths())(UFortAthenaLivin
         .Find("call 0x*", 2)
         .Target()
         .Find("mov *[rdi+0x*], *; mov rcx, rdi; call 0x*; mov rcx, rdi; call 0x*; mov rcx, [rdi+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(StaticClass() && StaticClass()->FindPropertyByName(FName(TEXT("SpawnerDataLimiter"))))
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnCurrentPlaylistLoaded"))
+        .Find("lea rcx, [*+0x*]; mov rdx, *; call 0x*; mov rcx, *; call 0x*")
+        .Find("call 0x*", 2)
+        .Target()
+        .Find("mov [rsi+0x*], r12b; mov rcx, rsi; call 0x*; mov rcx, rsi; call 0x*; mov rcx, [rsi+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
