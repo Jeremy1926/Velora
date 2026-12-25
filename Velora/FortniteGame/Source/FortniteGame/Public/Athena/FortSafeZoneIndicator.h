@@ -1,9 +1,11 @@
 #pragma once
 
+#include "Delegates/Delegate.h"
 #include "GameFramework/Actor.h"
 
 class AFortSafeZoneIndicatorFuture;
 class UScriptStruct;
+enum class EFortSafeZoneState : uint8;
 
 struct FFortSafeZonePhaseInfo
 {
@@ -34,6 +36,8 @@ class AFortSafeZoneIndicator : public AActor
 {
 public:
     static UClass* StaticClass();
+
+    static TMulticastDelegate<void, EFortSafeZoneState>& GetOnSafeZoneStateChanged();
 
     void InitializeWithMapDefaultPhases();
 

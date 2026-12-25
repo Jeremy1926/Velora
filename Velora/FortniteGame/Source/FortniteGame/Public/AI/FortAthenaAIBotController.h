@@ -25,6 +25,14 @@ struct FItemAndCount;
 enum class EFortItemType : uint8;
 enum class EFortWeaponType : uint8;
 
+enum class EReachLocationValidationMode : uint8
+{
+    None,
+    Storm,
+    Leash,
+    SoftLeash,
+};
+
 struct FFortBotInventoryInfo
 {
     static UScriptStruct* StaticStruct();
@@ -90,6 +98,8 @@ public:
     TOptional<EFortMovementStyle::Type>& GetMovementStyleOverride();
 
     void SetMovementStyleOverride(TOptional<EFortMovementStyle::Type> InMovementStyleOverride);
+
+    EReachLocationValidationMode GetReachLocationValidationMode() const;
 
     UFortAthenaAIRuntimeParametersComponent* GetCachedAIRuntimeParametersComponent() const;
 

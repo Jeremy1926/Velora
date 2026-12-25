@@ -79,6 +79,17 @@ UClass* AFortSafeZoneIndicator::StaticClass()
     return Class;
 }
 
+TMulticastDelegate<void, EFortSafeZoneState>& AFortSafeZoneIndicator::GetOnSafeZoneStateChanged()
+{
+    static auto OnSafeZoneStateChanged = Anchor::Data<TMulticastDelegate<void, EFortSafeZoneState>*>(TEXT("AFortSafeZoneIndicator::OnSafeZoneStateChanged"))
+        .Native(TEXT("/Script/FortniteGame.FortDynamicKillVolume:OnSafezoneStateChanged"))
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Get();
+
+    return *OnSafeZoneStateChanged;
+}
+
 void AFortSafeZoneIndicator::InitializeWithMapDefaultPhases()
 {
     static auto Count = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortSafeZoneDefinition")))->FindPropertyByName(FName(TEXT("Count")))->GetOffset_ForInternal();

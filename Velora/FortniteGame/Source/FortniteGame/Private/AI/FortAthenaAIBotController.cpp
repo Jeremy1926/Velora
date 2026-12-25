@@ -645,6 +645,13 @@ void AFortAthenaAIBotController::SetMovementStyleOverride(TOptional<EFortMovemen
         Pawn->UpdateMovementStyle();
 }
 
+EReachLocationValidationMode AFortAthenaAIBotController::GetReachLocationValidationMode() const
+{
+    static auto ReachLocationValidationMode = StaticClass()->FindPropertyByName(FName(TEXT("ReachLocationValidationMode")));
+
+    return *ReachLocationValidationMode->ContainerPtrToValuePtr<EReachLocationValidationMode>(this);
+}
+
 UFortAthenaAIBotInventoryItems* AFortAthenaAIBotController::GetStartupInventory() const
 {
     static auto StartupInventory = GetClass()->FindPropertyByName(FName(TEXT("StartupInventory")));
