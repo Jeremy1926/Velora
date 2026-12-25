@@ -1046,6 +1046,9 @@ void AFortPlayerController::ServerRemoveInventoryItem_Implementation(FGuid ItemG
         .Optional()
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
 
+    if (Count < 0)
+        return;
+
     RemoveInventoryItem(ItemGuid, Count, bForceRemoval);
 }
 
