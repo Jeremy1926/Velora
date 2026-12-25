@@ -18,6 +18,41 @@ bool UPackageMap::WriteObject(FArchive& Ar, UObject* InOuter, FNetworkGUID NetGU
 
 const FFieldNetCache* FClassNetCache::GetFromField(FFieldVariant Field) const
 {
+    static auto FindField = Anchor::Optional<FFieldNetCache* const* (*)(const uint8*, UPTRINT)>(TEXT("FClassNetCache::FieldMap::Find"))
+        .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
+        .Start()
+        .Find("or r*, 0x1")
+        .Find("lea rcx, [r*+0x*]; mov rdx, r*; call 0x*; test rax, rax; jz 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (FindField)
+    {
+        static auto FieldMap = Anchor::Offset(TEXT("FClassNetCache::FieldMap"))
+            .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
+            .Start()
+            .Find("or r*, 0x1")
+            .Find("lea rcx, [r*+0x*]; mov rdx, r*; call 0x*; test rax, rax; jz 0x*")
+            .Disp();
+
+        static auto Super = Anchor::Offset(TEXT("FClassNetCache::Super"))
+            .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
+            .Start()
+            .Find("or r*, 0x1")
+            .Find("lea rcx, [r*+0x*]; mov rdx, r*; call 0x*; test rax, rax; jz 0x*")
+            .Find("mov r*, [r*+0x*]; test r*, r*; jnz 0x*")
+            .Disp();
+
+        for (auto Cache = (const uint8*)this; Cache; Cache = *(const uint8* const*)(Cache + Super))
+        {
+            if (auto Found = FindField(Cache + FieldMap, Field.ToTaggedPointer()); Found && Found[1])
+                return Found[1];
+        }
+
+        return nullptr;
+    }
+
     static auto GetFromField = Anchor::Function<const FFieldNetCache* (*)(const FClassNetCache*, FFieldVariant)>(TEXT("FClassNetCache::GetFromField"))
         .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
         .Start()
@@ -139,6 +174,12 @@ const FClassNetCache* FClassNetCacheMgr::GetClassNetCache(UClass* Class)
         .Find("mov rcx, [*+0x*]; test *, *; mov [rsp+0x*], *; mov [rsp+0x*], *; mov *, *; cmovnz *")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .String(TEXT("Can't send function '%s' on actor '%s' because client hasn't loaded the level '%s' containing it"))
+        .Start()
+        .Find("mov rdx, [r*+0x*]; call 0x*; mov [rsp+0x*], rax; test rax, rax; jz 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return GetClassNetCache(this, Class);
@@ -146,6 +187,15 @@ const FClassNetCache* FClassNetCacheMgr::GetClassNetCache(UClass* Class)
 
 int32 FNetBitWriter::GetTypeSize()
 {
+    static auto LastMember = Anchor::Offset(TEXT("FNetBitWriter last member"))
+        .Pattern("56 57 48 83 EC 28 48 89 D6 48 89 CF 4C 89 C2 41 B0 01 E8 ? ? ? ? 48 8D 05 ? ? ? ? 48 89 07 48 89 B7")
+        .Find("mov qword ptr [rdi+0x*], 0x0")
+        .Optional()
+        .Disp();
+
+    if (LastMember > 0)
+        return LastMember + (int32)sizeof(void*);
+
     static auto InlinedPackageMap = Anchor::Offset(TEXT("FNetBitWriter::PackageMap"))
         .String(TEXT("UChannel::Close: Sending CloseBunch. ChIndex == 0. Name: %s"))
         .Start()
@@ -207,6 +257,8 @@ FNetBitWriter::FNetBitWriter(UPackageMap* InPackageMap, int64 InMaxBits)
     }
 
     static auto Constructor =Anchor::Function<FNetBitWriter* (*)(FNetBitWriter*, UPackageMap*, int64)>(TEXT("FNetBitWriter::FNetBitWriter"))
+        .Pattern("56 57 48 83 EC 28 48 89 D6 48 89 CF 4C 89 C2 41 B0 01 E8 ? ? ? ? 48 8D 05 ? ? ? ? 48 89 07 48 89 B7")
+        .Or()
         .String(TEXT("UChannel::Close: Sending CloseBunch. ChIndex == 0. Name: %s"))
         .Start()
         .Find("mov r8b, 0x1")

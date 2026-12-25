@@ -1681,6 +1681,12 @@ namespace Anchor
             if (Result.Count || Width != 64 || Target.type != ZYDIS_OPERAND_TYPE_REGISTER || Source.type != ZYDIS_OPERAND_TYPE_IMMEDIATE || Instruction.Info.mnemonic != ZYDIS_MNEMONIC_TEST || Source.imm.value.u != 1 || SlotOf(Target.reg.value) < 0 || Registers[SlotOf(Target.reg.value)].State != EState::Value)
                 return false;
 
+            for (int32_t Slot = 0; Slot < 16; Slot++)
+            {
+                if (Registers[Slot].State == EState::Value && !bUntouched[Slot])
+                    return false;
+            }
+
             Home = SlotOf(Target.reg.value);
             Push(FDecoder::EOperation::Tagged, 64, 0);
 
@@ -1726,6 +1732,9 @@ namespace Anchor
             auto Visible = Instruction.Info.operand_count_visible;
             auto Slot = Visible && Target.type == ZYDIS_OPERAND_TYPE_REGISTER && (Target.size == 32 || Target.size == 64) ? SlotOf(Target.reg.value) : -1;
             auto bMove = Mnemonic == ZYDIS_MNEMONIC_MOV && Slot >= 0 && Source.type != ZYDIS_OPERAND_TYPE_MEMORY;
+            if (bChecked && Mnemonic == ZYDIS_MNEMONIC_TEST)
+                return true;
+
             auto bCopied = bMove && Target.size == 64 && Source.type == ZYDIS_OPERAND_TYPE_REGISTER && SlotOf(Source.reg.value) >= 0 && bUntouched[SlotOf(Source.reg.value)];
 
             for (ZyanU8 Index = 0; Index < Instruction.Info.operand_count; Index++)
