@@ -1005,6 +1005,8 @@ namespace Anchor
         return false;
     }
 
+    static bool IsLiteral(const uint8_t* Call);
+
     static bool Matches(const uint8_t* Address, const FInstruction* Decoded, std::string_view Instructions)
     {
         FInstruction Instruction;
@@ -1016,6 +1018,9 @@ namespace Anchor
             auto& Current = Decoded ? *Decoded : Instruction;
 
             if ((!Decoded && !Decode(Address, Instruction)) || (!Match(Current.Text, Pattern) && !MatchSwapped(Current, Pattern) && !MatchFrameFinish(Address, Current, Pattern)))
+                return false;
+
+            if (Current.Info.mnemonic == ZYDIS_MNEMONIC_CALL && IsLiteral(Address))
                 return false;
 
             if (Separator == std::string_view::npos)
@@ -1084,7 +1089,7 @@ namespace Anchor
     {
         auto Found = Walk(Address, true, [&](const FInstruction& Instruction)
         {
-            return Instruction.Info.mnemonic == ZYDIS_MNEMONIC_CALL && Instruction.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE && --Index == 0;
+            return Instruction.Info.mnemonic == ZYDIS_MNEMONIC_CALL && Instruction.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE && !IsLiteral(Instruction.Address) && --Index == 0;
         });
 
         return FCode(FCode(Found).Target(), true);
@@ -1836,6 +1841,23 @@ namespace Anchor
         return Narrow;
     }
 
+    static std::string FoldFormat(const char* Text)
+    {
+        std::string Format;
+
+        for (; *Text; Text++)
+        {
+            Format.push_back(*Text);
+
+            if (*Text == '%' && Text[1] == '%')
+                Format.push_back(*++Text);
+            else if (*Text == '%' && (Text[1] == 'l' || Text[1] == 'h') && Text[2] == 's')
+                Text++;
+        }
+
+        return Format;
+    }
+
     static const uint8_t* FindText(const std::string& Narrow, const uint8_t* After)
     {
         auto Image = Base();
@@ -1999,6 +2021,48 @@ namespace Anchor
 
             bFlags = false;
             Tested = ZYDIS_REGISTER_NONE;
+        }
+
+        void Assume()
+        {
+            for (auto Index = 0; Index < 16; Index++)
+            {
+                if (Known[Index])
+                    continue;
+
+                Registers[Index] = (uint64_t)(Index + 0x40) << 40 | 0xC0000000;
+                Known[Index] = 0xFF;
+            }
+        }
+
+        void Transfer()
+        {
+            uint64_t Target = 0;
+            uint64_t Source = 0;
+            uint64_t Count = 0;
+
+            auto bCopied = Read(ZYDIS_REGISTER_RCX, Target) && Read(ZYDIS_REGISTER_RDX, Source) && Read(ZYDIS_REGISTER_R8, Count) && Count && Count <= 0x4000 && IsConstant(Source) && IsConstant(Source + Count - 1);
+
+            for (uint64_t Offset = 0; bCopied && Offset < Count; Offset += 16)
+                Store(Target + Offset, (uint32_t)std::min<uint64_t>(Count - Offset, 16), (const uint8_t*)Source + Offset, 0xFFFFu);
+
+            Clobber();
+
+            if (bCopied)
+                Write(ZYDIS_REGISTER_RAX, Target, true);
+        }
+
+        bool Passed(uint8_t* Bytes, uint32_t Count, bool bSeeded, uint32_t& Seed)
+        {
+            uint64_t Source = 0;
+            uint64_t Value = 0;
+
+            if (!Read(ZYDIS_REGISTER_RCX, Source) || (bSeeded && (!Read(ZYDIS_REGISTER_R8D, Value) || Value >= 0x80000000)))
+                return false;
+
+            Seed = (uint32_t)Value;
+
+            return Load(Source, Count, Bytes);
         }
 
         struct FState
@@ -2978,10 +3042,22 @@ namespace Anchor
         std::array<FRegister, ZYDIS_REGISTER_MAX_VALUE + 1> RegisterTable{};
     };
 
+    static bool IsThunk(const uint8_t* Function)
+    {
+        return Function && InCode(Function, 0, 7) && ((Function[0] == 0xFF && Function[1] == 0x25) || (Function[0] == 0x48 && Function[1] == 0xFF && Function[2] == 0x25));
+    }
+
     static void Call(FMachine& Machine, const uint8_t* Function)
     {
         FMachine::FState Before;
         const FOperation* Found = nullptr;
+
+        if (IsThunk(Function))
+        {
+            Machine.Transfer();
+
+            return;
+        }
 
         Machine.Capture(Before);
         Machine.SetStackPointer(Machine.StackPointer() - 8);
@@ -3001,6 +3077,13 @@ namespace Anchor
             if (Category == ZYDIS_CATEGORY_UNCOND_BR && Operation.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE)
             {
                 Function = Private::Unhooked(Function + Operation.Info.length + Operation.Operands[0].imm.value.s);
+                continue;
+            }
+
+            if (Category == ZYDIS_CATEGORY_CALL && Operation.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE && IsThunk(Function + Operation.Info.length + Operation.Operands[0].imm.value.s))
+            {
+                Machine.Transfer();
+                Function += Operation.Info.length;
                 continue;
             }
 
@@ -3146,6 +3229,8 @@ namespace Anchor
         auto Address = Head;
         auto bMixed = false;
         auto bStep = false;
+        auto bStack = false;
+        auto bCounted = false;
 
         while (Address < Branch && Decode(Address, Info))
         {
@@ -3157,11 +3242,13 @@ namespace Anchor
                 return false;
 
             bMixed |= Mnemonic == ZYDIS_MNEMONIC_XOR && (Info.attributes & ZYDIS_ATTRIB_HAS_MODRM) && Info.raw.modrm.mod != 3;
+            bStack |= Mnemonic == ZYDIS_MNEMONIC_XOR && (Info.opcode & 0xFE) == 0x30 && Info.raw.modrm.mod != 3 && Info.raw.modrm.rm == 4 && !Info.raw.rex.B && (Info.raw.sib.base == 4 || Info.raw.sib.base == 5);
+            bCounted = Mnemonic == ZYDIS_MNEMONIC_CMP && Info.raw.imm[0].size;
             bStep |= Mnemonic == ZYDIS_MNEMONIC_IMUL || Mnemonic == ZYDIS_MNEMONIC_SHL || Mnemonic == ZYDIS_MNEMONIC_SHR || Mnemonic == ZYDIS_MNEMONIC_ROL || Mnemonic == ZYDIS_MNEMONIC_ROR || ((Mnemonic == ZYDIS_MNEMONIC_ADD || Mnemonic == ZYDIS_MNEMONIC_SUB || Mnemonic == ZYDIS_MNEMONIC_XOR) && (Immediate >= 0x100 || Immediate <= -0x100));
             Address += Info.length;
         }
 
-        return Address == Branch && bMixed && bStep && Decode(Branch, Info) && Info.meta.category == ZYDIS_CATEGORY_COND_BR;
+        return Address == Branch && bMixed && (bStep || (bStack && bCounted)) && Decode(Branch, Info) && Info.meta.category == ZYDIS_CATEGORY_COND_BR;
     }
 
     static bool Run(FMachine& Machine, std::vector<std::pair<const uint8_t*, FOperation>>& Body, const uint8_t* Head, const uint8_t* Branch, std::string& Text)
@@ -3442,6 +3529,350 @@ namespace Anchor
         }
     }
 
+    static bool IsForwarder(const uint8_t* Call)
+    {
+        return InCode(Call, 40, 11) && !memcmp(Call - 40, "\x48\x83\xEC\x38\x44\x89\x44\x24\x24\x48\x89\x54\x24\x30\x48\x89\x4C\x24\x28\x44\x8B\x4C\x24\x24\x48\x8B\x54\x24\x30\x48\x8B\x4C\x24\x28\x41\xB8", 36) && !memcmp(Call + 5, "\x90\x48\x83\xC4\x38\xC3", 6);
+    }
+
+    static const uint8_t* FindWrapper(const uint8_t* Call)
+    {
+        if (!InCode(Call, 37, 11) || memcmp(Call - 25, "\x48\x89\x54\x24\x30\x48\x89\x4C\x24\x28\x44\x8B\x44\x24\x24\x48\x8B\x54\x24\x30\x48\x8B\x4C\x24\x28", 25) || memcmp(Call + 5, "\x90\x48\x83\xC4\x38\xC3", 6))
+            return nullptr;
+
+        if (!memcmp(Call - 34, "\x48\x83\xEC\x38\x44\x89\x44\x24\x24", 9))
+            return Call - 34;
+
+        return memcmp(Call - 37, "\x48\x83\xEC\x38\xC7\x44\x24\x24", 8) ? nullptr : Call - 37;
+    }
+
+    static bool IsPlain(const uint8_t* Function)
+    {
+        FOperation Operation;
+
+        for (auto Address = Function; Address < Function + 0x400 && InCode(Address, 0, ZYDIS_MAX_INSTRUCTION_LENGTH) && Decode(Address, Operation); Address += Operation.Info.length)
+        {
+            auto Category = Operation.Info.meta.category;
+
+            if (Category == ZYDIS_CATEGORY_RET)
+                return true;
+
+            if (Category == ZYDIS_CATEGORY_CALL || Category == ZYDIS_CATEGORY_SYSTEM || Category == ZYDIS_CATEGORY_INTERRUPT || (Category == ZYDIS_CATEGORY_UNCOND_BR && Operation.Operands[0].type != ZYDIS_OPERAND_TYPE_IMMEDIATE))
+                return false;
+
+            for (ZyanU8 Slot = 0; Slot < Operation.Info.operand_count_visible; Slot++)
+            {
+                if (Operation.Operands[Slot].type == ZYDIS_OPERAND_TYPE_MEMORY && (Operation.Operands[Slot].mem.base == ZYDIS_REGISTER_RIP || Operation.Operands[Slot].mem.segment == ZYDIS_REGISTER_GS))
+                    return false;
+            }
+        }
+
+        return false;
+    }
+
+    static std::span<const uint64_t> Callers(const uint8_t* Function)
+    {
+        auto& Calls = References()[0];
+        auto Target = (uint64_t)(Function - Base());
+
+        return { std::lower_bound(Calls.begin(), Calls.end(), Target << 32), std::lower_bound(Calls.begin(), Calls.end(), (Target + 1) << 32) };
+    }
+
+    static std::vector<std::tuple<uint32_t, uint32_t, uint32_t>> FindUnwraps()
+    {
+        std::vector<std::tuple<uint32_t, uint32_t, uint32_t>> Sites;
+        auto Image = Base();
+        auto& Calls = References()[0];
+
+        for (size_t Index = 0, Next = 0; Index < Calls.size(); Index = Next)
+        {
+            for (Next = Index + 1; Next < Calls.size() && (Calls[Next] >> 32) == (Calls[Index] >> 32); )
+                Next++;
+
+            if (Next - Index < 0x40)
+                continue;
+
+            auto bForwarded = false;
+
+            for (size_t Part = 0; Part < 8; Part++)
+                bForwarded |= IsForwarder(Image + (uint32_t)Calls[Index + (Next - Index) * Part / 8]);
+
+            auto Function = Image + (Calls[Index] >> 32);
+
+            if (!bForwarded || !IsPlain(Function))
+                continue;
+
+            uint8_t Source[8] = {};
+            uint8_t First[8] = {};
+            uint8_t Second[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+
+            ((void(*)(const uint8_t*, uint8_t*, uint32_t, uint32_t))Function)(Source, First, 1, 0);
+            ((void(*)(const uint8_t*, uint8_t*, uint32_t, uint32_t))Function)(Source, Second, 1, 0);
+
+            auto Width = First[1] == Second[1] ? 2u : 1u;
+
+            for (auto Entry = Index; Entry < Next; Entry++)
+            {
+                auto Forwarder = Image + (uint32_t)Calls[Entry];
+
+                if (!IsForwarder(Forwarder))
+                    continue;
+
+                for (auto Inner : Callers(Forwarder - 40))
+                {
+                    auto Wrapper = FindWrapper(Image + (uint32_t)Inner);
+
+                    if (!Wrapper)
+                        continue;
+
+                    for (auto Site : Callers(Wrapper))
+                        Sites.emplace_back((uint32_t)Site, (uint32_t)(Wrapper - Image), *(uint32_t*)(Forwarder - 4) * Width);
+                }
+            }
+        }
+
+        std::sort(Sites.begin(), Sites.end());
+
+        return Sites;
+    }
+
+    static bool Trace(FMachine& Machine, const uint8_t* Begin, const uint8_t* End, bool& bBody)
+    {
+        auto Address = Begin;
+
+        while (Address < End)
+        {
+            auto Operation = Machine.Fetch(Address);
+
+            if (!Operation)
+                return false;
+
+            if (Operation->Info.meta.category != ZYDIS_CATEGORY_CALL)
+            {
+                Address = Step(Machine, *Operation, Address, Address, 0, bBody);
+                continue;
+            }
+
+            Machine.Transfer();
+            bBody = true;
+            Address += Operation->Info.length;
+        }
+
+        return Address == End;
+    }
+
+    static bool Unwrap(FMachine& Machine, const uint8_t* Wrapper, uint32_t Size, std::string& Text)
+    {
+        uint32_t Seed = 0;
+        std::string Bytes(Size, 0);
+
+        if (!Size || Size > 0x4000 || !Machine.Passed((uint8_t*)Bytes.data(), Size, Wrapper[4] == 0x44, Seed))
+            return false;
+
+        Text.resize(Size);
+        ((void(*)(const uint8_t*, uint8_t*, uint32_t))Wrapper)((const uint8_t*)Bytes.data(), (uint8_t*)Text.data(), Seed);
+
+        return !Text.back();
+    }
+
+    static uint32_t Settle(const uint8_t* Site, uint32_t Size)
+    {
+        FOperation Operation;
+        auto Settled = Site;
+        auto bCounted = false;
+
+        for (auto Address = Site + 5; Address < Site + 0x60 && Decode(Address, Operation); Address += Operation.Info.length)
+        {
+            auto Category = Operation.Info.meta.category;
+            auto& Target = Operation.Operands[0];
+            auto& Source = Operation.Operands[1];
+
+            if (Category == ZYDIS_CATEGORY_COND_BR || Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_RET)
+                break;
+
+            if (Operation.Info.mnemonic == ZYDIS_MNEMONIC_MOV && Target.type == ZYDIS_OPERAND_TYPE_REGISTER && Target.reg.value == ZYDIS_REGISTER_R8D)
+                bCounted = Source.type == ZYDIS_OPERAND_TYPE_IMMEDIATE && Source.imm.value.u == Size;
+
+            if (Category != ZYDIS_CATEGORY_CALL)
+                continue;
+
+            if (!bCounted || Target.type != ZYDIS_OPERAND_TYPE_IMMEDIATE || !IsThunk(Address + Operation.Info.length + Target.imm.value.s))
+                break;
+
+            Settled = Address;
+            bCounted = false;
+        }
+
+        return (uint32_t)(Settled - Base());
+    }
+
+    static const std::vector<std::tuple<uint32_t, uint32_t, uint32_t>>& Unwraps()
+    {
+        static auto Sites = FindUnwraps();
+
+        return Sites;
+    }
+
+    static const std::vector<std::tuple<std::string, uint32_t, uint32_t>>& Decrypted();
+
+    static bool IsCopied(const uint8_t* Call)
+    {
+        static auto Loops = []
+        {
+            std::vector<std::pair<uint32_t, uint32_t>> Loops;
+
+            for (auto& [Text, Branch, Copy] : Decrypted())
+            {
+                if (Text.size() >= 0x40)
+                    Loops.emplace_back(Branch, (uint32_t)Text.size());
+            }
+
+            std::sort(Loops.begin(), Loops.end());
+
+            return Loops;
+        }();
+
+        DWORD64 ImageBase = 0;
+        auto Chunk = RtlLookupFunctionEntry((DWORD64)Call, &ImageBase, nullptr);
+
+        for (auto Address = Call - 6; Chunk && Address > Call - 0x20; Address--)
+        {
+            if (Address[0] != 0x41 || Address[1] != 0xB8)
+                continue;
+
+            for (auto Loop = std::lower_bound(Loops.begin(), Loops.end(), std::make_pair((uint32_t)Chunk->BeginAddress, 0u)); Loop != Loops.end() && Loop->first < Chunk->EndAddress; Loop++)
+            {
+                if (Loop->second == *(uint32_t*)(Address + 2))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    static bool IsLiteral(const uint8_t* Call)
+    {
+        if (Call[0] != 0xE8)
+            return false;
+
+        auto& Sites = Unwraps();
+
+        if (Sites.empty())
+            return IsThunk(Call + 5 + *(int32_t*)(Call + 1)) && IsCopied(Call);
+
+        auto Image = Base();
+        auto Offset = (uint32_t)(Call - Image);
+        auto Next = std::lower_bound(Sites.begin(), Sites.end(), std::make_tuple(Offset, 0u, 0u));
+
+        if (Next != Sites.end() && std::get<0>(*Next) == Offset)
+            return true;
+
+        if (!IsThunk(Call + 5 + *(int32_t*)(Call + 1)))
+            return false;
+
+        if (Next != Sites.begin() && Offset <= Settle(Image + std::get<0>(Next[-1]), std::get<2>(Next[-1])))
+            return true;
+
+        for (; Next != Sites.end() && std::get<0>(*Next) - Offset < 0x80; Next++)
+        {
+            for (auto Address = Call - 6; Address > Call - 0x30; Address--)
+            {
+                if (Address[0] == 0x41 && Address[1] == 0xB8 && *(uint32_t*)(Address + 2) == std::get<2>(*Next))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    static void Unwrap(FMachine& Machine, const std::vector<std::tuple<uint32_t, uint32_t, uint32_t>>& Sites, std::vector<std::tuple<std::string, uint32_t, uint32_t>>& Table)
+    {
+        std::string Text;
+        DWORD64 ImageBase = 0;
+        auto Image = Base();
+        const uint8_t* Last = nullptr;
+        auto bBody = true;
+        std::vector<std::tuple<uint32_t, uint32_t, uint32_t>> Failed;
+
+        for (auto& [Site, Wrapper, Size] : Sites)
+        {
+            auto Address = Image + Site;
+            auto Window = Size > 0x100 ? 0x80 : 0x40 + (int64_t)Size;
+
+            if (!Last || Address < Last || Address - Last > Window)
+            {
+                auto Chunk = RtlLookupFunctionEntry((DWORD64)Address, &ImageBase, nullptr);
+                auto Floor = Chunk ? Image + Chunk->BeginAddress : Address - Window;
+                Last = Address - Floor > Window ? Synchronize(Address - Window, Address, nullptr) : Floor;
+                bBody = true;
+                Machine.Reset();
+                Machine.Assume();
+            }
+
+            if (Last && Trace(Machine, Last, Address, bBody) && Unwrap(Machine, Image + Wrapper, Size, Text))
+                Table.emplace_back(Text, Settle(Address, Size), 0);
+            else
+                Failed.emplace_back(Site, Wrapper, Size);
+
+            Machine.Clobber();
+            Last = Address + 5;
+        }
+
+        for (size_t Index = 0; Index < Failed.size(); )
+        {
+            auto First = Image + std::get<0>(Failed[Index]);
+            auto Chunk = RtlLookupFunctionEntry((DWORD64)First, &ImageBase, nullptr);
+            auto Begin = Chunk ? Image + Chunk->BeginAddress : First;
+            auto End = Chunk ? Image + Chunk->EndAddress : First;
+            std::vector<int32_t> Entries(End - Begin, -1);
+            std::vector<FMachine::FState> States;
+            auto bFlow = true;
+
+            bBody = true;
+            Machine.Reset();
+
+            for (const uint8_t* Address = Begin; Address < End && Index < Failed.size() && Image + std::get<0>(Failed[Index]) < End; )
+            {
+                auto& [Site, Wrapper, Size] = Failed[Index];
+
+                if (Address > Image + Site)
+                {
+                    Index++;
+                    continue;
+                }
+
+                if (auto Entry = Entries[Address - Begin]; !bFlow && Entry >= 0)
+                    Machine.Apply(States[Entry]);
+
+                if (Address == Image + Site && Unwrap(Machine, Image + Wrapper, Size, Text))
+                    Table.emplace_back(Text, Settle(Address, Size), 0);
+
+                auto Operation = Machine.Fetch(Address);
+
+                if (!Operation)
+                    break;
+
+                auto Category = Operation->Info.meta.category;
+
+                if ((Category == ZYDIS_CATEGORY_UNCOND_BR || Category == ZYDIS_CATEGORY_COND_BR) && Operation->Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE)
+                {
+                    auto Target = Address + Operation->Info.length + Operation->Operands[0].imm.value.s;
+
+                    if (Target > Address && Target < End && Entries[Target - Begin] < 0)
+                    {
+                        Entries[Target - Begin] = (int32_t)States.size();
+                        Machine.Capture(States.emplace_back());
+                    }
+                }
+
+                bFlow = Category != ZYDIS_CATEGORY_UNCOND_BR && Category != ZYDIS_CATEGORY_RET && Operation->Info.mnemonic != ZYDIS_MNEMONIC_INT3;
+                Address = Step(Machine, *Operation, Address, Address, 0, bBody);
+            }
+
+            while (Index < Failed.size() && Image + std::get<0>(Failed[Index]) < std::max<const uint8_t*>(End, First + 1))
+                Index++;
+        }
+    }
+
     static const std::vector<std::tuple<std::string, uint32_t, uint32_t>>& Decrypted()
     {
         static auto Table = []
@@ -3454,6 +3885,14 @@ namespace Anchor
             FMachine Machine;
             DWORD64 ImageBase = 0;
             auto Image = Base();
+
+            if (auto& Sites = Unwraps(); !Sites.empty())
+            {
+                Unwrap(Machine, Sites, Table);
+                std::sort(Table.begin(), Table.end());
+
+                return Table;
+            }
 
             Body.reserve(512);
 
@@ -3573,6 +4012,29 @@ namespace Anchor
         }
     }
 
+    template<typename VisitorType>
+    static void VisitFormat(const std::string& Text, bool bPrefix, VisitorType Visitor)
+    {
+        auto& Table = Decrypted();
+        auto Start = Text.substr(0, Text.find('%'));
+        auto Format = FoldFormat(Text.c_str());
+
+        if (Start.size() == Text.size())
+            return;
+
+        for (auto Entry = std::lower_bound(Table.begin(), Table.end(), std::make_tuple(Start, 0u, 0u)); Entry != Table.end() && !std::get<0>(*Entry).compare(0, Start.size(), Start); Entry++)
+        {
+            auto& [Plain, Branch, Copy] = *Entry;
+            auto Folded = FoldFormat(Plain.c_str());
+
+            if (bPrefix ? Folded.starts_with(Format) : Folded == Format)
+            {
+                auto Site = Copy ? FindCopyReference(Copy) : nullptr;
+                Visitor(Site ? Site : Base() + Branch);
+            }
+        }
+    }
+
     static const uint8_t* FindDecrypted(const std::string& Text, size_t Terminator, bool bPrefix)
     {
         const uint8_t* Found = nullptr;
@@ -3593,7 +4055,18 @@ namespace Anchor
         auto Found = FindDecrypted(std::string((const char*)Text, Size * sizeof(wchar_t)), sizeof(wchar_t), bPrefix);
 
         if (auto Narrow = NarrowText(Text); !Found && !Narrow.empty())
-            Found = FindDecrypted(Narrow.substr(0, Size), 1, bPrefix);
+        {
+            Narrow.resize(Size);
+            Found = FindDecrypted(Narrow, 1, bPrefix);
+
+            if (!Found)
+            {
+                VisitFormat(Narrow, bPrefix, [&](const uint8_t* Site)
+                {
+                    Found = Found && Found < Site ? Found : Site;
+                });
+            }
+        }
 
         return Found;
     }
@@ -3676,7 +4149,7 @@ namespace Anchor
 
         if (!Found)
         {
-            VisitDecrypted(std::string((const char*)Text, Size - sizeof(wchar_t)), sizeof(wchar_t), false, [&](const uint8_t* Site)
+            auto Visitor = [&](const uint8_t* Site)
             {
                 auto Entry = FindFunction(Site);
 
@@ -3690,7 +4163,17 @@ namespace Anchor
                     Found = Site;
                     FoundSize = EntrySize;
                 }
-            });
+            };
+
+            VisitDecrypted(std::string((const char*)Text, Size - sizeof(wchar_t)), sizeof(wchar_t), false, Visitor);
+
+            if (auto Narrow = NarrowText(Text); !Found && !Narrow.empty())
+            {
+                VisitDecrypted(Narrow, 1, false, Visitor);
+
+                if (!Found)
+                    VisitFormat(Narrow, false, Visitor);
+            }
         }
 
         return FCode(Found);
