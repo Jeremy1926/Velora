@@ -1733,7 +1733,10 @@ TArray<FVector>& UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZone
         .Start()
         .Find("cmp *, [*+0x*]; jnl 0x*; mov edx, *; mov rax, [*+0x*]")
         .Find("mov rax, [*+0x*]")
-        .Disp();
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:SetSafeZoneLocations"))
+        .Find("add rcx, 0x*; mov rdx, r*; call 0x*")
+        .Get();
 
     return *(TArray<FVector>*)((uint8*)this + SafeZoneLocations);
 }
