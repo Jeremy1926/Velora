@@ -218,31 +218,6 @@ void AFortGameMode::FinishWorldInitialization()
     FinishWorldInitialization(this);
 }
 
-void AFortGameMode::OnGivenMatchAssignment(const TMap<FString, FString>& MatchOptions)
-{
-    static auto OnGivenMatchAssignment = Anchor::VirtualFunction<void (*)(AFortGameMode*, const TMap<FString, FString>&)>(TEXT("AFortGameMode::OnGivenMatchAssignment"))
-        .String(TEXT("Playtest-%s"))
-        .Start()
-        .Log(TEXT("AFortGameMode::OnGivenMatchAssignment"))
-        .SlotIn(TEXT("/Script/FortniteGame.Default__FortGameMode"))
-        .Get();
-
-    static auto bTakesSucceeded = Anchor::Exists()
-        .String(TEXT("Playtest-%s"))
-        .Start()
-        .Is("test dl, dl")
-        .Get();
-
-    if (bTakesSucceeded)
-    {
-        OnGivenMatchAssignment.As<void (*)(AFortGameMode*, bool, const TMap<FString, FString>&)>()(this, true, MatchOptions);
-
-        return;
-    }
-
-    OnGivenMatchAssignment(this, MatchOptions);
-}
-
 bool AFortGameMode::GetWorldIsReady() const
 {
     static auto bWorldIsReady = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bWorldIsReady")));

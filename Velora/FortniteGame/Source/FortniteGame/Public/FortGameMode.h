@@ -27,8 +27,6 @@ public:
 
     void FinishWorldInitialization();
 
-    void OnGivenMatchAssignment(const TMap<FString, FString>& MatchOptions);
-
     bool GetWorldIsReady() const;
 
     AFortGameSession* GetFortGameSession();
