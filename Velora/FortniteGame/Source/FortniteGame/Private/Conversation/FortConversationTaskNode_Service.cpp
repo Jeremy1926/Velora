@@ -52,6 +52,21 @@ TOptional<int32> UFortConversationTaskNode_Service::FindServicePrice(const FConv
     else
         FindServicePrice(this, &Price, PricingRowKey, PricingColumn);
 
+    static auto AdjustServicePrice = Anchor::VirtualFunction<int32 (*)(const UFortConversationTaskNode_Service*, const FConversationContext&, int32)>(TEXT("UFortConversationTaskNode_Service::AdjustServicePrice"))
+        .Native(TEXT("/Script/FortniteGame.FortConversationTaskNode_DataDrivenService:GetServicePrice"))
+        .Find("call [*+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_Service"), "mov eax, r8d; ret*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortConversationTaskNode_DataDrivenService:GetServicePrice"))
+        .Find("setnz *; add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_Service"), "mov eax, r8d; ret*")
+        .Optional()
+        .Get();
+
+    if (AdjustServicePrice && Price.IsSet())
+        Price.Value = AdjustServicePrice(this, Context, Price.GetValue());
+
     return Price;
 }
 
