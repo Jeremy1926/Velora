@@ -212,6 +212,12 @@ int32 UFortItemDefinition::ClampItemLevel(int32 ItemLevel) const
         .Find("mov edx, e*; mov rcx, [r*+0x10]; call 0x*; mov edx, eax; mov rcx, r*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortCreativeItemLibrary:CreateItemVariantEntry"))
+        .Has("movups xmm0, [r*]")
+        .Find("mov rcx, [r*+0x10]")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     if (NonVirtualClampItemLevel)
