@@ -34,12 +34,12 @@ const TArray<UFortControllerEffect*>& FConversationGiftTypeDefinition::GetEffect
 
 const FConversationGiftTypeDefinition* TMap<FGameplayTag, FConversationGiftTypeDefinition>::Find(const FGameplayTag& Key) const
 {
-    static auto ElementSize = FConversationGiftTypeDefinition::StaticStruct()->GetPropertiesSize() + 0x10;
+    static auto Layout = FScriptSet::GetScriptLayout(FConversationGiftTypeDefinition::StaticStruct()->GetPropertiesSize() + 8, 8);
 
-    for (int32 Index = 0; Index < Elements.Num(); Index++)
+    for (int32 Index = 0; Index < Pairs.GetMaxIndex(); Index++)
     {
-        if (AllocationFlags[Index] && TGameLayout<FGameplayTag>::Load(Elements.GetData() + Index * ElementSize) == Key)
-            return (const FConversationGiftTypeDefinition*)(Elements.GetData() + Index * ElementSize + 8);
+        if (Pairs.IsValidIndex(Index) && TGameLayout<FGameplayTag>::Load(Pairs.GetData(Index, Layout)) == Key)
+            return (const FConversationGiftTypeDefinition*)(Pairs.GetData(Index, Layout) + 8);
     }
 
     return nullptr;

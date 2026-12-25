@@ -27,8 +27,7 @@ public:
     const FConversationGiftTypeDefinition* Find(const FGameplayTag& Key) const;
 
 private:
-    TArray<uint8> Elements;
-    TBitArray<> AllocationFlags;
+    FScriptSet Pairs;
 };
 
 class UFortConversationGiftTypeDefinitions : public UDataAsset
