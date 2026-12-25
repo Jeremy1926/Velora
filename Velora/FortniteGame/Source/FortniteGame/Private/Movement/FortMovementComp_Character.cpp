@@ -310,6 +310,8 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             char ForceManualEnd[64];
             char CopyFromMoveData[192];
             char CopyFromMoveDataByte[192];
+            char CopyFromClientData[64];
+            char CopyFromClientDataLong[64];
 
             snprintf(ForceManualEnd, sizeof(ForceManualEnd), "mov byte ptr [rcx+0x%x], 0x1; ret", bForceManualEnd->GetOffset_ForInternal());
             snprintf(CopyFromMoveData, sizeof(CopyFromMoveData), "movzx eax, byte ptr [rdx+0x%x]; mov [rcx+0x%x], al; movzx eax, byte ptr [rdx+0x%x]; mov [rcx+0x%x], al; ret", bForceManualActivationNetworked->GetOffset_ForInternal(), bForceManualActivationNetworked->GetOffset_ForInternal(), bForceManualEndNetworked->GetOffset_ForInternal(), bForceManualEndNetworked->GetOffset_ForInternal());
@@ -321,6 +323,18 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
                     ObjectCopyFromMoveDataSlot = Slot;
                 else if (Anchor::At(VTable[Slot / sizeof(void*)]).Is(ForceManualEnd))
                     ObjectForceManualEndSlot = Slot;
+            }
+
+            snprintf(CopyFromClientData, sizeof(CopyFromClientData), "mov rax, [rcx]; jmp [rax+0x%x]", ObjectCopyFromMoveDataSlot);
+            snprintf(CopyFromClientDataLong, sizeof(CopyFromClientDataLong), "mov rax, [rcx]; mov rax, [rax+0x%x]; jmp rax", ObjectCopyFromMoveDataSlot);
+
+            for (int32 Slot = ObjectForceManualEndSlot; ObjectCopyFromMoveDataSlot && Slot < 0x600 && VTable[Slot / sizeof(void*)] > Image && VTable[Slot / sizeof(void*)] < Image + Headers->OptionalHeader.SizeOfImage; Slot += sizeof(void*))
+            {
+                if (Anchor::At(VTable[Slot / sizeof(void*)]).Is(CopyFromClientData) || Anchor::At(VTable[Slot / sizeof(void*)]).Is(CopyFromClientDataLong))
+                {
+                    ObjectCopyFromMoveDataSlot = Slot;
+                    break;
+                }
             }
 
             UE_LOG(LogVelora, Log, TEXT("UFortMovementMode_BaseExtRuntimeData ForceManualEnd slot 0x%X, CopyFromMoveData slot 0x%X"), ObjectForceManualEndSlot, ObjectCopyFromMoveDataSlot);
