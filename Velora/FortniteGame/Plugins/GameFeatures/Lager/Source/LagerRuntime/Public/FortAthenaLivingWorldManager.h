@@ -28,6 +28,7 @@ struct FFortAthenaLivingWorldEventDespawnCondition;
 struct FFortAthenaLivingWorldEventDataActorSpawnDescription;
 struct FFortAthenaLivingWorldPlayerTracker;
 struct FFortAthenaLivingWorldPointProviderFilterRules;
+enum class EPointProviderEnableResult : uint8;
 
 class UFortAthenaLivingWorldManager : public UActorComponent
 {
@@ -496,6 +497,8 @@ public:
 
     void TickEventRuntimes(float DeltaTime);
 
+    void TickGridReadinessGate();
+
     void ReleasePendingEventInstances();
 
     void UpdateSpawnedActors();
@@ -567,6 +570,10 @@ public:
     void RemovePendingEventRequests(int32 Index, int32 Count);
 
     TArray<FPendingActorSpawnEventRequest>& GetPendingActorSpawnRequests();
+
+    static EPointProviderEnableResult (*GetNativeRequestEnablePointProvider())(UFortAthenaLivingWorldManager*, const FScriptInterface*);
+
+    static void (*GetNativeDisablePointProvider())(UFortAthenaLivingWorldManager*, const FScriptInterface*);
 
     void EnablePointProvider(const FScriptInterface& PointProvider);
 

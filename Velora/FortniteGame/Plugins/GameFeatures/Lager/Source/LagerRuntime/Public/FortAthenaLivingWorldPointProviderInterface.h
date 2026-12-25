@@ -10,6 +10,13 @@ class UFortAthenaLivingWorldEventData;
 class UScriptStruct;
 struct FFortAthenaLivingWorldEvent;
 
+enum class EPointProviderEnableResult : uint8
+{
+    Enabled,
+    Pending,
+    Failed
+};
+
 struct FFortAthenaLivingWorldPointProviderFilterRules
 {
     FFortAthenaLivingWorldPointProviderFilterRules(bool bOnlyInSafeZone, bool bCheckForActorDensity, int32 ExpectedSpawnCount);

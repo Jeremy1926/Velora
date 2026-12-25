@@ -3668,6 +3668,7 @@ void UFortAthenaLivingWorldManager::TickEventRuntimes(float DeltaTime)
     if (PlayerTracker)
         PlayerTracker->UpdateTimeSinceLastRefresh(DeltaTime);
 
+    TickGridReadinessGate();
     ReleasePendingEventInstances();
 
     if (World->GetTimeSeconds() >= NextEventGenerationTime)
@@ -5943,12 +5944,90 @@ void UFortAthenaLivingWorldManager::RemovePointProviderFromEventRuntime(const FS
     }
 }
 
+EPointProviderEnableResult (*UFortAthenaLivingWorldManager::GetNativeRequestEnablePointProvider())(UFortAthenaLivingWorldManager*, const FScriptInterface*)
+{
+    static auto RequestEnablePointProvider = Anchor::Optional<EPointProviderEnableResult (*)(UFortAthenaLivingWorldManager*, const FScriptInterface*)>(TEXT("UFortAthenaLivingWorldManager::RequestEnablePointProvider"))
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:RequestEnablePointProvider"))
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/LagerRuntime.Default__FortAthenaLivingWorldLightStaticPointProvider"), TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface"))
+        .Find("mov [rdx+0x*], rax")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return RequestEnablePointProvider;
+}
+
+void (*UFortAthenaLivingWorldManager::GetNativeDisablePointProvider())(UFortAthenaLivingWorldManager*, const FScriptInterface*)
+{
+    static auto DisablePointProvider = Anchor::Optional<void (*)(UFortAthenaLivingWorldManager*, const FScriptInterface*)>(TEXT("UFortAthenaLivingWorldManager::DisablePointProvider"))
+        .If(GetNativeRequestEnablePointProvider() != nullptr)
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:DisablePointProvider"))
+        .Find("jmp [rax+0x*]")
+        .Entry(TEXT("/Script/LagerRuntime.Default__FortAthenaLivingWorldLightStaticPointProvider"), TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface"))
+        .Find("mov [rdx+0x*], rax")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return DisablePointProvider;
+}
+
+void UFortAthenaLivingWorldManager::TickGridReadinessGate()
+{
+    static auto GridReadinessGate = StaticClass()->FindPropertyByName(FName(TEXT("GridReadinessGate")));
+    static auto GateStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldGridReadinessGate"));
+    static auto CellStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortSpatialCellIndex"));
+    static auto CellStateStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.LivingWorldGridCellReadinessState"));
+    static auto PendingGridCells = GateStruct ? GateStruct->FindPropertyByName(FName(TEXT("PendingGridCells"))) : nullptr;
+    static auto ActiveChecks = CellStateStruct ? CellStateStruct->FindPropertyByName(FName(TEXT("ActiveChecks"))) : nullptr;
+
+    if (!GridReadinessGate || !CellStruct || !PendingGridCells || !ActiveChecks || !GetNativeDisablePointProvider())
+        return;
+
+    static auto CancelCheckSlot = Anchor::Slot(TEXT("UFortAthenaLivingWorldGridReadinessCheck::CancelCheck"))
+        .At((const void*)GetNativeDisablePointProvider())
+        .Find("lea rcx, [r*+0x*]; mov rdx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("call [rax+0x*]", 2)
+        .Get();
+    static auto ValueAlignment = CellStateStruct->GetMinAlignment();
+    static auto ValueOffset = (CellStruct->GetPropertiesSize() + ValueAlignment - 1) & ~(ValueAlignment - 1);
+    static auto Layout = FScriptSet::GetScriptLayout(ValueOffset + CellStateStruct->GetPropertiesSize(), ValueAlignment);
+
+    if (CancelCheckSlot <= 0)
+        return;
+
+    auto& Elements = *PendingGridCells->ContainerPtrToValuePtr<FScriptSet>(GridReadinessGate->ContainerPtrToValuePtr<void>(this));
+    TArray<UObject*> Checks;
+
+    for (int32 Index = 0; Index < Elements.GetMaxIndex(); Index++)
+    {
+        if (Elements.IsValidIndex(Index))
+            Checks.Append(*ActiveChecks->ContainerPtrToValuePtr<TArray<UObject*>>(Elements.GetData(Index, Layout) + ValueOffset));
+    }
+
+    for (auto Check : Checks)
+    {
+        if (Check)
+            (*(void (***)(UObject*))Check)[CancelCheckSlot / sizeof(void*) + 1](Check);
+    }
+}
+
 void UFortAthenaLivingWorldManager::EnablePointProvider(const FScriptInterface& PointProvider)
 {
     static auto PointProvidersProperty = StaticClass()->FindPropertyByName(FName(TEXT("PointProviders")));
+    static auto NativeRequestEnablePointProvider = GetNativeRequestEnablePointProvider();
 
     if (!PointProvider.GetObject() || !PointProvider.GetInterface() || !IsLivingWorldEnabled() || !GetOwner()->HasAuthority())
         return;
+
+    if (NativeRequestEnablePointProvider)
+    {
+        NativeRequestEnablePointProvider(this, &PointProvider);
+        return;
+    }
 
     auto& PointProviders = *PointProvidersProperty->ContainerPtrToValuePtr<TArray<FScriptInterface>>(this);
 
@@ -5966,9 +6045,16 @@ void UFortAthenaLivingWorldManager::EnablePointProvider(const FScriptInterface& 
 void UFortAthenaLivingWorldManager::DisablePointProvider(const FScriptInterface& PointProvider)
 {
     static auto PointProvidersProperty = StaticClass()->FindPropertyByName(FName(TEXT("PointProviders")));
+    static auto NativeDisablePointProvider = GetNativeDisablePointProvider();
 
     if (!PointProvider.GetObject() || !PointProvider.GetInterface() || !GetOwner()->HasAuthority())
         return;
+
+    if (NativeDisablePointProvider)
+    {
+        NativeDisablePointProvider(this, &PointProvider);
+        return;
+    }
 
     auto& PointProviders = *PointProvidersProperty->ContainerPtrToValuePtr<TArray<FScriptInterface>>(this);
 
