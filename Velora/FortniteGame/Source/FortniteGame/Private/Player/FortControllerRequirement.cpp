@@ -59,7 +59,14 @@ bool UFortControllerRequirement::IsRequirementMet(const AController* Controller,
     if ((!OtherController || !OtherController->GetPawn()) && ((HasUnlockedConditionalNPCBenefit && IsA(HasUnlockedConditionalNPCBenefit)) || (HasUnlockedConditionalNPCBenefitLevel && IsA(HasUnlockedConditionalNPCBenefitLevel))))
         return false;
 
+    static auto bInlined = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerRequirement:IsRequirementMet"))
+        .Find("call 0x*; xor al, [r*+0x*]")
+        .Get();
+
+    static auto bInverseCondition = bInlined ? (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bInverseCondition"))) : nullptr;
+
     FControllerRequirementTestContext TestContext(Controller, OtherController);
 
-    return IsRequirementMet(this, &TestContext);
+    return IsRequirementMet(this, &TestContext) != (bInverseCondition && bInverseCondition->GetPropertyValue_InContainer(this));
 }
