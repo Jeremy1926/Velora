@@ -7,4 +7,8 @@ FLogCategoryBase& LogAbilitySystem = *Anchor::Data<FLogCategoryBase*>(TEXT("LogA
     .Start()
     .Find("cmp byte ptr [0x*], *")
     .Target()
+    .Or()
+    .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:K2_GiveAbility"))
+    .Find("cmp byte ptr [0x*], 0x2")
+    .Target()
     .Get();

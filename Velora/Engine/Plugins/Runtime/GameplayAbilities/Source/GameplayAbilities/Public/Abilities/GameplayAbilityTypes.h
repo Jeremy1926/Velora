@@ -41,31 +41,42 @@ private:
 struct FGameplayAbilitySpecHandleAndPredictionKey
 {
     FGameplayAbilitySpecHandleAndPredictionKey()
-        : PredictionKeyAtCreation(0)
     {
+        GetPredictionKeyAtCreation() = 0;
     }
 
     FGameplayAbilitySpecHandleAndPredictionKey(const FGameplayAbilitySpecHandle& HandleRef, const FPredictionKey& PredictionKeyAtCreationRef)
-        : AbilityHandle(HandleRef), PredictionKeyAtCreation(PredictionKeyAtCreationRef.GetCurrent())
+        : AbilityHandle(HandleRef)
     {
+        GetPredictionKeyAtCreation() = PredictionKeyAtCreationRef.GetCurrent();
     }
 
     bool operator==(const FGameplayAbilitySpecHandleAndPredictionKey& Other) const
     {
-        return AbilityHandle == Other.AbilityHandle && PredictionKeyAtCreation == Other.PredictionKeyAtCreation;
+        return AbilityHandle == Other.AbilityHandle && GetPredictionKeyAtCreation() == Other.GetPredictionKeyAtCreation();
     }
 
     bool operator!=(const FGameplayAbilitySpecHandleAndPredictionKey& Other) const
     {
-        return AbilityHandle != Other.AbilityHandle || PredictionKeyAtCreation != Other.PredictionKeyAtCreation;
+        return !(*this == Other);
     }
 
     friend uint32 GetTypeHash(const FGameplayAbilitySpecHandleAndPredictionKey& Handle)
     {
-        return GetTypeHash(Handle.AbilityHandle) ^ Handle.PredictionKeyAtCreation;
+        return GetTypeHash(Handle.AbilityHandle) ^ Handle.GetPredictionKeyAtCreation();
+    }
+
+    static int32 GetTypeSize()
+    {
+        return (FGameplayAbilitySpecHandle::GetTypeSize() + (int32)sizeof(int32) + 7) & ~7;
     }
 
 private:
+    int32& GetPredictionKeyAtCreation() const
+    {
+        return *(int32*)((uint8*)this + FGameplayAbilitySpecHandle::GetTypeSize());
+    }
+
     FGameplayAbilitySpecHandle AbilityHandle;
     int32 PredictionKeyAtCreation;
 };
@@ -75,8 +86,6 @@ struct FGameplayAbilityReplicatedDataContainer
     FAbilityReplicatedDataCache* Find(const FGameplayAbilitySpecHandleAndPredictionKey& Key);
 
 private:
-    typedef TPair<FGameplayAbilitySpecHandleAndPredictionKey, TSharedRef<FAbilityReplicatedDataCache>> FKeyDataPair;
-
-    TArray<FKeyDataPair> InUseData;
+    TArray<uint8> InUseData;
     TArray<TSharedRef<FAbilityReplicatedDataCache>> FreeData;
 };

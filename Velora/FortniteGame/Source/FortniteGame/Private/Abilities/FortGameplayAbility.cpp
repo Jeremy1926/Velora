@@ -122,6 +122,10 @@ TArray<FActiveGameplayEffectHandle> UFortGameplayAbility::ApplyGameplayEffectCon
         .Exec(TEXT("/Script/FortniteGame.FortGameplayAbility:ApplyGameplayEffectContainer"))
         .Find("setnz *; add r*, r*")
         .Find("mov rsi, [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortGameplayAbility:ApplyGameplayEffectContainer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
         .Get();
 
     TArray<FActiveGameplayEffectHandle> Handles;

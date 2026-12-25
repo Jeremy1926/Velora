@@ -733,11 +733,11 @@ FActiveGameplayEffectHandle& AFortPlayerPawn::GetStormEffectHandle()
         {
             auto End = SafeZoneAppliedGE->ContainerPtrToValuePtr<uint8>(DefaultObject);
 
-            while (StormEffectHandle + sizeof(FActiveGameplayEffectHandle) < End && *(int32*)StormEffectHandle != INDEX_NONE)
+            while (StormEffectHandle + FActiveGameplayEffectHandle::GetTypeSize() - FActiveGameplayEffectHandle::GetHandleOffset() < End && *(int32*)StormEffectHandle != INDEX_NONE)
                 StormEffectHandle += sizeof(int32);
         }
 
-        StormEffectHandleOffset = StormEffectHandle - DefaultObject;
+        StormEffectHandleOffset = StormEffectHandle - DefaultObject - FActiveGameplayEffectHandle::GetHandleOffset();
     }
 
     return *(FActiveGameplayEffectHandle*)((uint8*)this + StormEffectHandleOffset);

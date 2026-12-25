@@ -2,7 +2,60 @@
 #include "GameplayEffectTypes.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UnrealType.h"
+#include "UObject/WeakObjectPtr.h"
 #include "Scanner.h"
+
+FActiveGameplayEffectHandle::FActiveGameplayEffectHandle()
+{
+    FMemory::Memzero(this, sizeof(FActiveGameplayEffectHandle));
+
+    *(int32*)(Data + GetHandleOffset()) = INDEX_NONE;
+}
+
+bool FActiveGameplayEffectHandle::IsValid() const
+{
+    static auto HandleValue = StaticStruct()->FindPropertyByName(FName(TEXT("HandleValue")));
+
+    return HandleValue ? *HandleValue->ContainerPtrToValuePtr<int32>(this) != 0 : *(const int32*)(Data + GetHandleOffset()) != INDEX_NONE;
+}
+
+bool FActiveGameplayEffectHandle::operator==(const FActiveGameplayEffectHandle& Other) const
+{
+    static auto HandleValue = StaticStruct()->FindPropertyByName(FName(TEXT("HandleValue")));
+    static auto Owner = StaticStruct()->FindPropertyByName(FName(TEXT("Owner")));
+
+    if (HandleValue)
+        return *HandleValue->ContainerPtrToValuePtr<int32>(this) == *HandleValue->ContainerPtrToValuePtr<int32>(&Other) && *Owner->ContainerPtrToValuePtr<FWeakObjectPtr>(this) == *Owner->ContainerPtrToValuePtr<FWeakObjectPtr>(&Other);
+
+    return *(const int32*)(Data + GetHandleOffset()) == *(const int32*)(Other.Data + GetHandleOffset());
+}
+
+const void* FActiveGameplayEffectHandle::AsArgument() const
+{
+    return GetTypeSize() > (int32)sizeof(void*) ? this : *(const void* const*)Data;
+}
+
+UScriptStruct* FActiveGameplayEffectHandle::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameplayAbilities.ActiveGameplayEffectHandle"));
+
+    return Struct;
+}
+
+int32 FActiveGameplayEffectHandle::GetTypeSize()
+{
+    static auto TypeSize = StaticStruct()->GetPropertiesSize();
+
+    return TypeSize;
+}
+
+int32 FActiveGameplayEffectHandle::GetHandleOffset()
+{
+    static auto HandleOffset = StaticStruct()->FindPropertyByName(FName(TEXT("Handle")))->GetOffset_ForInternal();
+
+    return HandleOffset;
+}
 
 const FHitResult* FGameplayEffectContext::GetHitResult() const
 {

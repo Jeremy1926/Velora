@@ -24,6 +24,12 @@ FGameplayAttribute::FGameplayAttribute(UProperty* NewProperty)
             .CallSite()
             .Find("mov rdx, rax; lea rcx, *; call 0x*")
             .Call()
+            .Or()
+            .String("IncomingDuration")
+            .Start()
+            .CallSite()
+            .Find("mov rcx, *; mov rdx, rax; call 0x*")
+            .Call()
             .Get();
 
         GameplayAttribute(this, NewProperty);

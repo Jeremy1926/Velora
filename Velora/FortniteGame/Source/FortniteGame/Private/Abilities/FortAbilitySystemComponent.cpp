@@ -35,7 +35,7 @@ void UFortAbilitySystemComponent::OnTagUpdated(const FGameplayTag& Tag, bool Tag
 
     for (FGameplayAbilitySpec& Spec : GetActivatableAbilities().GetItems())
     {
-        if (!Spec.ActiveCount)
+        if (!Spec.GetActiveCount())
             continue;
 
         for (auto Instance : Spec.GetAbilityInstances())

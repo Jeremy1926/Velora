@@ -7,15 +7,13 @@
 #include "Scanner.h"
 #include "Detour.h"
 
-struct AbilitySystemComponent_eventClientActivateAbilityFailed_Parms
-{
-    FGameplayAbilitySpecHandle AbilityToActivate;
-    int16 PredictionKey;
-};
-
 FGameplayAbilitySpecHandle UAbilitySystemComponent::GiveAbility(const FGameplayAbilitySpec& Spec)
 {
     static auto GiveAbility = Anchor::Function<FGameplayAbilitySpecHandle* (*)(UAbilitySystemComponent*, FGameplayAbilitySpecHandle*, const FGameplayAbilitySpec&)>(TEXT("UAbilitySystemComponent::GiveAbility"))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:K2_GiveAbility"))
+        .Find("lea r8, [rsp+0x*]; mov rcx, *; mov rdx, *; call 0x*")
+        .Call()
+        .Or()
         .String(TEXT("GiveAbility called with an invalid Ability Class."))
         .Start()
         .Is("push rbp; push rbx; push rsi; push rdi; push r12; push r13; push r14; lea rbp, [rsp-0x*]")
@@ -126,6 +124,10 @@ FGameplayAbilitySpecHandle UAbilitySystemComponent::GiveAbilityAndActivateOnce(c
         .Or()
         .String(TEXT("GiveAbilityAndActivateOnce called on ability %s on the client, not allowed!"))
         .Start()
+        .Or()
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:K2_GiveAbilityAndActivateOnce"))
+        .Find("lea r8, [rsp+0x*]; mov rcx, *; mov rdx, *; xor r9d, r9d; call 0x*")
+        .Call()
         .Get();
 
     FGameplayAbilitySpecHandle Handle;
@@ -161,6 +163,8 @@ void UAbilitySystemComponent::ClearAbility(const FGameplayAbilitySpecHandle& Han
         .Find("test al, al; jnz *; mov rcx, *; lea rdx, [*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:ClearAbility"))
         .Get();
 
     ClearAbility(this, Handle);
@@ -170,7 +174,7 @@ FGameplayAbilitySpec* UAbilitySystemComponent::FindAbilitySpecFromHandle(FGamepl
 {
     for (FGameplayAbilitySpec& Spec : GetActivatableAbilities().GetItems())
     {
-        if (Spec.Handle == Handle)
+        if (Spec.GetHandle() == Handle)
         {
             return &Spec;
         }
@@ -183,7 +187,7 @@ FGameplayAbilitySpec* UAbilitySystemComponent::FindAbilitySpecFromClass(TSubclas
 {
     for (FGameplayAbilitySpec& Spec : GetActivatableAbilities().GetItems())
     {
-        if (Spec.Ability->GetClass() == InAbilityClass)
+        if (Spec.GetAbility()->GetClass() == InAbilityClass)
         {
             return &Spec;
         }
@@ -279,6 +283,13 @@ void UAbilitySystemComponent::MarkAbilitySpecDirty(FGameplayAbilitySpec& Spec, b
         .Find("mov r8b, 0x1")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:K2_GiveAbility"))
+        .Find("lea r8, [rsp+0x*]; mov rcx, *; mov rdx, *; call 0x*")
+        .Call()
+        .Find("mov rcx, *; mov rdx, *; mov r8b, 0x1; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     MarkAbilitySpecDirty(this, Spec, WasAddOrRemove);
@@ -286,16 +297,33 @@ void UAbilitySystemComponent::MarkAbilitySpecDirty(FGameplayAbilitySpec& Spec, b
 
 bool UAbilitySystemComponent::InternalTryActivateAbility(FGameplayAbilitySpecHandle Handle, FPredictionKey InPredictionKey, UGameplayAbility** OutInstancedAbility, FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate, const FGameplayEventData* TriggerEventData)
 {
-    static auto InternalTryActivateAbility = Anchor::Function<bool (*)(UAbilitySystemComponent*, FGameplayAbilitySpecHandle, FPredictionKey*, UGameplayAbility**, FOnGameplayAbilityEnded::FDelegate*, const FGameplayEventData*)>(TEXT("UAbilitySystemComponent::InternalTryActivateAbility"))
+    static auto InternalTryActivateAbility = Anchor::Function<bool (*)(UAbilitySystemComponent*, const void*, FPredictionKey*, UGameplayAbility**, FOnGameplayAbilityEnded::FDelegate*, const FGameplayEventData*)>(TEXT("UAbilitySystemComponent::InternalTryActivateAbility"))
         .String(TEXT("InternalTryActivateAbility called with invalid Ability"))
         .Start()
+        .Or()
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:TryActivateAbility"))
+        .Find("movups [rsp+0x20], xmm0")
+        .Find("xor r9d, r9d; call 0x*")
+        .Call()
         .Get();
 
-    return InternalTryActivateAbility(this, Handle, &InPredictionKey, OutInstancedAbility, OnGameplayAbilityEndedDelegate, TriggerEventData);
+    return InternalTryActivateAbility(this, Handle.AsArgument(), &InPredictionKey, OutInstancedAbility, OnGameplayAbilityEndedDelegate, TriggerEventData);
 }
 
 FGameplayTagContainer& UAbilitySystemComponent::GetInternalTryActivateAbilityFailureTags()
 {
+    static auto FailureTagsReset = Anchor::Offset(TEXT("UAbilitySystemComponent::InternalTryActivateAbilityFailureTags"))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:TryActivateAbility"))
+        .Find("movups [rsp+0x20], xmm0")
+        .Find("xor r9d, r9d; call 0x*")
+        .Call()
+        .Find("lea r*, [r*+0x*]; cmp dword ptr [r*+0x*], 0x0")
+        .Optional()
+        .Disp();
+
+    if (FailureTagsReset)
+        return *(FGameplayTagContainer*)((uint8_t*)this + FailureTagsReset);
+
     static auto InternalTryActivateAbilityFailureTags = Anchor::Optional<FGameplayTagContainer*>(TEXT("UAbilitySystemComponent::InternalTryActivateAbilityFailureTags"))
         .String(TEXT("InternalTryActivateAbility called with invalid Ability"))
         .Start()
@@ -352,15 +380,19 @@ void UAbilitySystemComponent::ClientActivateAbilityFailed(FGameplayAbilitySpecHa
 {
     static auto ClientActivateAbilityFailed = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameplayAbilities.AbilitySystemComponent:ClientActivateAbilityFailed"));
 
-    AbilitySystemComponent_eventClientActivateAbilityFailed_Parms Parms;
-    Parms.AbilityToActivate = AbilityToActivate;
-    Parms.PredictionKey = PredictionKey;
+    static auto PredictionKeyProperty = ClientActivateAbilityFailed->FindPropertyByName(FName(TEXT("PredictionKey")));
 
-    CallRemoteFunction(ClientActivateAbilityFailed, &Parms, nullptr, nullptr);
+    alignas(8) uint8 Parms[sizeof(FGameplayAbilitySpecHandle) + sizeof(int64)] = {};
+    *(FGameplayAbilitySpecHandle*)Parms = AbilityToActivate;
+    *PredictionKeyProperty->ContainerPtrToValuePtr<int16>(Parms) = PredictionKey;
+
+    CallRemoteFunction(ClientActivateAbilityFailed, Parms, nullptr, nullptr);
 }
 
-void UAbilitySystemComponent::InternalServerTryActiveAbility(FGameplayAbilitySpecHandle Handle, bool InputPressed, const FPredictionKey& PredictionKey, const FGameplayEventData* TriggerEventData)
+void UAbilitySystemComponent::InternalServerTryActiveAbility(const void* HandleArgument, bool InputPressed, const FPredictionKey& PredictionKey, const FGameplayEventData* TriggerEventData)
 {
+    const FGameplayAbilitySpecHandle Handle = FGameplayAbilitySpecHandle::FromArgument(HandleArgument);
+
     FGameplayAbilitySpec* Spec = FindAbilitySpecFromHandle(Handle);
     if (!Spec)
     {
@@ -374,20 +406,25 @@ void UAbilitySystemComponent::InternalServerTryActiveAbility(FGameplayAbilitySpe
     FScopedPredictionWindow ScopedPredictionWindow(this, PredictionKey);
 
     UGameplayAbility* InstancedAbility = nullptr;
-    Spec->InputPressed = true;
+    Spec->SetInputPressed(true);
 
     if (!InternalTryActivateAbility(Handle, PredictionKey, &InstancedAbility, nullptr, TriggerEventData))
     {
-        ABILITY_LOG(Display, TEXT("InternalServerTryActiveAbility. Rejecting ClientActivation of %s. InternalTryActivateAbility failed: %s"), *GetNameSafe(Spec->Ability), *GetInternalTryActivateAbilityFailureTags().ToStringSimple());
+        ABILITY_LOG(Display, TEXT("InternalServerTryActiveAbility. Rejecting ClientActivation of %s. InternalTryActivateAbility failed: %s"), *GetNameSafe(Spec->GetAbility()),*GetInternalTryActivateAbilityFailureTags().ToStringSimple());
         ClientActivateAbilityFailed(Handle, PredictionKey.GetCurrent());
-        Spec->InputPressed = false;
+        Spec->SetInputPressed(false);
     }
     MarkAbilitySpecDirty(*Spec);
 }
 
 void UAbilitySystemComponent::ConsumeAllReplicatedData(FGameplayAbilitySpecHandle AbilityHandle, FPredictionKey AbilityOriginalPredictionKey)
 {
-    static auto bReplicatedDataContainer = !Anchor::Exists()
+    static auto bReplicatedDataContainer = Anchor::Exists()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:ServerSetReplicatedTargetDataCancelled"))
+        .Find("call [rax+0x*]", 2)
+        .Entry(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"))
+        .Find("mov r9b, 0x1; call 0x*; add r*, 0x*")
+        .Get() || !Anchor::Exists()
         .String(TEXT("Ability %s is overriding pending replicated target data."))
         .Start()
         .Find("imul *, *, 0x*")
@@ -449,6 +486,8 @@ void UAbilitySystemComponent::CancelAbilities(const FGameplayTagContainer* WithT
         .Start()
         .Find("lea rdx, *; xor r9d, r9d; mov rcx, *; call 0x*")
         .Call()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAbilitySystemComponent:BP_CancelAbilitiesWithTags"))
         .Get();
 
     CancelAbilities(this, WithTags, WithoutTags, Ignore);
@@ -484,6 +523,12 @@ int32 UAbilitySystemComponent::HandleGameplayEvent(FGameplayTag EventTag, const 
         .Find("mov rcx, [rsp+0x*]; mov r8, rax; call 0x*")
         .Call()
         .Find("call [*+0x*]", 2)
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:SendGameplayEventToActor"))
+        .Find("mov edx, [rsp+0x*]; mov rcx, [rsp+0x*]; mov r8, *; call 0x*")
+        .Call()
+        .Find("mov rax, [*]; mov rcx, *; mov edx, *; mov r8, *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Get();
 
     return HandleGameplayEvent(this, EventTag, Payload);
@@ -492,10 +537,16 @@ int32 UAbilitySystemComponent::HandleGameplayEvent(FGameplayTag EventTag, const 
 TMap<FGameplayAbilitySpecHandleAndPredictionKey, FAbilityReplicatedDataCache>& UAbilitySystemComponent::GetAbilityTargetDataMap()
 {
     static auto AbilityTargetDataMap = Anchor::Offset(TEXT("UAbilitySystemComponent::AbilityTargetDataMap"))
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:ServerSetReplicatedTargetDataCancelled"))
+        .Find("call [rax+0x*]", 2)
+        .Entry(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"))
+        .Find("mov r9b, 0x1; call 0x*; add r*, 0x*")
+        .Find("add r*, 0x*")
+        .Or()
         .String(TEXT("Ability %s is overriding pending replicated target data."))
         .Start()
         .Find("lea *, [*+0x???]")
-        .Disp();
+        .Get();
 
     return *(TMap<FGameplayAbilitySpecHandleAndPredictionKey, FAbilityReplicatedDataCache>*)((uint8_t*)this + AbilityTargetDataMap);
 }
@@ -529,11 +580,15 @@ FAbilityReplicatedDataCache* TMap<FGameplayAbilitySpecHandleAndPredictionKey, FA
 
 FAbilityReplicatedDataCache* FGameplayAbilityReplicatedDataContainer::Find(const FGameplayAbilitySpecHandleAndPredictionKey& Key)
 {
-    for (const FKeyDataPair& Pair : InUseData)
+    const int32 PairSize = FGameplayAbilitySpecHandleAndPredictionKey::GetTypeSize() + (int32)sizeof(TSharedRef<FAbilityReplicatedDataCache>);
+
+    for (int32 Index = 0; Index < InUseData.Num(); Index++)
     {
-        if (Pair.Key == Key)
+        auto Pair = InUseData.GetData() + Index * PairSize;
+
+        if (*(const FGameplayAbilitySpecHandleAndPredictionKey*)Pair == Key)
         {
-            return &Pair.Value.Get();
+            return &((const TSharedRef<FAbilityReplicatedDataCache>*)(Pair + FGameplayAbilitySpecHandleAndPredictionKey::GetTypeSize()))->Get();
         }
     }
 

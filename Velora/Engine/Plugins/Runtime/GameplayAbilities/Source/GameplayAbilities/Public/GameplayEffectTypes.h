@@ -13,25 +13,39 @@ struct FHitResult;
 
 struct FActiveGameplayEffectHandle
 {
-    FActiveGameplayEffectHandle()
-        : Handle(INDEX_NONE)
-        , bPassedFiltersAndWasExecuted(false)
+    FActiveGameplayEffectHandle();
+
+    FActiveGameplayEffectHandle(const FActiveGameplayEffectHandle& Other)
     {
+        *this = Other;
     }
 
-    bool IsValid() const
+    FActiveGameplayEffectHandle& operator=(const FActiveGameplayEffectHandle& Other)
     {
-        return Handle != INDEX_NONE;
+        memmove(Data, Other.Data, GetTypeSize());
+
+        return *this;
     }
 
-    bool operator==(const FActiveGameplayEffectHandle& Other) const
-    {
-        return Handle == Other.Handle;
-    }
+    bool IsValid() const;
+
+    bool operator==(const FActiveGameplayEffectHandle& Other) const;
+
+    const void* AsArgument() const;
+
+    static UScriptStruct* StaticStruct();
+
+    static int32 GetTypeSize();
+
+    static int32 GetHandleOffset();
 
 private:
-    int32 Handle;
-    bool bPassedFiltersAndWasExecuted;
+    alignas(4) uint8 Data[0x14];
+};
+
+template<>
+class TArray<FActiveGameplayEffectHandle, FDefaultAllocator> : public TRuntimeSizedArray<FActiveGameplayEffectHandle>
+{
 };
 
 enum class EGameplayEffectAttributeCaptureSource : uint8

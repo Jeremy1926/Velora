@@ -60,13 +60,7 @@ public:
         UpdateTagMap(GameplayTag, -Count);
     }
 
-    FORCEINLINE void UpdateTagMap(const FGameplayTag& BaseTag, int32 CountDelta)
-    {
-        if (GetGameplayTagCountContainer().UpdateTagCount(BaseTag, CountDelta))
-        {
-            OnTagUpdated(BaseTag, CountDelta > 0);
-        }
-    }
+    void UpdateTagMap(const FGameplayTag& BaseTag, int32 CountDelta);
 
     void OnTagUpdated(const FGameplayTag& Tag, bool TagExists);
 
@@ -100,7 +94,7 @@ public:
 
     void ClientActivateAbilityFailed(FGameplayAbilitySpecHandle AbilityToActivate, int16 PredictionKey);
 
-    void InternalServerTryActiveAbility(FGameplayAbilitySpecHandle AbilityToActivate, bool InputPressed, const FPredictionKey& PredictionKey, const FGameplayEventData* TriggerEventData);
+    void InternalServerTryActiveAbility(const void* HandleArgument, bool InputPressed, const FPredictionKey& PredictionKey, const FGameplayEventData* TriggerEventData);
 
     void ConsumeAllReplicatedData(FGameplayAbilitySpecHandle AbilityHandle, FPredictionKey AbilityOriginalPredictionKey);
 

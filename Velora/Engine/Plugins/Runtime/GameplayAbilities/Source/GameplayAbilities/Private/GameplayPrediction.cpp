@@ -82,6 +82,12 @@ FScopedPredictionWindow::FScopedPredictionWindow(UAbilitySystemComponent* Abilit
         .IsTarget("mov [rsp+0x8], rbx; push rdi; sub rsp, 0x20; cmp byte ptr [0x*], 0x0; mov rbx, rcx; mov rcx, [rdx]; mov rdi, rdx; mov [rbx], rcx; jnz 0x*; movzx eax, word ptr [rdi+0x8]")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:ServerSetReplicatedTargetDataCancelled"))
+        .Find("call [rax+0x*]", 2)
+        .Entry(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"))
+        .Find("mov r9b, 0x1; call 0x*; add r*, 0x*")
+        .Call()
         .Get();
 
     Constructor(this, AbilitySystemComponent, &InPredictionKey, InSetReplicatedPredictionKey);
@@ -140,6 +146,13 @@ FScopedPredictionWindow::~FScopedPredictionWindow()
         .Find("ret")
         .Last("xor rcx, rsp; call 0x*")
         .Last("call 0x*")
+        .Call()
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:ServerSetReplicatedTargetDataCancelled"))
+        .Find("call [rax+0x*]", 2)
+        .Entry(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"))
+        .Find("mov r9b, 0x1; call 0x*; add r*, 0x*")
+        .Find("mov rcx, *; call 0x*; mov r*, [rsp+0x*]; xor r*, rsp")
         .Call()
         .Get();
 

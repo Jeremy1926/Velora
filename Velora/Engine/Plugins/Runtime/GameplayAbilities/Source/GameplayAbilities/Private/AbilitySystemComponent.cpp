@@ -453,7 +453,7 @@ FActiveGameplayEffectHandle UAbilitySystemComponent::BP_ApplyGameplayEffectToSel
 
 void UAbilitySystemComponent::SetActiveGameplayEffectLevel(FActiveGameplayEffectHandle ActiveHandle, int32 NewLevel)
 {
-    static auto SetActiveGameplayEffectLevel = Anchor::VirtualFunction<void (*)(UAbilitySystemComponent*, FActiveGameplayEffectHandle, int32)>(TEXT("UAbilitySystemComponent::SetActiveGameplayEffectLevel"))
+    static auto SetActiveGameplayEffectLevel = Anchor::VirtualFunction<void (*)(UAbilitySystemComponent*, const void*, int32)>(TEXT("UAbilitySystemComponent::SetActiveGameplayEffectLevel"))
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:SetActiveGameplayEffectLevel"))
         .Find("add [*+0x20], *")
         .Find("call [rax+0x*]")
@@ -467,7 +467,7 @@ void UAbilitySystemComponent::SetActiveGameplayEffectLevel(FActiveGameplayEffect
         .Find("call [rax+0x*]")
         .Get();
 
-    SetActiveGameplayEffectLevel(this, ActiveHandle, NewLevel);
+    SetActiveGameplayEffectLevel(this, ActiveHandle.AsArgument(), NewLevel);
 }
 
 FActiveGameplayEffect* UAbilitySystemComponent::GetActiveGameplayEffect(const FActiveGameplayEffectHandle Handle)
@@ -486,6 +486,33 @@ FActiveGameplayEffect* UAbilitySystemComponent::GetActiveGameplayEffect(const FA
     }
 
     return nullptr;
+}
+
+void UAbilitySystemComponent::UpdateTagMap(const FGameplayTag& BaseTag, int32 CountDelta)
+{
+    static auto UpdateTagMap = Anchor::Optional<void (*)(UAbilitySystemComponent*, const TArray<FGameplayTag>*, int32, uint8)>(TEXT("UAbilitySystemComponent::UpdateTagMap"))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:AddLooseGameplayTags"))
+        .Find("cmp dword ptr [rsi+0x8], 0x0")
+        .Find("mov rcx, *; mov rdx, rsi; mov r8d, 0x1; mov r9d, ebx; call 0x*")
+        .Call()
+        .Or()
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:AddLooseGameplayTags"))
+        .Find("cmp dword ptr [rsi+0x8], 0x0")
+        .Find("lea r9d, [r*+r*2]; mov rcx, *; mov rdx, rsi; mov r8d, 0x1; call 0x*")
+        .Call()
+        .Get();
+
+    if (UpdateTagMap)
+    {
+        TArray<FGameplayTag> Tags[2];
+        Tags[0].Add(BaseTag);
+
+        UpdateTagMap(this, Tags, CountDelta, 0);
+        return;
+    }
+
+    if (GetGameplayTagCountContainer().UpdateTagCount(BaseTag, CountDelta))
+        OnTagUpdated(BaseTag, CountDelta > 0);
 }
 
 void UAbilitySystemComponent::OnTagUpdated(const FGameplayTag& Tag, bool TagExists)
@@ -549,6 +576,13 @@ void UAbilitySystemComponent::RemoveGameplayCue_Internal(const FGameplayTag Game
         .Target()
         .Is("mov rax, [rcx]; lea r8, [rcx+0x*]; jmp [rax+0x*]")
         .Find("jmp [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.GameplayAbility:K2_RemoveGameplayCue"))
+        .Find("call [rax+0x*]")
+        .LogSlot(TEXT("UGameplayAbility::K2_RemoveGameplayCue"))
+        .Entry(TEXT("/Script/GameplayAbilities.Default__GameplayAbility"))
+        .Find("mov r8, rax; add r8, 0x*; mov r9, [rax]; mov rcx, rax; mov edx, *; call [r9+0x*]")
+        .Find("call [r9+0x*]")
         .Optional()
         .Get();
 

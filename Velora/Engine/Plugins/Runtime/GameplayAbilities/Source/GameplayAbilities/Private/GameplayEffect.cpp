@@ -44,7 +44,27 @@ void FGameplayEffectSpec::SetSetByCallerMagnitude(FName DataName, float Magnitud
 
 void FGameplayEffectSpec::SetSetByCallerMagnitude(FGameplayTag DataTag, float Magnitude)
 {
+    static auto AssignTagSetByCallerMagnitude = Anchor::Optional<void* (*)(void*, void*, FGameplayTag, float)>(TEXT("UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude"))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:AssignTagSetByCallerMagnitude"))
+        .Find("mov rcx, [rdx]; test rcx, rcx; jz 0x*; mov [rsp+0x*], r8d; test r8d, r8d; jz 0x*; movaps xmm6, xmm3; add rcx, 0x*; lea rdx, [rsp+0x*]; call 0x*; movss [rax], xmm6")
+        .Start()
+        .Get();
+
+    if (AssignTagSetByCallerMagnitude)
+    {
+        FGameplayEffectSpec* SpecHandle[2] = { this, nullptr };
+        FGameplayEffectSpec* ReturnValue[2] = {};
+
+        AssignTagSetByCallerMagnitude(ReturnValue, SpecHandle, DataTag, Magnitude);
+
+        return;
+    }
+
     static auto SetSetByCallerMagnitude = Anchor::Function<void (*)(FGameplayEffectSpec*, FGameplayTag, float)>(TEXT("FGameplayEffectSpec::SetSetByCallerMagnitude(FGameplayTag)"))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:AssignTagSetByCallerMagnitude"))
+        .Find("mov edx, r8d; movaps xmm2, xmm3; call 0x*")
+        .Call()
+        .Or()
         .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:AssignTagSetByCallerMagnitude"))
         .Is("test edx, edx; jz 0x*")
         .Or()

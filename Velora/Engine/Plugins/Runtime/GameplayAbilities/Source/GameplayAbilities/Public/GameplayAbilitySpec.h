@@ -17,35 +17,56 @@ class UScriptStruct;
 
 struct FGameplayAbilitySpecHandle
 {
-    FGameplayAbilitySpecHandle()
-        : Handle(INDEX_NONE)
+    FGameplayAbilitySpecHandle();
+
+    FGameplayAbilitySpecHandle(const FGameplayAbilitySpecHandle& Other)
     {
+        *this = Other;
     }
 
-    bool IsValid() const
+    FGameplayAbilitySpecHandle& operator=(const FGameplayAbilitySpecHandle& Other)
     {
-        return Handle != INDEX_NONE;
+        memmove(Data, Other.Data, GetTypeSize());
+
+        return *this;
     }
+
+    bool IsValid() const;
 
     void GenerateNewHandle();
 
-    bool operator==(const FGameplayAbilitySpecHandle& Other) const
-    {
-        return Handle == Other.Handle;
-    }
+    bool operator==(const FGameplayAbilitySpecHandle& Other) const;
 
     bool operator!=(const FGameplayAbilitySpecHandle& Other) const
     {
-        return Handle != Other.Handle;
+        return !(*this == Other);
     }
 
     friend uint32 GetTypeHash(const FGameplayAbilitySpecHandle& SpecHandle)
     {
-        return ::GetTypeHash(SpecHandle.Handle);
+        return ::GetTypeHash(*(const int32*)SpecHandle.Data);
     }
 
+    static FGameplayAbilitySpecHandle FromArgument(const void* Argument);
+
+    const void* AsArgument() const;
+
+    static UScriptStruct* StaticStruct();
+
+    static int32 GetTypeSize();
+
 private:
-    int32 Handle;
+    alignas(4) uint8 Data[0x18];
+};
+
+template<>
+class TArray<FGameplayAbilitySpecHandle, FDefaultAllocator> : public TRuntimeSizedArray<FGameplayAbilitySpecHandle>
+{
+public:
+    void Empty()
+    {
+        RemoveAt(0, Num());
+    }
 };
 
 struct alignas(8) FGameplayAbilitySpec : public FFastArraySerializerItem
@@ -56,23 +77,17 @@ struct alignas(8) FGameplayAbilitySpec : public FFastArraySerializerItem
 
     ~FGameplayAbilitySpec();
 
-    FGameplayAbilitySpecHandle Handle;
+    FGameplayAbilitySpecHandle& GetHandle();
 
-    UGameplayAbility* Ability;
+    UGameplayAbility*& GetAbility();
 
-    int32 Level;
+    int32& GetLevel();
 
-    int32 InputID;
+    int32& GetInputID();
 
-    UObject* SourceObject;
+    uint8& GetActiveCount();
 
-    uint8 ActiveCount;
-
-    uint8 InputPressed : 1;
-
-    uint8 RemoveAfterActivation : 1;
-
-    uint8 PendingRemove : 1;
+    void SetInputPressed(bool bInputPressed);
 
     UGameplayAbility* GetPrimaryInstance() const;
 
@@ -83,7 +98,7 @@ struct alignas(8) FGameplayAbilitySpec : public FFastArraySerializerItem
     static int32 GetTypeSize();
 
 private:
-    uint8 Data[0xD6];
+    uint8 Data[0x134];
 };
 
 struct FGameplayAbilitySpecContainer : public FFastArraySerializer
