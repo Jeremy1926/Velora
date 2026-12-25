@@ -307,12 +307,25 @@ void AFortGameStateAthena::StartPlaylistTimer(float Seconds, bool bOption)
 
 const void* AFortGameStateAthena::GetGamePhaseLogicSafeZoneInterface() const
 {
-    if (!UFortAthenaLivingWorldManager::HasEventRuntimes())
+    static auto SafeZoneInterface = Anchor::Offset(TEXT("UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SafeZoneInterface"))
+        .If(::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortSafeZoneBlueprintLibrary:GetSafeZoneNextCenter")).Find("call [rax+0x60]").Get())
+        .Native(TEXT("/Script/FortniteGame.FortSafeZoneBlueprintLibrary:GetGlobalSafeZoneInterface"))
+        .Find("lea rdx, [rax+0x*]")
+        .Or()
+        .If(::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortSafeZoneBlueprintLibrary:GetSafeZoneNextCenter")).Find("call [rax+0x60]").Get())
+        .Native(TEXT("/Script/FortniteGame.FortSafeZoneBlueprintLibrary:GetGlobalSafeZoneInterface"))
+        .Find("jnz 0x*")
+        .Target()
+        .Find("add r*, 0x*")
+        .Optional()
+        .Get();
+
+    if (!UFortAthenaLivingWorldManager::HasEventRuntimes() && (SafeZoneInterface <= 0 || GetSafeZoneInterface()))
         return nullptr;
 
     auto GamePhaseLogic = UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Get(this);
 
-    return GamePhaseLogic ? (const uint8*)GamePhaseLogic + UActorComponent::StaticClass()->GetPropertiesSize() : nullptr;
+    return GamePhaseLogic ? (const uint8*)GamePhaseLogic + (SafeZoneInterface > 0 ? SafeZoneInterface : UActorComponent::StaticClass()->GetPropertiesSize()) : nullptr;
 }
 
 const void* AFortGameStateAthena::GetSafeZoneInterface() const
@@ -339,6 +352,9 @@ EFortSafeZoneState AFortGameStateAthena::GetSafeZoneState() const
         .Target()
         .Find("call [rax+0x*]")
         .Get();
+
+    if (auto GamePhaseLogicSafeZoneInterface = GetGamePhaseLogicSafeZoneInterface())
+        return (*(EFortSafeZoneState (***)(const void*))GamePhaseLogicSafeZoneInterface)[0x20 / sizeof(void*)](GamePhaseLogicSafeZoneInterface);
 
     auto SafeZoneInterface = GetSafeZoneInterface();
 
@@ -414,6 +430,9 @@ int32 AFortGameStateAthena::GetAvgPlayerMMR() const
         .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortGameStateAthena:GetAvgPlayerMMR")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *").Get())
         .Exec(TEXT("/Script/FortniteGame.FortGameStateAthena:GetAvgPlayerMMR"))
         .Find("setnz *; add r*, r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortGameStateAthena:GetAvgPlayerMMR"))
+        .Find("cmp byte ptr [0x*], 0x0; mov eax, 0x*; jz 0x*; mov eax, [0x*]")
         .Get();
 
     if (bInlined)
@@ -449,6 +468,11 @@ int32 AFortGameStateAthena::GetAvgPlayerMMR() const
             .Exec(TEXT("/Script/FortniteGame.FortGameStateAthena:GetAvgPlayerMMR"))
             .Find("setnz *; add r*, r*")
             .Find("cmovnz eax, [0x*]")
+            .Target()
+            .Or()
+            .Exec(TEXT("/Script/FortniteGame.FortGameStateAthena:GetAvgPlayerMMR"))
+            .Find("cmp byte ptr [0x*], 0x0; mov eax, 0x*; jz 0x*; mov eax, [0x*]")
+            .Find("mov eax, [0x*]")
             .Target()
             .Get();
 
@@ -495,6 +519,11 @@ void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaVehicleSpawner:SpawnVehicle")) || ABuildingItemWeaponUpgradeActor::StaticClass())
         .FieldPattern("C6 83 ? ? 00 00 00 C6 83 %o 01 ? 8B BB", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
         .Start()
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaVehicleSpawner:SpawnVehicle")) || ABuildingItemWeaponUpgradeActor::StaticClass())
+        .String(TEXT("Playlist loot table data load completed."))
+        .FieldFind("mov byte ptr [*+%x], 0x1", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
+        .Start()
         .Inline());
 
     static auto bBroadcastsCurrentPlaylistLoaded = Anchor::Exists()
@@ -527,6 +556,10 @@ void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
         .Or()
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
         .FieldPattern("C6 83 ? ? 00 00 00 C6 83 %o 01 ? 8B BB ? ? 00 00 ? 85 FF 75 ? ? 8B BB ? ? 00 00 ? 85 FF 74 ? ? 8D 54 24 ? ? 8B CB E8 ? ? ? ? 8B 57 ? ? 8D 8B ? ? 00 00 ? 8B C0 E8", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
+        .String(TEXT("Playlist loot table data load completed."))
+        .FieldFind("lea rbx, [rsi+%x]", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("OnCurrentPlaylistLoaded"))))
         .Get();
 
     if (UFortAthenaLivingWorldManager::GetEventInstancesOffset() > 0 || UFortAthenaLivingWorldManager::HasEventRuntimes())
@@ -744,6 +777,9 @@ void AFortGameStateAthena::NotifyGameMemberAdded(uint8 SquadId, uint8 TeamIndex,
         .Find("jmp 0x*")
         .Target()
         .Has("mov rdx, r9; *; *; *; call 0x*")
+        .Or()
+        .String(TEXT("[%s] Didn't find existing player state with UniqueId: %s, in team: %d, and in squad: %d"))
+        .Start()
         .Get();
 
     if (NotifyGameMemberAdded)
