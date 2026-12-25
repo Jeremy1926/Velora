@@ -308,6 +308,10 @@ int32 UFortItemDefinition::GetMaxStackSize(const UAbilitySystemComponent* Abilit
         .Exec(TEXT("/Script/FortniteGame.FortItemDefinition:GetMaxStackSize"))
         .Find("add [*+0x20], *")
         .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortItemDefinition:GetMaxStackSize"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+0x*]")
         .Get();
 
     return GetMaxStackSize(this, AbilitySystemComponent);
