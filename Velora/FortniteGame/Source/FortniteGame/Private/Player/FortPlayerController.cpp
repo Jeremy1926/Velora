@@ -1644,6 +1644,15 @@ TMulticastDelegate<void, AFortPlayerController*, const FName&, const FName&>& FF
         .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerController"))
         .Find("lea rcx, [0x*]")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/Engine.PlayerController:ClientGotoState"))
+        .Find("setnz *")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerController"))
+        .Find("mov rax, [rax+0x*]; jmp rax")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerController"))
+        .Find("lea rcx, [0x*]")
+        .Target()
         .Get();
 
     return *OnPlayerStateChangedEvent;
@@ -1897,7 +1906,7 @@ void AFortPlayerController::RemoveItemFromQuickBars(UFortItemDefinition* ItemDef
         static auto ItemVariantHandleStruct = StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.ItemVariantHandle"));
 
         TArray<UFortItem*> Items;
-        alignas(8) uint8 ItemVariantHandle[0x18] = {};
+        alignas(8) uint8 ItemVariantHandle[0x20] = {};
         *(UFortItemDefinition**)ItemVariantHandle = ItemDefinition;
 
         if (FindItemInstancesFromDefinition((uint8*)this + InventoryOwner, ItemVariantHandleStruct ? (UFortItemDefinition*)ItemVariantHandle : ItemDefinition, &Items) <= 0)
@@ -3421,6 +3430,10 @@ void AFortPlayerController::ResetQuickBarToPrimary()
 bool AFortPlayerController::ForceEquipValidWeapon()
 {
     DETOUR(AFortPlayerController, ForceEquipValidWeapon, Anchor::Hook()
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .Find("call [rax+0x*]; mov edx, [r*]; mov rcx, r*; mov r8, r*; call 0x*")
+        .Or()
         .Event(TEXT("ClientEndAbilityWeapon"))
         .Caller()
         .Find("test rdx, rdx; jz *; mov rax, [*]; mov rcx, *; call [rax+0x*]")
