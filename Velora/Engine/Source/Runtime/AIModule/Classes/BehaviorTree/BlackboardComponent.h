@@ -16,6 +16,12 @@ enum class EBlackboardNotificationResult : uint8
 
 typedef TDelegate<EBlackboardNotificationResult(const UBlackboardComponent&, uint16)> FOnBlackboardChangeNotification;
 
+class UBlackboardKeyType_Bool
+{
+public:
+    typedef bool FDataType;
+};
+
 class UBlackboardKeyType_Enum
 {
 public:
@@ -71,6 +77,9 @@ public:
 
     void UnregisterObserversFrom(UObject* NotifyOwner);
 };
+
+template<>
+bool UBlackboardComponent::GetValue<UBlackboardKeyType_Bool>(uint16 KeyID) const;
 
 template<>
 uint8 UBlackboardComponent::GetValue<UBlackboardKeyType_Enum>(uint16 KeyID) const;

@@ -33,6 +33,11 @@ public:
         ID = 0;
     }
 
+    bool operator==(const FDelegateHandle& Rhs) const
+    {
+        return ID == Rhs.ID;
+    }
+
 private:
     static uint64 GenerateNewID();
 

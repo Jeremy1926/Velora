@@ -84,6 +84,10 @@ public:
 
     FGameplayTagCountContainer& GetGameplayTagCountContainer();
 
+    const FGameplayTagContainer& GetOwnedGameplayTags();
+
+    TMulticastDelegate<void, FGameplayTag, int32>& RegisterGenericGameplayTagEvent();
+
     FGameplayAbilitySpecHandle GiveAbility(const FGameplayAbilitySpec& AbilitySpec);
 
     FGameplayAbilitySpecHandle GiveAbilityAndActivateOnce(const FGameplayAbilitySpec& AbilitySpec, const FGameplayEventData* GameplayEventData = nullptr);

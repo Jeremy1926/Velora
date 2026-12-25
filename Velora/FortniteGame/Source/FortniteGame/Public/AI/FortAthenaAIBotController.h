@@ -2,9 +2,10 @@
 
 #include "AIController.h"
 #include "Containers/Array.h"
+#include "Misc/Optional.h"
+#include "Pawns/FortPawn.h"
 
 class AFortInventory;
-class AFortPawn;
 class AFortPlayerPawn;
 class UAthenaPickaxeItemDefinition;
 class UBehaviorTree;
@@ -12,6 +13,7 @@ class UFortAthenaAIBotInventoryItems;
 class UFortAthenaAIRuntimeParameters_Inventory;
 class UFortAthenaAIRuntimeParametersComponent;
 class UFortBotNameSettings;
+class UFortControllerComponent_AISprint;
 class UFortHero;
 class UFortItemDefinition;
 class UFortMontageItemDefinitionBase;
@@ -82,6 +84,12 @@ public:
     AFortInventory*& GetInventory();
 
     AFortPlayerPawn* GetPlayerBotPawn() const;
+
+    UFortControllerComponent_AISprint* GetAISprintComponent() const;
+
+    TOptional<EFortMovementStyle::Type>& GetMovementStyleOverride();
+
+    void SetMovementStyleOverride(TOptional<EFortMovementStyle::Type> InMovementStyleOverride);
 
     UFortAthenaAIRuntimeParametersComponent* GetCachedAIRuntimeParametersComponent() const;
 

@@ -302,6 +302,8 @@ public:
 
     APawn* GetTetherPawn() const;
 
+    void UpdateMovementStyle();
+
     void ServerUnmarkRespawned_Implementation();
 
     void ServerSetOwnerInFirstPersonCameraMode_Implementation(bool bInFirstPersonCameraMode);

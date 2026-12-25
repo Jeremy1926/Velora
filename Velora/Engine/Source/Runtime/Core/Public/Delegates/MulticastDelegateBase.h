@@ -92,6 +92,24 @@ protected:
         return Result;
     }
 
+    bool RemoveDelegateInstance(FDelegateHandle Handle)
+    {
+        for (auto& DelegateBaseRef : InvocationList)
+        {
+            auto DelegateInstance = DelegateBaseRef.GetDelegateInstanceProtected();
+
+            if (DelegateInstance && IDelegateInstance::GetHandle(DelegateInstance) == Handle)
+            {
+                DelegateBaseRef.Unbind();
+                CompactInvocationList();
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     void CompactInvocationList(bool CheckThreshold = false)
     {
         if (InvocationListLockCount > 0)

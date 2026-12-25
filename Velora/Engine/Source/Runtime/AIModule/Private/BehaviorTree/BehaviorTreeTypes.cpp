@@ -11,6 +11,13 @@ UScriptStruct* FBlackboardKeySelector::StaticStruct()
     return Struct;
 }
 
+const FName& FBlackboardKeySelector::GetSelectedKeyName() const
+{
+    static auto SelectedKeyName = StaticStruct()->FindPropertyByName(FName(TEXT("SelectedKeyName")));
+
+    return *SelectedKeyName->ContainerPtrToValuePtr<FName>(this);
+}
+
 uint16 FBlackboardKeySelector::GetSelectedKeyID() const
 {
     static auto SelectedKeyID = StaticStruct()->FindPropertyByName(FName(TEXT("SelectedKeyID")));

@@ -13,6 +13,19 @@ UClass* UBlackboardComponent::StaticClass()
 }
 
 template<>
+bool UBlackboardComponent::GetValue<UBlackboardKeyType_Bool>(uint16 KeyID) const
+{
+    static auto GetValue = Anchor::Function<bool (*)(const UBlackboardComponent*, uint16)>(TEXT("UBlackboardComponent::GetValue<UBlackboardKeyType_Bool>"))
+        .Native(TEXT("/Script/AIModule.BlackboardComponent:GetValueAsBool"))
+        .Find("movzx edx, word ptr [r*]")
+        .Find("jmp 0x*")
+        .Target()
+        .Get();
+
+    return GetValue(this, KeyID);
+}
+
+template<>
 uint8 UBlackboardComponent::GetValue<UBlackboardKeyType_Enum>(uint16 KeyID) const
 {
     static auto GetValue = Anchor::Function<uint8 (*)(const UBlackboardComponent*, uint16)>(TEXT("UBlackboardComponent::GetValue<UBlackboardKeyType_Enum>"))

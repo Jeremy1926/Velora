@@ -706,3 +706,20 @@ FGameplayTagCountContainer& UAbilitySystemComponent::GetGameplayTagCountContaine
 
     return *(FGameplayTagCountContainer*)((uint8_t*)this + GameplayTagCountContainer);
 }
+
+const FGameplayTagContainer& UAbilitySystemComponent::GetOwnedGameplayTags()
+{
+    static auto GameplayTagAssetInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameplayTags.GameplayTagAssetInterface"));
+    static auto ExplicitTags = Anchor::Offset(TEXT("UAbilitySystemComponent::ExplicitTags"))
+        .Virtual(Scanner::FindVTable(TEXT("/Script/GameplayAbilities.Default__AbilitySystemComponent"), TEXT("/Script/GameplayTags.GameplayTagAssetInterface")), [](const Anchor::FCode& Entry) { return Entry.Has("mov dword ptr [r*+0x18], 0x0"); })
+        .Find("mov dword ptr [r*+0x18], 0x0")
+        .Find("add r*, 0x*")
+        .Imm();
+
+    return *(const FGameplayTagContainer*)((uint8*)GetInterfaceAddress(GameplayTagAssetInterface) + ExplicitTags);
+}
+
+TMulticastDelegate<void, FGameplayTag, int32>& UAbilitySystemComponent::RegisterGenericGameplayTagEvent()
+{
+    return *((TMulticastDelegate<void, FGameplayTag, int32>*)&GetOwnedGameplayTags() - 1);
+}

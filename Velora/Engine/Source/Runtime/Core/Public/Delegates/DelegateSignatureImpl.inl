@@ -119,6 +119,11 @@ public:
         return AddDelegateInstance(FDelegate::CreateLambda(Forward<FunctorType>(InFunctor)));
     }
 
+    bool Remove(FDelegateHandle InHandle)
+    {
+        return InHandle.IsValid() && this->RemoveDelegateInstance(InHandle);
+    }
+
     void Broadcast(ParamTypes... Params) const
     {
         bool NeedsCompaction = false;

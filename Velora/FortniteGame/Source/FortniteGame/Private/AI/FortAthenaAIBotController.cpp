@@ -4,6 +4,7 @@
 #include "AI/FortAthenaAIRuntimeParameters_Inventory.h"
 #include "Athena/AI/FortAthenaAIBotCustomizationData.h"
 #include "Athena/AI/FortAthenaAIBotInventoryItems.h"
+#include "Athena/AI/FortControllerComponent_AISprint.h"
 #include "Athena/FortServerBotManagerAthena.h"
 #include "Athena/FortGameStateAthena.h"
 #include "Athena/FortPlayerPawnAthena.h"
@@ -597,6 +598,51 @@ AFortPlayerPawn* AFortAthenaAIBotController::GetPlayerBotPawn() const
     static auto PlayerBotPawn = StaticClass()->FindPropertyByName(FName(TEXT("PlayerBotPawn")));
 
     return *PlayerBotPawn->ContainerPtrToValuePtr<AFortPlayerPawn*>(this);
+}
+
+UFortControllerComponent_AISprint* AFortAthenaAIBotController::GetAISprintComponent() const
+{
+    static auto AISprintComponent = StaticClass()->FindPropertyByName(FName(TEXT("AISprintComponent")));
+
+    return *AISprintComponent->ContainerPtrToValuePtr<UFortControllerComponent_AISprint*>(this);
+}
+
+TOptional<EFortMovementStyle::Type>& AFortAthenaAIBotController::GetMovementStyleOverride()
+{
+    static auto MovementStyleOverride = Anchor::Offset(TEXT("AFortAthenaAIBotController::MovementStyleOverride"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:OnRep_MovingEmote"))
+        .FindEither("jmp [r*+0x*]", "call [r*+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"))
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; xor edi, edi; cmp eax, 0x3")
+        .Target()
+        .Find("cmp byte ptr [r*+0x*], 0x1")
+        .Find("mov eax, [r*+0x*]")
+        .Disp();
+
+    return *(TOptional<EFortMovementStyle::Type>*)((uint8*)this + MovementStyleOverride);
+}
+
+void AFortAthenaAIBotController::SetMovementStyleOverride(TOptional<EFortMovementStyle::Type> InMovementStyleOverride)
+{
+    auto& MovementStyleOverride = GetMovementStyleOverride();
+
+    if (MovementStyleOverride.IsSet() == InMovementStyleOverride.IsSet() && (!InMovementStyleOverride.IsSet() || MovementStyleOverride.GetValue() == InMovementStyleOverride.GetValue()))
+        return;
+
+    auto SprintComponent = GetAISprintComponent();
+
+    if (SprintComponent && MovementStyleOverride.IsSet() && MovementStyleOverride.GetValue() == EFortMovementStyle::Sprinting)
+        SprintComponent->RemoveSprintRequester(this);
+
+    MovementStyleOverride = InMovementStyleOverride;
+
+    if (SprintComponent && MovementStyleOverride.IsSet() && MovementStyleOverride.GetValue() == EFortMovementStyle::Sprinting)
+        SprintComponent->AddSprintRequester(this);
+
+    if (auto Pawn = GetPlayerBotPawn())
+        Pawn->UpdateMovementStyle();
 }
 
 UFortAthenaAIBotInventoryItems* AFortAthenaAIBotController::GetStartupInventory() const

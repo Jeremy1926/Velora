@@ -182,6 +182,24 @@ void AFortPawn::StopPerformingNativeAction(const FGameplayTag& ActionTag)
     StopPerformingNativeAction(this, ActionTag);
 }
 
+EFortMovementStyle::Type AFortPawn::GetCurrentMovementStyle() const
+{
+    static auto CurrentMovementStyle = StaticClass()->FindPropertyByName(FName(TEXT("CurrentMovementStyle")));
+
+    return (EFortMovementStyle::Type)*CurrentMovementStyle->ContainerPtrToValuePtr<uint8>(this);
+}
+
+void AFortPawn::SetCurrentMovementStyle(EFortMovementStyle::Type NewMovementStyle)
+{
+    static auto SetCurrentMovementStyle = Anchor::VirtualFunction<void (*)(AFortPawn*, uint8)>(TEXT("AFortPawn::SetCurrentMovementStyle"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:SetCurrentMovementStyle"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [r*+0x*]")
+        .Get();
+
+    SetCurrentMovementStyle(this, (uint8)NewMovementStyle);
+}
+
 bool AFortPawn::GetIsDBNO() const
 {
     static auto bIsDBNO = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bIsDBNO")));

@@ -2036,6 +2036,19 @@ void AFortPlayerPawn::UpdateDBNOInteractCollision()
     UpdateDBNOInteractCollision(this);
 }
 
+void AFortPlayerPawn::UpdateMovementStyle()
+{
+    static auto UpdateMovementStyle = Anchor::Function<void (*)(AFortPlayerPawn*)>(TEXT("AFortPlayerPawn::UpdateMovementStyle"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:OnRep_MovingEmote"))
+        .FindEither("jmp [r*+0x*]", "call [r*+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"))
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    UpdateMovementStyle(this);
+}
+
 TSubclassOf<UGameplayEffect>& AFortPlayerPawn::GetSelfReviveGameplayEffect()
 {
     static auto SelfReviveGameplayEffect = GetClass()->FindPropertyByName(FName(TEXT("SelfReviveGameplayEffect")));

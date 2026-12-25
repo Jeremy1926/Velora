@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HAL/Platform.h"
+#include "UObject/NameTypes.h"
 
 class UBehaviorTreeComponent;
 class UScriptStruct;
@@ -24,6 +25,8 @@ struct FBehaviorTreeSearchData
 struct FBlackboardKeySelector
 {
     static UScriptStruct* StaticStruct();
+
+    const FName& GetSelectedKeyName() const;
 
     uint16 GetSelectedKeyID() const;
 };

@@ -24,6 +24,20 @@ struct FGuid;
 struct FHitResult;
 template<class T> class TSoftObjectPtr;
 
+namespace EFortMovementStyle
+{
+    enum Type
+    {
+        Running,
+        Walking,
+        Charging,
+        Sprinting,
+        PersonalVehicle,
+        Flying,
+        Tethered,
+    };
+}
+
 class AFortPawn : public ACharacter
 {
 public:
@@ -44,6 +58,10 @@ public:
     UAbilitySystemComponent* GetAbilitySystemComponent() const;
 
     void StopPerformingNativeAction(const FGameplayTag& ActionTag);
+
+    EFortMovementStyle::Type GetCurrentMovementStyle() const;
+
+    void SetCurrentMovementStyle(EFortMovementStyle::Type NewMovementStyle);
 
     bool GetIsDBNO() const;
 
