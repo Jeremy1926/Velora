@@ -20,20 +20,14 @@ class UBlackboardKeyType_Bool
 {
 public:
     typedef bool FDataType;
+
+    static UClass* StaticClass();
 };
 
 class UBlackboardKeyType_Enum
 {
 public:
     typedef uint8 FDataType;
-
-    static UClass* StaticClass();
-};
-
-class UBlackboardKeyType_Vector
-{
-public:
-    typedef FVector FDataType;
 
     static UClass* StaticClass();
 };
@@ -46,10 +40,10 @@ public:
     static UClass* StaticClass();
 };
 
-class UBlackboardKeyType_Bool
+class UBlackboardKeyType_Vector
 {
 public:
-    typedef bool FDataType;
+    typedef FVector FDataType;
 
     static UClass* StaticClass();
 };
@@ -85,6 +79,9 @@ template<>
 uint8 UBlackboardComponent::GetValue<UBlackboardKeyType_Enum>(uint16 KeyID) const;
 
 template<>
+UObject* UBlackboardComponent::GetValue<UBlackboardKeyType_Object>(uint16 KeyID) const;
+
+template<>
 bool UBlackboardComponent::SetValue<UBlackboardKeyType_Enum>(uint16 KeyID, uint8 Value);
 
 template<>
@@ -92,12 +89,6 @@ bool UBlackboardComponent::SetValue<UBlackboardKeyType_Vector>(uint16 KeyID, FVe
 
 template<>
 FVector UBlackboardComponent::GetValue<UBlackboardKeyType_Vector>(uint16 KeyID) const;
-
-template<>
-UObject* UBlackboardComponent::GetValue<UBlackboardKeyType_Object>(uint16 KeyID) const;
-
-template<>
-bool UBlackboardComponent::GetValue<UBlackboardKeyType_Bool>(uint16 KeyID) const;
 
 template<>
 bool UBlackboardComponent::SetValue<UBlackboardKeyType_Object>(uint16 KeyID, UObject* Value);

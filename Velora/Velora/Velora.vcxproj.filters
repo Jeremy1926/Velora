@@ -97,6 +97,27 @@
     <Filter Include="FortniteGame\Source\FortniteAIServer\Public\Athena\AI">
       <UniqueIdentifier>{384E320B-E68C-46A9-8E24-8E7E4BB43705}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks">
+      <UniqueIdentifier>{0B672BA9-B283-4B5B-BCC2-E151BD9E1E4A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Classes\Tasks">
+      <UniqueIdentifier>{4D2D67E1-4DDB-408F-9637-CA3BB8B649CE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks">
+      <UniqueIdentifier>{726BC779-666F-4F60-9826-EB4CDFCACA2D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\AIModule\Private\Tasks">
+      <UniqueIdentifier>{CF251FC0-FCA6-445A-867F-0A6B81FC0FF5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\Engine\Classes\AI\Navigation">
+      <UniqueIdentifier>{6FCBAAEF-EB71-4279-A237-F8E4CDC64A62}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\Engine\Private\AI">
+      <UniqueIdentifier>{379381F5-BBA4-4A70-BB46-15163E4176E2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Source\Runtime\Engine\Private\AI\Navigation">
+      <UniqueIdentifier>{80FC0546-5CFE-4867-8E05-48F940014859}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\Source\Runtime\AIModule">
       <UniqueIdentifier>{58B1991F-BF78-4012-A913-62C20BC9385A}</UniqueIdentifier>
     </Filter>
@@ -2166,6 +2187,18 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_MovementStyle.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks\BTTask_MoveTo.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\Tasks\AITask_MoveTo.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\Engine\Classes\AI\Navigation\NavAgentInterface.h">
+      <Filter>Engine\Source\Runtime\Engine\Classes\AI\Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_MoveTo.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\AIController.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes</Filter>
     </ClInclude>
@@ -3438,6 +3471,18 @@
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_MovementStyle.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks\BTTask_MoveTo.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\Tasks\AITask_MoveTo.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\Engine\Private\AI\Navigation\NavAgentInterface.cpp">
+      <Filter>Engine\Source\Runtime\Engine\Private\AI\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_MoveTo.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\AIController.cpp">

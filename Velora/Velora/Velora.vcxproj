@@ -551,6 +551,10 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_MovementStyle.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Ground.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AISprint.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_MoveTo.h" />
+    <ClInclude Include="..\Engine\Source\Runtime\Engine\Classes\AI\Navigation\NavAgentInterface.h" />
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\Tasks\AITask_MoveTo.h" />
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Tasks\BTTask_MoveTo.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_JumpOffBus.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.h" />
@@ -1017,6 +1021,10 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_MovementStyle.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Ground.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AISprint.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_MoveTo.cpp" />
+    <ClCompile Include="..\Engine\Source\Runtime\Engine\Private\AI\Navigation\NavAgentInterface.cpp" />
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\Tasks\AITask_MoveTo.cpp" />
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Tasks\BTTask_MoveTo.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_JumpOffBus.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.cpp" />

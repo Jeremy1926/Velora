@@ -1,8 +1,41 @@
 #include "pch.h"
 #include "NavigationSystem.h"
+#include "Engine/World.h"
+#include "Math/Vector.h"
+#include "Templates/Casts.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
+#include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
+
+UClass* UNavigationSystemV1::StaticClass()
+{
+    static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/NavigationSystem.NavigationSystemV1"));
+
+    return Class;
+}
+
+UNavigationSystemV1* UNavigationSystemV1::GetCurrent(UWorld* World)
+{
+    static auto NavigationSystem = UWorld::StaticClass()->FindPropertyByName(FName(TEXT("NavigationSystem")));
+
+    return World ? Cast<UNavigationSystemV1>(*NavigationSystem->ContainerPtrToValuePtr<UObject*>(World)) : nullptr;
+}
+
+bool UNavigationSystemV1::ProjectPointToNavigation(const FVector& Point, const FNavAgentProperties& AgentProperties) const
+{
+    static auto ProjectPointToNavigation = Anchor::Function<bool (*)(const UNavigationSystemV1*, const TGameValue<FVector>&, void*, const TGameValue<FVector>&, const FNavAgentProperties&, void*)>(TEXT("UNavigationSystemV1::ProjectPointToNavigation"))
+        .Native(TEXT("/Script/FortniteAI.FortAthenaAIEvaluator_Movement:EvaluateIsolatedIslandSteering"))
+        .Find("mov [rsp+0x28], r13; mov [rsp+0x20], r14")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    alignas(16) uint8 OutLocation[64] = {};
+    void* QueryFilter[2] = {};
+
+    return ProjectPointToNavigation(this, Point, OutLocation, FVector(0.0f, 0.0f, 0.0f), AgentProperties, QueryFilter);
+}
 
 void UNavigationSystemV1::ProcessRegistrationCandidates()
 {

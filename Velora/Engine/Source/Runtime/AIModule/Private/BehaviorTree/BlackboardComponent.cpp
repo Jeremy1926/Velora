@@ -39,6 +39,19 @@ uint8 UBlackboardComponent::GetValue<UBlackboardKeyType_Enum>(uint16 KeyID) cons
 }
 
 template<>
+UObject* UBlackboardComponent::GetValue<UBlackboardKeyType_Object>(uint16 KeyID) const
+{
+    static auto GetValue = Anchor::Function<UObject* (*)(const UBlackboardComponent*, uint16)>(TEXT("UBlackboardComponent::GetValue<UBlackboardKeyType_Object>"))
+        .Native(TEXT("/Script/AIModule.BlackboardComponent:GetValueAsObject"))
+        .Find("movzx edx, word ptr [r*]")
+        .Find("jmp 0x*")
+        .Target()
+        .Get();
+
+    return GetValue(this, KeyID);
+}
+
+template<>
 bool UBlackboardComponent::SetValue<UBlackboardKeyType_Enum>(uint16 KeyID, uint8 Value)
 {
     static auto SetValue = Anchor::Function<bool (*)(UBlackboardComponent*, uint16, uint8)>(TEXT("UBlackboardComponent::SetValue<UBlackboardKeyType_Enum>"))
@@ -163,32 +176,6 @@ FVector UBlackboardComponent::GetValue<UBlackboardKeyType_Vector>(uint16 KeyID) 
     TGameValue<FVector> Value;
 
     return GetValue(this, &Value, KeyID)->Get();
-}
-
-template<>
-UObject* UBlackboardComponent::GetValue<UBlackboardKeyType_Object>(uint16 KeyID) const
-{
-    static auto GetValue = Anchor::Function<UObject* (*)(const UBlackboardComponent*, uint16)>(TEXT("UBlackboardComponent::GetValue<UBlackboardKeyType_Object>"))
-        .Native(TEXT("/Script/AIModule.BlackboardComponent:GetValueAsObject"))
-        .Find("movzx edx, word ptr [r*]")
-        .Find("jmp 0x*")
-        .Target()
-        .Get();
-
-    return GetValue(this, KeyID);
-}
-
-template<>
-bool UBlackboardComponent::GetValue<UBlackboardKeyType_Bool>(uint16 KeyID) const
-{
-    static auto GetValue = Anchor::Function<bool (*)(const UBlackboardComponent*, uint16)>(TEXT("UBlackboardComponent::GetValue<UBlackboardKeyType_Bool>"))
-        .Native(TEXT("/Script/AIModule.BlackboardComponent:GetValueAsBool"))
-        .Find("movzx edx, word ptr [r*]")
-        .Find("jmp 0x*")
-        .Target()
-        .Get();
-
-    return GetValue(this, KeyID);
 }
 
 template<>
