@@ -139,8 +139,10 @@ void UObject::PatchCanCreateInCurrentContext()
     static auto Slot = GetNeedsLoadForServerSlot();
     static auto ModRM = NeedsLoadForClientCall ? NeedsLoadForClientCall + (NeedsLoadForClientCall[0] == 0xFF ? 1 : 2) : nullptr;
     static auto bPatched = ModRM && Slot && ((*ModRM & 0xC0) == 0x80 ? Anchor::Patch(TEXT("UObject::CanCreateInCurrentContext"), ModRM + 1, { (uint8_t)Slot, (uint8_t)(Slot >> 8), (uint8_t)(Slot >> 16), (uint8_t)(Slot >> 24) }) : Slot < 0x80 && Anchor::Patch(TEXT("UObject::CanCreateInCurrentContext"), ModRM + 1, { (uint8_t)Slot }));
+    static auto ShortCall = !bPatched && StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:RequestForceAnimTickDuration")) && NeedsLoadForClientCall && Slot >= 0x80 && Anchor::At(NeedsLoadForClientCall - 7).Is("mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test al, al") ? Anchor::Patch(TEXT("UObject::CanCreateInCurrentContext"), NeedsLoadForClientCall - 7, { NeedsLoadForClientCall[-3], NeedsLoadForClientCall[-2], NeedsLoadForClientCall[-1], 0xE8, 0x00, 0x00, 0x00, 0x00, 0x66, 0x90 }) : nullptr;
+    static auto CanCreateInCurrentContext = ShortCall ? Anchor::DetourCall(TEXT("UObject::CanCreateInCurrentContext"), ShortCall + 3, &UObject::CanCreateInCurrentContext) : nullptr;
 
-    (void)bPatched;
+    (void)CanCreateInCurrentContext;
 }
 
 void UObject::SetServerContext()
