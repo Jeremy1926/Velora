@@ -26,4 +26,6 @@ public:
     void UpdateSimulatedAttributes();
 
     void BeginSpectating(AFortPlayerStateZone* PlayerToSpectate);
+
+    void SetOvershieldBarVisible_Implementation(bool NewVisible);
 };

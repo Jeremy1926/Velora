@@ -5,6 +5,7 @@
 #include "GameFramework/GameStateBase.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
+#include "UObject/ScriptDelegates.h"
 #include "UObject/ScriptInterface.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
@@ -208,4 +209,30 @@ void AFortPlayerStateZone::BeginSpectating(AFortPlayerStateZone* PlayerToSpectat
         .Get();
 
     BeginSpectating(this, PlayerToSpectate);
+}
+
+void AFortPlayerStateZone::SetOvershieldBarVisible_Implementation(bool NewVisible)
+{
+    DETOUR(AFortPlayerStateZone, SetOvershieldBarVisible_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateZone:SetOvershieldBarVisible"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerStateZone"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto EnableTacticalOvershield = Anchor::Data<int32*>(TEXT("Fort.Athena.EnableTacticalOvershield"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerStateZone:ShouldOvershieldBarBeVisible"))
+        .Find("cmp dword ptr [0x*], 0x0")
+        .Target()
+        .Get();
+
+    static auto bOvershieldBarVisible = StaticClass()->FindPropertyByName(FName(TEXT("bOvershieldBarVisible")));
+    static auto OnOvershieldVisibilityChanged = StaticClass()->FindPropertyByName(FName(TEXT("OnOvershieldVisibilityChanged")));
+
+    if (!EnableTacticalOvershield || *EnableTacticalOvershield <= 0)
+        return;
+
+    *bOvershieldBarVisible->ContainerPtrToValuePtr<bool>(this) = NewVisible;
+    OnOvershieldVisibilityChanged->ContainerPtrToValuePtr<FMulticastScriptDelegate>(this)->ProcessMulticastDelegate<UObject>(&NewVisible);
 }
