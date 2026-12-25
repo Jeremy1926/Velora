@@ -5,6 +5,7 @@
 
 class AActor;
 class UGameplayAbility;
+struct FGameplayTagContainer;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnGameplayAbilityEnded, UGameplayAbility*);
 
@@ -14,4 +15,6 @@ public:
     AActor* GetAvatarActorFromActorInfo() const;
 
     void K2_CancelAbility();
+
+    const FGameplayTagContainer& GetAssetTags() const;
 };

@@ -186,3 +186,16 @@ bool UFortWeaponRangedItemDefinition::HasLightweightProjectile() const
 
     return HasLightweightProjectile(this);
 }
+
+UClass* UFortWeaponItemDefinition::GetPrimaryFireAbility() const
+{
+    static auto GetPrimaryFireAbility = Anchor::VirtualFunction<UClass** (*)(const UFortWeaponItemDefinition*, UClass**)>(TEXT("UFortWeaponItemDefinition::GetPrimaryFireAbility"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponItemDefinition:GetPrimaryFireAbility"))
+        .Find("call [*]")
+        .Get();
+
+    UClass* PrimaryFireAbility = nullptr;
+    GetPrimaryFireAbility(this, &PrimaryFireAbility);
+
+    return PrimaryFireAbility;
+}

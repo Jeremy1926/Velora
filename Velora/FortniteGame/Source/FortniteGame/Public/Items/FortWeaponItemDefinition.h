@@ -42,6 +42,8 @@ public:
     bool SetDefaultWeaponModSlotsIfNeeded(FFortItemEntry& ItemEntry) const;
 
     FGameplayTag GetWeaponModBucketTag() const;
+
+    UClass* GetPrimaryFireAbility() const;
 };
 
 class UFortWeaponRangedItemDefinition : public UFortWeaponItemDefinition

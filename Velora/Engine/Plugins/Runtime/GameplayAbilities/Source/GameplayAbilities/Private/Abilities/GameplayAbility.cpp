@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "Abilities/GameplayAbility.h"
+#include "GameplayTagContainer.h"
+#include "UObject/Class.h"
 #include "UObject/Stack.h"
+#include "UObject/UnrealType.h"
 #include "UObject/WeakObjectPtr.h"
 #include "Scanner.h"
 
@@ -51,4 +54,11 @@ void UGameplayAbility::K2_CancelAbility()
     alignas(16) uint8 Stack[0x100] = {};
 
     execK2_CancelAbility(this, *(FFrame*)Stack, nullptr);
+}
+
+const FGameplayTagContainer& UGameplayAbility::GetAssetTags() const
+{
+    static auto AbilityTags = GetClass()->FindPropertyByName(FName(TEXT("AbilityTags")));
+
+    return *AbilityTags->ContainerPtrToValuePtr<FGameplayTagContainer>(this);
 }

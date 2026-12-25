@@ -419,6 +419,40 @@ UFortHealthSet* AFortPawn::GetHealthSet() const
     return *HealthSet->ContainerPtrToValuePtr<UFortHealthSet*>(this);
 }
 
+float AFortPawn::GetHealth() const
+{
+    static auto GetHealth = Anchor::VirtualFunction<float (*)(const AFortPawn*)>(TEXT("AFortPawn::GetHealth"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:GetHealth"))
+        .Find("call [*]")
+        .Get();
+
+    return GetHealth(this);
+}
+
+float AFortPawn::GetShield() const
+{
+    static auto GetShield = Anchor::VirtualFunction<float (*)(const AFortPawn*)>(TEXT("AFortPawn::GetShield"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:GetShield"))
+        .Find("call [*]")
+        .Get();
+
+    return GetShield(this);
+}
+
+bool AFortPawn::IsDead() const
+{
+    static auto bIsDying = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bIsDying")));
+
+    return GetHealth() <= 0.0f || bIsDying->GetPropertyValue_InContainer(this) || IsPendingKillPending();
+}
+
+FMulticastScriptDelegate& AFortPawn::GetOnPawnHealthChanged()
+{
+    static auto OnPawnHealthChanged = StaticClass()->FindPropertyByName(FName(TEXT("OnPawnHealthChanged")));
+
+    return *OnPawnHealthChanged->ContainerPtrToValuePtr<FMulticastScriptDelegate>(this);
+}
+
 void AFortPawn::SetHealth(float NewHealth)
 {
     DETOUR(AFortPawn, SetHealth, Anchor::Hook()

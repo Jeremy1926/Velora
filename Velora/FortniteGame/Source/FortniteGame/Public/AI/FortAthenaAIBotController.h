@@ -4,6 +4,9 @@
 #include "Containers/Array.h"
 #include "Misc/Optional.h"
 #include "Pawns/FortPawn.h"
+#include "Delegates/Delegate.h"
+#include "Math/Vector.h"
+#include "Misc/Guid.h"
 
 class AFortInventory;
 class AFortPawn;
@@ -16,12 +19,15 @@ class UFortAthenaAIRuntimeParametersComponent;
 class UFortBotNameSettings;
 class UFortControllerComponent_AISprint;
 class UFortHero;
+class UFortItem;
 class UFortItemDefinition;
 class UFortMontageItemDefinitionBase;
 class AFortWeapon;
+class UFortWeaponItemDefinition;
 class UFortWorldItem;
 class UScriptStruct;
 struct FFortAthenaLoadout;
+struct FGameplayTagQuery;
 struct FItemAndCount;
 enum class EFortItemType : uint8;
 enum class EFortWeaponType : uint8;
@@ -130,4 +136,12 @@ public:
     UWorld* GetWorldOnLootDrop();
 
     void DropLootInfoOnDeath(AFortPawn* Pawn);
+
+    UFortWorldItem* GetSlotItemByTagQuery(const FGameplayTagQuery& TagQuery) const;
+
+    AFortWeapon* GetOrCreateWeapon(const UFortWeaponItemDefinition* WeaponDefinition, const FGuid& ItemGuid, const FGuid& TrackerGuid);
+
+    bool EstimateIfSafeToReachLocation(const FVector& Location, float& OutTimeMargin, float& OutTimeFromStorm);
+
+    TMulticastDelegate<void, const TArray<UFortItem*>&, const TArray<UFortItem*>&, const TArray<UFortItem*>&>& GetOnInventoryChanged();
 };

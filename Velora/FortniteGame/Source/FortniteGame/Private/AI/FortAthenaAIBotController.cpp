@@ -878,3 +878,42 @@ void AFortAthenaAIBotController::DropLootInfoOnDeath(AFortPawn* Pawn)
         }
     }
 }
+
+UFortWorldItem* AFortAthenaAIBotController::GetSlotItemByTagQuery(const FGameplayTagQuery& TagQuery) const
+{
+    static auto GetSlotItemByTagQuery = Anchor::Function<UFortWorldItem* (*)(const AFortAthenaAIBotController*, const FGameplayTagQuery&)>(TEXT("AFortAthenaAIBotController::GetSlotItemByTagQuery"))
+        .Native(TEXT("/Script/FortniteGame.FortAthenaAIBotController:GetSlotItemByTagQuery"))
+        .Get();
+
+    return GetSlotItemByTagQuery(this, TagQuery);
+}
+
+AFortWeapon* AFortAthenaAIBotController::GetOrCreateWeapon(const UFortWeaponItemDefinition* WeaponDefinition, const FGuid& ItemGuid, const FGuid& TrackerGuid)
+{
+    static auto GetOrCreateWeapon = Anchor::Function<AFortWeapon* (*)(AFortAthenaAIBotController*, const UFortWeaponItemDefinition*, const FGuid&, const FGuid&)>(TEXT("AFortAthenaAIBotController::GetOrCreateWeapon"))
+        .String("GetOrCreateWeapon - Couldn't spawn/find any weapon %ls for ItemGUID=%ls")
+        .Start()
+        .Get();
+
+    return GetOrCreateWeapon(this, WeaponDefinition, ItemGuid, TrackerGuid);
+}
+
+bool AFortAthenaAIBotController::EstimateIfSafeToReachLocation(const FVector& Location, float& OutTimeMargin, float& OutTimeFromStorm)
+{
+    static auto EstimateIfSafeToReachLocation = Anchor::Function<bool (*)(AFortAthenaAIBotController*, const TGameValue<FVector>&, float*, const void*, float*, TGameValue<FVector>*, bool, bool, bool)>(TEXT("AFortAthenaAIBotController::EstimateIfSafeToReachLocation"))
+        .String("Trying to evaluate if bot should escape storm, but BotController reach location validation mode is not set to storm! (Controller=%ls Pawn=%ls Bot Name=%ls)")
+        .Start()
+        .Find("mov byte ptr [rsp+0x40], 0x0; mov qword ptr [rsp+0x28], 0x0")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return EstimateIfSafeToReachLocation(this, TGameValue<FVector>(Location), &OutTimeMargin, nullptr, &OutTimeFromStorm, nullptr, true, true, true);
+}
+
+TMulticastDelegate<void, const TArray<UFortItem*>&, const TArray<UFortItem*>&, const TArray<UFortItem*>&>& AFortAthenaAIBotController::GetOnInventoryChanged()
+{
+    static auto OnAgentRevived = StaticClass()->FindPropertyByName(FName(TEXT("OnAgentRevived")));
+
+    return *(TMulticastDelegate<void, const TArray<UFortItem*>&, const TArray<UFortItem*>&, const TArray<UFortItem*>&>*)((uint8*)OnAgentRevived->ContainerPtrToValuePtr<void>(this) + OnAgentRevived->GetSize());
+}

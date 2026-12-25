@@ -590,6 +590,9 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIEvaluator_Movement.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotEvaluator.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotDigestedSkillSet.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_Heal.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotHealingDigestedSkillSet.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\AthenaBotsUtils.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_SetExecutionStatus.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_AIEvaluator.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\AI\FortBT\FortBTDecorator_ExecutionStatus.h" />
@@ -1079,6 +1082,9 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIEvaluator_Movement.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotEvaluator.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotDigestedSkillSet.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_Heal.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotHealingDigestedSkillSet.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\AthenaBotsUtils.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_SetExecutionStatus.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_AIEvaluator.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\AI\FortBT\FortBTDecorator_ExecutionStatus.cpp" />

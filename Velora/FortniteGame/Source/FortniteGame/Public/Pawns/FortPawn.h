@@ -101,6 +101,14 @@ public:
 
     UFortHealthSet* GetHealthSet() const;
 
+    float GetHealth() const;
+
+    float GetShield() const;
+
+    bool IsDead() const;
+
+    FMulticastScriptDelegate& GetOnPawnHealthChanged();
+
     void SetHealth(float NewHealth);
 
     bool DropLootOnDeath();
