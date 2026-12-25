@@ -790,6 +790,11 @@ AServerStreamingLevelsVisibility* AServerStreamingLevelsVisibility::SpawnServerA
         .Start()
         .Reference("call 0x*; mov ecx, [rax+0x*]")
         .Start()
+        .Or()
+        .String(TEXT("ServerStreamingLevelsVisibility"))
+        .Start()
+        .Reference("call 0x*; mov eax, [rax+0x*]; mov [*], eax")
+        .Start()
         .Optional()
         .Get();
 
