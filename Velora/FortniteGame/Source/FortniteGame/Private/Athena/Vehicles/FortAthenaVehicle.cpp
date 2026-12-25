@@ -1035,6 +1035,7 @@ void AFortAthenaVehicle::SetupDamageableParts()
             auto& Part = DamageableParts[DamageableParts.AddUninitialized()];
 
             memset(&Part, 0, FVehicleDamageablePart::GetTypeSize());
+            FVehicleDamageablePart::StaticStruct()->InitializeStruct(&Part);
             Part.ConfigIndex = ConfigIndex;
 
             if (BoneName)
