@@ -27,6 +27,13 @@
 #include "Scanner.h"
 #include "Detour.h"
 
+PATCH(UNetDriver, TickFlush, Anchor::Patch()
+    .String("STAT_NetTickFlush")
+    .Find("test byte ptr [rbx+0x*], 0x10; jz 0x*; mov rax, [rbx]; mov rcx, rbx; call [rax+0x*]; test al, al; jnz 0x*; cmp qword ptr [rbx+0x*], 0x0; jz 0x*; cmp qword ptr [rbx+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+    .Optional()
+    .Find("jz 0x*")
+    .BranchToNext("cmp qword ptr [rbx+0x*], 0x0", 2))
+
 int32 UNetDriver::GetMaxInternetClientRate() const
 {
     static auto MaxInternetClientRate = GetClass()->FindPropertyByName(FName(TEXT("MaxInternetClientRate")));
@@ -600,13 +607,22 @@ void UNetDriver::TickFlush(float DeltaSeconds)
         .Optional()
         .AtCallPair();
 
+    static auto bIrisUpdateInlined = Anchor::Exists()
+        .String("STAT_NetTickFlush")
+        .Find("test byte ptr [rbx+0x*], 0x10; jz 0x*; mov rax, [rbx]; mov rcx, rbx; call [rax+0x*]; test al, al; jnz 0x*; cmp qword ptr [rbx+0x*], 0x0; jz 0x*; cmp qword ptr [rbx+0x*], 0x0; jz 0x*; movups xmm0, [0x*]")
+        .Get();
+
     if (IsServer() && GetClientConnections().Num() > 0 && GetClientConnections()[0]->GetInternalAck() == false)
     {
         if (UReplicationSystem* ReplicationSystem = GetReplicationSystem())
         {
-            UpdateIrisReplicationViews();
+            if (!bIrisUpdateInlined)
+                UpdateIrisReplicationViews();
+
             SendClientMoveAdjustments();
-            ReplicationSystem->PreSendUpdate(DeltaSeconds);
+
+            if (!bIrisUpdateInlined)
+                ReplicationSystem->PreSendUpdate(DeltaSeconds);
         }
         else
         {
@@ -642,6 +658,9 @@ UReplicationSystem* UNetDriver::GetReplicationSystem() const
         .String(TEXT("STAT_NetTickFlush"))
         .Find("cmp [*+0x*], *; jz 0x*; cmp [*+0x*], *; jz 0x*; mov rcx, *; call 0x*; lea rdx, [rsp+0x*]; mov rcx, [*+0x*]")
         .Find("mov rcx, [*+0x*]")
+        .Or()
+        .String("STAT_NetTickFlush")
+        .Find("mov rcx, [*+0x*]; movapd xmm1, *; call 0x*; mov dword ptr [*+0x*], 0x0; cmp qword ptr [*+0x*], 0x0")
         .Optional()
         .Disp();
 
