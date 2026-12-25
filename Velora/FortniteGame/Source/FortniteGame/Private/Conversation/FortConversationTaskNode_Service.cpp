@@ -30,8 +30,13 @@ const TArray<UCurveTable*>& UFortConversationTaskNode_Service::GetPricingTables(
     return *PricingTables->ContainerPtrToValuePtr<TArray<UCurveTable*>>(this);
 }
 
-TOptional<int32> UFortConversationTaskNode_Service::FindServicePrice(FName PricingRowKey, int32 PricingColumn) const
+TOptional<int32> UFortConversationTaskNode_Service::FindServicePrice(const FConversationContext& Context, FName PricingRowKey, int32 PricingColumn) const
 {
+    static auto bTakesContext = Anchor::Exists()
+        .String(TEXT("UFortConversationTaskNode_Service::FindBaseServicePrice"))
+        .Start()
+        .FindCall(Scanner::Native(TEXT("/Script/FortniteGame.FortConversationContextLibrary:GetParticipantComponentNPC")).Get())
+        .Get();
     static auto FindServicePrice = Anchor::Function<TOptional<int32>* (*)(const UFortConversationTaskNode_Service*, TOptional<int32>*, FName, int32)>(TEXT("UFortConversationTaskNode_Service::FindServicePrice"))
         .String(TEXT("UFortConversationTaskNode_Service::FindServicePrice"))
         .Start()
@@ -41,13 +46,29 @@ TOptional<int32> UFortConversationTaskNode_Service::FindServicePrice(FName Prici
         .Get();
 
     TOptional<int32> Price;
-    FindServicePrice(this, &Price, PricingRowKey, PricingColumn);
+
+    if (bTakesContext)
+        ((TOptional<int32>* (*)(const UFortConversationTaskNode_Service*, TOptional<int32>*, const FConversationContext&, FName, int32))FindServicePrice)(this, &Price, Context, PricingRowKey, PricingColumn);
+    else
+        FindServicePrice(this, &Price, PricingRowKey, PricingColumn);
 
     return Price;
 }
 
 bool UFortConversationTaskNode_Service::CanPlayerAffordPrice(const FConversationContext& Context, const TOptional<int32>& Price) const
 {
+    static auto CanPlayerAffordPriceByValue = Anchor::Optional<bool (*)(const UFortConversationTaskNode_Service*, const FConversationContext&, TOptional<int32>)>(TEXT("UFortConversationTaskNode_Service::CanPlayerAffordPrice"))
+        .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationTaskNode:IsRequirementSatisfied"))
+        .Find("call [*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_UpgradeItem"), 0)
+        .Find("mov r8, [*]; mov rcx, *; mov rdx, *; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (CanPlayerAffordPriceByValue)
+        return CanPlayerAffordPriceByValue(this, Context, Price);
+
     static auto CanPlayerAffordPrice = Anchor::Function<bool (*)(const UFortConversationTaskNode_Service*, const FConversationContext&, TOptional<int32>*)>(TEXT("UFortConversationTaskNode_Service::CanPlayerAffordPrice"))
         .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationTaskNode:IsRequirementSatisfied"))
         .Find("call [*+0x*]")
@@ -72,6 +93,13 @@ bool UFortConversationTaskNode_Service::CanPlayerAffordPrice(const FConversation
         .Find("call [*+0x*]")
         .SlotShift(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_DataDrivenService"), 0)
         .Find("call 0x*; test al, al; jnz 0x*; mov *, 0x1; jmp 0x*; mov rcx, *; mov rdx, *; call 0x*; test rax, rax")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationTaskNode:IsRequirementSatisfied"))
+        .Find("call [*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_UpgradeItem"), 0)
+        .Find("lea r8, [rsp+0x*]; mov rcx, *; mov rdx, *; call 0x*; test al, al")
+        .Find("call 0x*")
         .Target()
         .Get();
 

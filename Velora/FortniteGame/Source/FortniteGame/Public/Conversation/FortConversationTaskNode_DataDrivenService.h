@@ -38,6 +38,8 @@ public:
 
     const TArray<FEffectRecipientConfig>& GetEffectRecipientConfigs() const;
 
+    bool IsPricingEnabled() const;
+
     FName GetPricingKey() const;
 
     int32 GetPricingColumn() const;

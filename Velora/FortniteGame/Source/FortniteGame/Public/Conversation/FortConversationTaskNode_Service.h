@@ -15,7 +15,7 @@ public:
 
     const TArray<UCurveTable*>& GetPricingTables() const;
 
-    TOptional<int32> FindServicePrice(FName PricingRowKey, int32 PricingColumn) const;
+    TOptional<int32> FindServicePrice(const FConversationContext& Context, FName PricingRowKey, int32 PricingColumn) const;
 
     bool CanPlayerAffordPrice(const FConversationContext& Context, const TOptional<int32>& Price) const;
 

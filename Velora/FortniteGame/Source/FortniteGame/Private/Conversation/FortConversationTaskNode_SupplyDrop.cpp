@@ -61,7 +61,7 @@ FConversationTaskResult UFortConversationTaskNode_SupplyDrop::ExecuteTaskNode_Im
     if (GetbLimitedStock() && Stock && Stock->Count >= (int32)GetScalableFloat(TEXT("LimitedStockCount")).GetValueAtLevel(0.0f))
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
-    const TOptional<int32> Price = FindServicePrice(FName(TEXT("supplydrop")), 0);
+    const TOptional<int32> Price = FindServicePrice(Context, FName(TEXT("supplydrop")), 0);
 
     if (!Price.IsSet() || !PayPrice(Context, Price))
         return FConversationTaskResult::ReturnToCurrentClientChoice();
@@ -204,7 +204,7 @@ void UFortConversationTaskNode_SupplyDrop::GatherStaticExtraData_Implementation(
 {
     UFortConversationTaskNode::GatherStaticExtraData_Implementation(Context, InOutExtraData);
 
-    const TOptional<int32> Price = FindServicePrice(FName(TEXT("supplydrop")), 0);
+    const TOptional<int32> Price = FindServicePrice(Context, FName(TEXT("supplydrop")), 0);
 
     if (Price.IsSet())
         InOutExtraData.Add({ FString(TEXT("cost")), FString::FromInt(Price.GetValue()) });

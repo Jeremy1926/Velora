@@ -93,7 +93,7 @@ TOptional<int32> UFortConversationTaskNode_UpgradeItem::GetUpgradePrice(const FC
 
     static auto PricingKey = FName(TEXT("UpgradeItem"));
 
-    return UpgradedItemRow ? FindServicePrice(PricingKey, (int32)UpgradedItemRow->GetUpgradedWeaponDef()->GetRarity()) : UpgradePrice;
+    return UpgradedItemRow ? FindServicePrice(Context, PricingKey, (int32)UpgradedItemRow->GetUpgradedWeaponDef()->GetRarity()) : UpgradePrice;
 }
 
 EConversationRequirementResult UFortConversationTaskNode_UpgradeItem::IsRequirementSatisfied_Implementation(const FConversationContext& Context) const

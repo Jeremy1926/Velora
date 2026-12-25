@@ -26,7 +26,7 @@ public:
 
     FConversationSellTaskMemory* GetSellingData(const FConversationContext& Context) const;
 
-    TOptional<int32> GetLootCost(const FConversationSellTaskMemory& SellingData) const;
+    TOptional<int32> GetLootCost(const FConversationContext& Context, const FConversationSellTaskMemory& SellingData) const;
 
     FConversationTaskResult ExecuteTaskNode_Implementation(const FConversationContext& Context) const;
 

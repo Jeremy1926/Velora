@@ -55,7 +55,7 @@ FConversationTaskResult UFortConversationTaskNode_ShowFutureStormCircle::Execute
     auto AbilitySystemComponent = PlayerPawn ? PlayerPawn->GetAbilitySystemComponent() : nullptr;
     auto GrantedAbility = GetGrantedAbility();
 
-    if (!AbilitySystemComponent || !GrantedAbility || !PayPrice(Context, FindServicePrice(FName(TEXT("showfuturestormcircle")), 0)))
+    if (!AbilitySystemComponent || !GrantedAbility || !PayPrice(Context, FindServicePrice(Context, FName(TEXT("showfuturestormcircle")), 0)))
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
     GetForecastPlayers().push_back({ PlayerController, AbilitySystemComponent->GiveAbilityAndActivateOnce(FGameplayAbilitySpec(GrantedAbility->GetDefaultObject<UGameplayAbility>(), GetLevel())) });
@@ -93,7 +93,7 @@ void UFortConversationTaskNode_ShowFutureStormCircle::GatherStaticExtraData_Impl
 {
     UFortConversationTaskNode::GatherStaticExtraData_Implementation(Context, InOutExtraData);
 
-    const TOptional<int32> Price = FindServicePrice(FName(TEXT("showfuturestormcircle")), 0);
+    const TOptional<int32> Price = FindServicePrice(Context, FName(TEXT("showfuturestormcircle")), 0);
 
     if (Price.IsSet())
         InOutExtraData.Add({ FString(TEXT("cost")), FString::FromInt(Price.GetValue()) });

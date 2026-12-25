@@ -25,7 +25,7 @@ FConversationTaskResult UFortConversationTaskNode_HireNPC::ExecuteTaskNode_Imple
     auto NPCComponent = UFortConversationContextLibrary::GetParticipantComponentNPC(Context);
     auto NPCPawn = Cast<AFortPawn>(NPCComponent ? NPCComponent->GetOwner() : nullptr);
 
-    if (!ConvertComponent || !NPCPawn || !PayPrice(Context, FindServicePrice(FName(TEXT("HireNPC")), 0)))
+    if (!ConvertComponent || !NPCPawn || !PayPrice(Context, FindServicePrice(Context, FName(TEXT("HireNPC")), 0)))
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
     ConvertComponent->ConvertPawn(NPCPawn);
@@ -40,7 +40,7 @@ void UFortConversationTaskNode_HireNPC::GatherStaticExtraData_Implementation(con
     if (!Cast<UFortNPCConversationParticipantComponent>(UFortConversationContextLibrary::GetParticipantComponentNPC(Context)))
         return;
 
-    const TOptional<int32> HirePrice = FindServicePrice(FName(TEXT("HireNPC")), 0);
+    const TOptional<int32> HirePrice = FindServicePrice(Context, FName(TEXT("HireNPC")), 0);
 
     if (HirePrice.IsSet())
         InOutExtraData.Add({ FString(TEXT("cost")), FString::FromInt(HirePrice.GetValue()) });

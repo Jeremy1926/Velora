@@ -30,6 +30,13 @@ TArray<AActor*> UFortConversationTaskNode_FindActorByClass::GetFoundActors(const
         .Find("lea rdx, [rsp+0x*]")
         .Find("call 0x*; mov rcx, [rsp+0x*]")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationTaskNode:IsRequirementSatisfied"))
+        .Find("call [*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_FindActorByClass"), 0)
+        .Find("mov rcx, *; mov rdx, *; mov r8, *; call 0x*; mov *, [*+0x8]")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     TArray<AActor*> FoundActors;

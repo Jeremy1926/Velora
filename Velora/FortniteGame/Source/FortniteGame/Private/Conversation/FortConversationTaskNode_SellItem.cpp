@@ -134,14 +134,14 @@ FConversationSellTaskMemory* UFortConversationTaskNode_SellItem::GetSellingData(
     return &Entry.SellingData;
 }
 
-TOptional<int32> UFortConversationTaskNode_SellItem::GetLootCost(const FConversationSellTaskMemory& SellingData) const
+TOptional<int32> UFortConversationTaskNode_SellItem::GetLootCost(const FConversationContext& Context, const FConversationSellTaskMemory& SellingData) const
 {
     auto ItemDefinition = SellingData.LootForSaleDefinition.Get();
 
     if (!ItemDefinition)
         return TOptional<int32>();
 
-    TOptional<int32> Price = FindServicePrice(FName(*UKismetSystemLibrary::GetPathName(ItemDefinition)), (int32)ItemDefinition->GetRarity());
+    TOptional<int32> Price = FindServicePrice(Context, FName(*UKismetSystemLibrary::GetPathName(ItemDefinition)), (int32)ItemDefinition->GetRarity());
 
     if (Price.IsSet())
         Price.Value *= FMath::Max(SellingData.LootForSaleStackSize, 1);
@@ -158,7 +158,7 @@ FConversationTaskResult UFortConversationTaskNode_SellItem::ExecuteTaskNode_Impl
     if (!PlayerController || !ItemDefinition || SellingData->LootRemainingForSale <= 0)
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
-    const TOptional<int32> LootCost = GetLootCost(*SellingData);
+    const TOptional<int32> LootCost = GetLootCost(Context, *SellingData);
 
     if (!PayPrice(Context, LootCost))
         return FConversationTaskResult::ReturnToCurrentClientChoice();
@@ -176,7 +176,7 @@ EConversationRequirementResult UFortConversationTaskNode_SellItem::IsRequirement
     if (!SellingData || !SellingData->LootForSaleDefinition.Get())
         return EConversationRequirementResult::FailedAndHidden;
 
-    const TOptional<int32> LootCost = GetLootCost(*SellingData);
+    const TOptional<int32> LootCost = GetLootCost(Context, *SellingData);
 
     if (SellingData->LootRemainingForSale <= 0 || !CanPlayerAffordPrice(Context, LootCost))
         return EConversationRequirementResult::FailedButVisible;
@@ -197,7 +197,7 @@ void UFortConversationTaskNode_SellItem::GatherDynamicChoices(FConversationBranc
     if (RequirementResult >= EConversationRequirementResult::FailedAndHidden)
         return;
 
-    const TOptional<int32> LootCost = GetLootCost(*SellingData);
+    const TOptional<int32> LootCost = GetLootCost(Context, *SellingData);
 
     FClientConversationOptionEntry Choice;
     Choice.GetChoiceReference().NodeReference = GetNodeGuid();

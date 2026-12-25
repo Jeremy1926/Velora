@@ -56,9 +56,9 @@ FConversationTaskResult UFortConversationTaskNode_DataDrivenService::ExecuteTask
     if (StockCount > 0 && Stock && Stock->Count >= StockCount)
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
-    const TOptional<int32> Price = FindServicePrice(GetPricingKey(), GetPricingColumn());
+    const TOptional<int32> Price = FindServicePrice(Context, GetPricingKey(), GetPricingColumn());
 
-    if (!Price.IsSet() || !PayPrice(Context, Price))
+    if (IsPricingEnabled() && (!Price.IsSet() || !PayPrice(Context, Price)))
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
     ApplyEffects(Context);
@@ -98,7 +98,7 @@ void UFortConversationTaskNode_DataDrivenService::ApplyEffects(const FConversati
 
 const FConversationParticipantRequirement* UFortConversationTaskNode_DataDrivenService::CheckForFailedRequirements(const FConversationContext& Context) const
 {
-    static auto CheckForFailedRequirements = Anchor::Function<const FConversationParticipantRequirement* (*)(const UFortConversationTaskNode_DataDrivenService*, const FConversationContext&)>(TEXT("UFortConversationTaskNode_DataDrivenService::CheckForFailedRequirements"))
+    static auto CheckForFailedRequirements = Anchor::Optional<const FConversationParticipantRequirement* (*)(const UFortConversationTaskNode_DataDrivenService*, const FConversationContext&)>(TEXT("UFortConversationTaskNode_DataDrivenService::CheckForFailedRequirements"))
         .String(TEXT("[%s]: Service has no cost set, returning FailedAndHidden"))
         .Start()
         .Find("mov rdx, rsi; mov rcx, rdi; call 0x*; test rax, rax")
@@ -133,7 +133,40 @@ const FConversationParticipantRequirement* UFortConversationTaskNode_DataDrivenS
         .Target()
         .Get();
 
-    return CheckForFailedRequirements(this, Context);
+    if (CheckForFailedRequirements)
+        return CheckForFailedRequirements(this, Context);
+
+    static auto IsRequirementMet = Anchor::Optional<bool (*)(const FConversationParticipantRequirement*, const FConversationContext&)>(TEXT("FConversationParticipantRequirement::IsRequirementMet"))
+        .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationTaskNode:IsRequirementSatisfied"))
+        .Find("call [*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_DataDrivenService"), 0)
+        .Find("mov rcx, *; mov rdx, *; call 0x*; mov edx, eax; not dl")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (!IsRequirementMet)
+        return nullptr;
+
+    static auto Requirements = StaticClass()->FindPropertyByName(FName(TEXT("Requirements")));
+    static auto RequirementMatchPolicy = StaticClass()->FindPropertyByName(FName(TEXT("RequirementMatchPolicy")));
+
+    auto& RequirementData = *Requirements->ContainerPtrToValuePtr<TArray<uint8>>(this);
+    const uint8 MatchPolicy = *RequirementMatchPolicy->ContainerPtrToValuePtr<uint8>(this);
+
+    for (int32 Index = 0; Index < RequirementData.Num(); Index++)
+    {
+        auto Requirement = (const FConversationParticipantRequirement*)(RequirementData.GetData() + Index * FConversationParticipantRequirement::StaticStruct()->GetPropertiesSize());
+        const bool bRequirementMet = IsRequirementMet(Requirement, Context);
+
+        if (MatchPolicy == 0 && !bRequirementMet)
+            return Requirement;
+
+        if (MatchPolicy == 1 && bRequirementMet)
+            return nullptr;
+    }
+
+    return nullptr;
 }
 
 const TArray<FEffectRecipientConfig>& UFortConversationTaskNode_DataDrivenService::GetEffectRecipientConfigs() const
@@ -141,6 +174,13 @@ const TArray<FEffectRecipientConfig>& UFortConversationTaskNode_DataDrivenServic
     static auto EffectRecipientConfigs = StaticClass()->FindPropertyByName(FName(TEXT("EffectRecipientConfigs")));
 
     return *EffectRecipientConfigs->ContainerPtrToValuePtr<TArray<FEffectRecipientConfig>>(this);
+}
+
+bool UFortConversationTaskNode_DataDrivenService::IsPricingEnabled() const
+{
+    static auto bPricingEnabled = StaticClass()->FindPropertyByName(FName(TEXT("bPricingEnabled")));
+
+    return !bPricingEnabled || *bPricingEnabled->ContainerPtrToValuePtr<bool>(this);
 }
 
 FName UFortConversationTaskNode_DataDrivenService::GetPricingKey() const
@@ -182,14 +222,14 @@ void UFortConversationTaskNode_DataDrivenService::GatherStaticExtraData_Implemen
 {
     UFortConversationTaskNode::GatherStaticExtraData_Implementation(Context, InOutExtraData);
 
-    const TOptional<int32> Price = FindServicePrice(GetPricingKey(), GetPricingColumn());
+    const TOptional<int32> Price = FindServicePrice(Context, GetPricingKey(), GetPricingColumn());
 
     if (Price.IsSet())
         InOutExtraData.Add({ FString(TEXT("cost")), FString::FromInt(Price.GetValue()) });
 
     if (auto FailedRequirement = CheckForFailedRequirements(Context))
         InOutExtraData.Add({ FString(TEXT("cannotusereason")), FailedRequirement->GetCannotUseReasonParameter() });
-    else if (!CanPlayerAffordPrice(Context, Price))
+    else if (IsPricingEnabled() && !CanPlayerAffordPrice(Context, Price))
         InOutExtraData.Add({ FString(TEXT("cannotusereason")), FString(TEXT("cannotafford")) });
 
     if (auto ServiceBriefConfigCollection = GetServiceBriefConfigCollection())

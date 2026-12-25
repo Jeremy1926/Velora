@@ -149,8 +149,10 @@ void UFortControllerComponent_VictoryCrowns::execCacheAccountItemData(FFrame& St
 
 void UFortControllerComponent_VictoryCrowns::HandlePawnChanged(APawn* OldPawn, APawn* NewPawn)
 {
+    static auto HandleEnterAircraft = FName(StaticClass()->FindFunctionByName(FName(TEXT("HandleEnterAircraft"))) ? TEXT("HandleEnterAircraft") : TEXT("StartGrantCrownOnSpawnLogic"));
+
     FScriptDelegate Delegate;
-    Delegate.BindUFunction(this, FName(TEXT("HandleEnterAircraft")));
+    Delegate.BindUFunction(this, HandleEnterAircraft);
 
     if (auto OldPlayerPawn = Cast<AFortPlayerPawn>(OldPawn))
         OldPlayerPawn->GetOnEnteredAircraft().Remove(Delegate);
@@ -340,6 +342,12 @@ bool& UFortControllerComponent_VictoryCrowns::GetShouldGrantCrownOnSpawn()
         .Find("mov [*+0x*], al")
         .Or()
         .Exec(TEXT("/Script/VictoryCrownsRuntime.FortControllerComponent_VictoryCrowns:HandleEnterAircraft"))
+        .Find("add [*+0x20], *; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
+        .Find("mov byte ptr [*+0x*], 0x1")
+        .Or()
+        .Exec(TEXT("/Script/VictoryCrownsRuntime.FortControllerComponent_VictoryCrowns:StartGrantCrownOnSpawnLogic"))
         .Find("add [*+0x20], *; jmp 0x*")
         .Find("jmp 0x*")
         .Target()

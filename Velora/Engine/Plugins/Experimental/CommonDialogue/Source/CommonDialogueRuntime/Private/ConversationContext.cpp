@@ -233,6 +233,10 @@ void UConversationContextHelpers::execMakeConversationParticipant(FFrame& Stack,
         .If(UConversationInstance::HasServerLayout())
         .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationContextHelpers:MakeConversationParticipant"))
         .Has("setnz al; add [*+0x20], rax; mov rdi, [rbp-0x*]; test rdi, rdi; jz 0x*; mov rcx, [0x*]; test rcx, rcx; jnz 0x*")
+        .Or()
+        .If(UConversationInstance::HasServerLayout())
+        .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationContextHelpers:MakeConversationParticipant"))
+        .Has("setnz *; add [*+0x20], *; mov rcx, [rsp+0x*]; test rcx, rcx; jz 0x*; call 0x*; mov *, [rsp+0x*]; xor *, rsp")
         .Optional()
         .InExec(TEXT("/Script/CommonDialogueRuntime.ConversationContextHelpers:MakeConversationParticipant")));
 

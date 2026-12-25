@@ -68,7 +68,7 @@ FConversationTaskResult UFortConversationTaskNode_ApplyAbility::ExecuteTaskNode_
     auto AbilitySystemComponent = PlayerPawn ? PlayerPawn->GetAbilitySystemComponent() : nullptr;
     auto GrantedAbility = GetGrantedAbility();
 
-    if (!AbilitySystemComponent || !GrantedAbility || !PayPrice(Context, FindServicePrice(GetPricingKey(), 0)))
+    if (!AbilitySystemComponent || !GrantedAbility || !PayPrice(Context, FindServicePrice(Context, GetPricingKey(), 0)))
         return FConversationTaskResult::ReturnToCurrentClientChoice();
 
     const FGameplayAbilitySpec Spec(GrantedAbility->GetDefaultObject<UGameplayAbility>(), GetLevel());
@@ -85,7 +85,7 @@ void UFortConversationTaskNode_ApplyAbility::GatherStaticExtraData_Implementatio
 {
     UFortConversationTaskNode::GatherStaticExtraData_Implementation(Context, InOutExtraData);
 
-    const TOptional<int32> Price = FindServicePrice(GetPricingKey(), 0);
+    const TOptional<int32> Price = FindServicePrice(Context, GetPricingKey(), 0);
 
     if (Price.IsSet())
         InOutExtraData.Add({ FString(TEXT("cost")), FString::FromInt(Price.GetValue()) });
