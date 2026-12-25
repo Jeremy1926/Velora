@@ -417,6 +417,10 @@ void AFortPlayerControllerZone::OnPawnRevived(AController* EventInstigator)
         .Or()
         .Event(TEXT("ClientOnPawnRevived"))
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
+        .Or()
+        .String(TEXT("SelfRevives"))
+        .Start()
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Get();
 
     OnPawnRevived(this, EventInstigator);
@@ -442,6 +446,10 @@ void AFortPlayerControllerZone::ApplyDeathDurabilityPenalty(float DurabilityPena
         .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Or()
         .Event(TEXT("ClientOnPawnRevived"))
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
+        .Or()
+        .String(TEXT("SelfRevives"))
+        .Start()
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
         .Get(sizeof(void*));
 
