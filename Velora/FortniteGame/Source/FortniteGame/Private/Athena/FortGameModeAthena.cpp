@@ -434,6 +434,10 @@ bool AFortGameModeAthena::ReadyToStartMatch_Implementation()
         .Exec(TEXT("/Script/Engine.GameMode:ReadyToStartMatch"))
         .Find("call [rax+*]")
         .HasVirtual(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "call 0x*; xor al, al")
+        .Or()
+        .Exec(TEXT("/Script/Engine.GameMode:ReadyToStartMatch"))
+        .Find("call [rax+*]")
+        .HasVirtual(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), "cmp *, *; jz 0x*; xor eax, eax; add rsp, *; *")
         .Optional()
         .InChildVTables(StaticClass()));
 
