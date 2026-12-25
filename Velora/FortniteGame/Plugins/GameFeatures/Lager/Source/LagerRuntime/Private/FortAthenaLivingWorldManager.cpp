@@ -3326,6 +3326,11 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetEventActorBudget())(FFortAthe
         .Find("mov rdx, rdi; mov r8, *; mov r9d, r*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov rdx, rdi; mov r8, *; mov r9d, [rsp+0x*]; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return NativeGetEventActorBudget;
@@ -3369,6 +3374,11 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetEventInstanceBudget())(FFortA
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov rdx, rdi; mov r8, *; mov r9d, r*; call 0x*", 2)
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov rdx, rdi; mov r8, *; mov r9d, [rsp+0x*]; call 0x*", 2)
         .Find("call 0x*")
         .Target()
         .Get();
@@ -3984,6 +3994,14 @@ void* (*UFortAthenaLivingWorldManager::GetConstructConditionContext())(void*, UO
         .Find("mov rdx, [0x*]; test rdx, rdx; jz 0x*; lea rcx, [rsp+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov rdx, [0x*]; test rdx, rdx; jnz 0x*; lea r*, [r*+0x*]")
+        .Find("jnz 0x*")
+        .Target()
+        .Is("lea rcx, [rsp+0x*]; call 0x*; jmp 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return ConstructConditionContext;
@@ -4587,6 +4605,11 @@ bool (*UFortAthenaLivingWorldManager::GetShouldSkipPhaseValidation())(UFortAthen
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov rcx, r*; call 0x*; mov [rsp+0x*], al")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov rcx, r*; call 0x*; mov *, eax; mov rax, [r*+0x*]; cvtsd2ss xmm*, qword ptr [rax+0x*]")
         .Find("call 0x*")
         .Target()
         .Get();
