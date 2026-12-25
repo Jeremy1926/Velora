@@ -200,6 +200,18 @@ void AFortDecoTool_ContextTrap::ServerCreateBuildingAndSpawnDeco_Implementation(
         .Find("call [rax+0x*]", 2)
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortDecoTool:ServerCreateBuildingAndSpawnDeco"))
+        .Find("call *r10*; test al, al")
+        .Find("call [r10+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
+        .Find("call [r10+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortDecoTool"))
+        .Find("cmp eax, 0xe")
+        .Find("call [rdx+0x*]")
+        .Find("call 0x*")
+        .Target()
+        .Has("call 0x*; *; *; call 0x*; *; *; jnz 0x*; test rdi, rdi; jz 0x*")
         .Get();
 
     static auto DoesItemDefinitionHaveGameplayTag = Anchor::Function<bool (*)(const UFortItemDefinition*, const void*)>(TEXT("UFortKismetLibrary::DoesItemDefinitionHaveGameplayTag"))
