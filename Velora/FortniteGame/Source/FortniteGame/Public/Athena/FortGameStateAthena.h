@@ -125,6 +125,8 @@ public:
 
     AFortAthenaMapInfo* GetMapInfo() const;
 
+    void PostInitializeComponents();
+
     void OnPlaylistLootTableAssetsDataLoadCompleted();
 
     void ApplyPlaylistDataTables();

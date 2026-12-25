@@ -496,6 +496,24 @@ AFortAthenaMapInfo* AFortGameStateAthena::GetMapInfo() const
     return MapInfo ? *MapInfo->ContainerPtrToValuePtr<AFortAthenaMapInfo*>(this) : nullptr;
 }
 
+void AFortGameStateAthena::PostInitializeComponents()
+{
+    DETOUR(AFortGameStateAthena, PostInitializeComponents, Anchor::Hook()
+        .String(TEXT("UEFNProjectsComponent"))
+        .Start()
+        .Inline());
+
+    Original();
+
+    static auto BattleRoyaleGamePhaseLogicClass = StaticClass()->FindPropertyByName(FName(TEXT("BattleRoyaleGamePhaseLogicClass")));
+
+    if (!BattleRoyaleGamePhaseLogicClass || !HasAuthority() || FindComponentByClass<UFortGameStateComponent_BattleRoyaleGamePhaseLogic>())
+        return;
+
+    if (UClass* GamePhaseLogicClass = *BattleRoyaleGamePhaseLogicClass->ContainerPtrToValuePtr<TSubclassOf<UFortGameStateComponent_BattleRoyaleGamePhaseLogic>>(this))
+        NewObject<UFortGameStateComponent_BattleRoyaleGamePhaseLogic>(this, GamePhaseLogicClass, FName(TEXT("GamePhaseLogic")))->RegisterComponent();
+}
+
 void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
 {
     DETOUR(AFortGameStateAthena, OnPlaylistLootTableAssetsDataLoadCompleted, Anchor::Hook()
