@@ -61,6 +61,18 @@ TOptional<int32> UFortConversationTaskNode_Service::FindServicePrice(const FConv
         .Find("setnz *; add [*+0x20], *")
         .Find("call [*+0x*]")
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_Service"), "mov eax, r8d; ret*")
+        .Or()
+        .String(TEXT("UFortConversationTaskNode_Service::FindBaseServicePrice"))
+        .Start()
+        .Reference("call 0x*; cmp byte ptr [rsp+0x*], 0x0; jz 0x*")
+        .Find("mov r9, [r8+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_Service"), "mov eax, r8d; ret*")
+        .Or()
+        .String(TEXT("UFortConversationTaskNode_Service::FindBaseServicePrice"))
+        .Start()
+        .Reference("call 0x*; cmp byte ptr [rsp+0x*], 0x0; jz 0x*")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortConversationTaskNode_Service"), "mov eax, r8d; ret*")
         .Optional()
         .Get();
 
