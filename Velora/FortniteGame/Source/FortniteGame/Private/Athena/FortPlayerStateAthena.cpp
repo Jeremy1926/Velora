@@ -633,3 +633,12 @@ bool AFortPlayerStateAthena::GetThankedBusDriver() const
 
     return bThankedBusDriver->GetPropertyValue_InContainer(this);
 }
+
+void AFortPlayerStateAthena::OnInteractionEventOccurred(const FGameplayTagContainer& InteractionTargetTags)
+{
+    static auto OnInteractionEventOccurred = Anchor::Function<void (*)(AFortPlayerStateAthena*, const FGameplayTagContainer&)>(TEXT("AFortPlayerStateAthena::OnInteractionEventOccurred"))
+        .Native(TEXT("/Script/FortniteGame.FortPlayerStateAthena:OnInteractionEventOccurred"))
+        .Get();
+
+    OnInteractionEventOccurred(this, InteractionTargetTags);
+}

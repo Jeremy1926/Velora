@@ -2637,6 +2637,10 @@ bool AFortPlayerController::CanPerformNativeAction(const FGameplayTag& ActionTag
         .Or()
         .Event(TEXT("ServerCreateBuildingActor"))
         .Find("mov *, [rax+0x*]; call 0x*; mov rcx, *; lea rdx, [rax+0x*]; call r*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:CanPerformNativeAction"))
+        .Find("ret")
+        .Last("call [r*+0x*]")
         .Get();
 
     return CanPerformNativeAction(this, ActionTag);

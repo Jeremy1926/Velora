@@ -153,6 +153,8 @@ public:
 
     float GetDistanceTo(const AActor* OtherActor) const;
 
+    void GetActorBounds(bool bOnlyCollidingComponents, FVector& Origin, FVector& BoxExtent, bool bIncludeFromChildActors = false) const;
+
     void ForceNetUpdate();
 
     void FlushNetDormancy();

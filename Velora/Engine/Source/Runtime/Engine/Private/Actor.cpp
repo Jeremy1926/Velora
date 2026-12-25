@@ -1053,3 +1053,19 @@ bool AActor::Destroy(bool bNetForce, bool bShouldModifyLevel)
 
     return Destroy(this, bNetForce, bShouldModifyLevel);
 }
+
+void AActor::GetActorBounds(bool bOnlyCollidingComponents, FVector& Origin, FVector& BoxExtent, bool bIncludeFromChildActors) const
+{
+    static auto GetActorBounds = Anchor::VirtualFunction<void (*)(const AActor*, bool, TGameValue<FVector>&, TGameValue<FVector>&, bool)>(TEXT("AActor::GetActorBounds"))
+        .Exec(TEXT("/Script/Engine.Actor:GetActorBounds"))
+        .Find("ret")
+        .Last("call [r*+0x*]")
+        .Get();
+
+    TGameValue<FVector> GameOrigin;
+    TGameValue<FVector> GameBoxExtent;
+    GetActorBounds(this, bOnlyCollidingComponents, GameOrigin, GameBoxExtent, bIncludeFromChildActors);
+
+    Origin = GameOrigin.Get();
+    BoxExtent = GameBoxExtent.Get();
+}

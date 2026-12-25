@@ -24,6 +24,8 @@ struct FGameplayEventData
 
     static UScriptStruct* StaticStruct();
 
+    FGameplayTagContainer& GetTargetTags();
+
     FGameplayTag EventTag;
 
     const AActor* Instigator;

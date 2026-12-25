@@ -107,4 +107,6 @@ public:
     void SetThankedBusDriver(bool bInThankedBusDriver);
 
     bool GetThankedBusDriver() const;
+
+    void OnInteractionEventOccurred(const FGameplayTagContainer& InteractionTargetTags);
 };
