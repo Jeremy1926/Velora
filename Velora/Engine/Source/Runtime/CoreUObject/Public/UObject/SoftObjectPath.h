@@ -23,6 +23,10 @@ public:
 
     FString GetSubPathString() const;
 
+    FName GetAssetFName() const;
+
+    FString GetAssetPathString() const;
+
     FString ToString() const;
 
     FString GetLongPackageName() const;

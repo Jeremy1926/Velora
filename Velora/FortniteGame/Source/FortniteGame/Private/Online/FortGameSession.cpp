@@ -86,7 +86,7 @@ void AFortGameSession::OpenMatchLevel(const UObject* WorldContextObject)
             UE_LOG(LogVelora, Warning, TEXT("No Reload playlist in this build, opening %s"), Playlist);
 
         if (PlaylistData)
-            Map = PreloadPersistentLevel->ContainerPtrToValuePtr<TSoftObjectPtr<UWorld>>(PlaylistData)->ToString();
+            Map = PreloadPersistentLevel->ContainerPtrToValuePtr<TSoftObjectPtr<UWorld>>(PlaylistData)->GetLongPackageName();
         else
             PlaylistData = StaticLoadObject(PlaylistClass, nullptr, Playlist);
 

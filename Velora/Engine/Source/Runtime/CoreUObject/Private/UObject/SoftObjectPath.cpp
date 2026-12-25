@@ -97,12 +97,34 @@ FString FSoftObjectPath::GetSubPathString() const
     return ((const TArray<uint8>*)SubPathString)->Num() ? FString(*(const ANSICHAR* const*)SubPathString) : FString();
 }
 
+FName FSoftObjectPath::GetAssetFName() const
+{
+    static auto TopLevelAssetPath = FName::IsOutlineNumber() ? (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/CoreUObject.TopLevelAssetPath")) : nullptr;
+    static auto AssetName = TopLevelAssetPath ? TopLevelAssetPath->FindPropertyByName(FName(TEXT("AssetName"))) : nullptr;
+
+    return AssetName ? AssetName->GetPropertyValue_InContainer<FName>(this) : FName(NAME_None);
+}
+
+FString FSoftObjectPath::GetAssetPathString() const
+{
+    FString AssetPathString = AssetPathName.ToString();
+    const FName AssetName = GetAssetFName();
+
+    if (AssetName != NAME_None)
+    {
+        AssetPathString += TEXT(".");
+        AssetPathString += AssetName.ToString();
+    }
+
+    return AssetPathString;
+}
+
 FString FSoftObjectPath::ToString() const
 {
     if (!IsValid())
         return FString();
 
-    FString FullPathString = AssetPathName.ToString();
+    FString FullPathString = GetAssetPathString();
     const FString SubPath = GetSubPathString();
 
     if (!SubPath.IsEmpty())
@@ -116,7 +138,7 @@ FString FSoftObjectPath::ToString() const
 
 FString FSoftObjectPath::GetLongPackageName() const
 {
-    FString PathName = AssetPathName.ToString();
+    FString PathName = GetAssetPathString();
     FString PackageName;
 
     if (auto Delimiter = wcschr(*PathName, TEXT('.')))

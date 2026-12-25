@@ -28,6 +28,11 @@ public:
         return SoftObjectPtr.GetUniqueID().ToString();
     }
 
+    FString GetLongPackageName() const
+    {
+        return SoftObjectPtr.GetUniqueID().GetLongPackageName();
+    }
+
 private:
     FSoftObjectPtr SoftObjectPtr;
 };
