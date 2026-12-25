@@ -4,6 +4,13 @@
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "Scanner.h"
+#include "Detour.h"
+
+PATCH(ULevelStreaming, ServerUpdateLevelVisibility, Anchor::Patch()
+    .Pattern("BA 6A 00 00 00 0F A3 CA 73 ? 48 8B 46 ? 48 85 C0 75")
+    .Optional()
+    .Find("jnz 0x*")
+    .BranchToNext("xor eax, eax; add rsp, 0x*", 1))
 
 ULevelStreaming::ECurrentState ULevelStreaming::GetCurrentState() const
 {
