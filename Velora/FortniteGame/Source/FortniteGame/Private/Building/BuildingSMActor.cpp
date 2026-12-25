@@ -330,7 +330,9 @@ void ABuildingSMActor::AttemptSpawnResources(AFortPawn* InstigatorPawn, float Da
 
 void ABuildingSMActor::AttemptSpawnResources(const FBuildingSMActorAttemptSpawnResourcesParams& Params)
 {
-    static auto InstigatorPawn = ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")))->FindPropertyByName(FName(TEXT("InstigatorPawn")));
+    static auto Struct = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams"));
+    static auto AttemptSpawnResourcesParams = Struct ? Struct : (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingAttemptSpawnResourcesParams"));
+    static auto InstigatorPawn = AttemptSpawnResourcesParams->FindPropertyByName(FName(TEXT("InstigatorPawn")));
     static auto bWeakInstigatorPawn = InstigatorPawn->IsWeakObjectProperty();
 
     AttemptSpawnResources(bWeakInstigatorPawn ? (AFortPawn*)InstigatorPawn->ContainerPtrToValuePtr<FWeakObjectPtr>(&Params)->Get() : Params.InstigatorPawn, Params.ActualDamageDealt, Params.bJustHitWeakspot);
@@ -371,6 +373,24 @@ float ABuildingSMActor::DetermineMaxResourcesToSpawn(bool bRandomize)
         .Start()
         .Log(TEXT("ABuildingSMActor::DetermineMaxResourcesToSpawn"))
         .SlotIn(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
+        .Or()
+        .String(TEXT("ABuildingSMActor::DetermineMaxResourcesToSpawn"))
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Reference("lea rdx, *")
+        .Start()
+        .Caller()
+        .Log(TEXT("ABuildingSMActor::DetermineMaxResourcesToSpawn"))
+        .SlotIn(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
+        .Or()
+        .String(TEXT("ABuildingSMActor::DetermineMaxResourcesToSpawn"))
+        .Last("lea rcx, [0x*]")
+        .Target()
+        .Reference("lea rdx, *")
+        .Start()
+        .Caller()
+        .Log(TEXT("ABuildingSMActor::DetermineMaxResourcesToSpawn"))
+        .SlotIn(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
         .Get();
 
     return DetermineMaxResourcesToSpawn(this, bRandomize);
@@ -385,7 +405,8 @@ EFortResourceType ABuildingSMActor::GetResourceType() const
 
 int32& ABuildingSMActor::GetMaxResourcesToSpawn()
 {
-    static auto MaxResourcesToSpawn = GetClass()->FindPropertyByName(FName(TEXT("MaxResourcesToSpawn")));
+    static auto Property = GetClass()->FindPropertyByName(FName(TEXT("MaxResourcesToSpawn")));
+    static auto MaxResourcesToSpawn = Property ? Property : GetClass()->FindPropertyByName(FName(TEXT("CachedMaxResourcesToSpawn")));
 
     return *MaxResourcesToSpawn->ContainerPtrToValuePtr<int32>(this);
 }
