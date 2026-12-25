@@ -207,6 +207,12 @@ void AFortPlayerControllerZone::ServerSpectateActor_Implementation(AActor* NewVi
         .Find("add [*+0x20], *")
         .Find("call [rax+0x*]", 2)
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Or()
+        .If(::Anchor::Exists().VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerController"), "push rsi; push rdi; push rbx; sub rsp, 0x50; mov rsi, r8; mov rdi, rdx; mov rbx, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x48], rax; movups xmm0, [r8]; lea r8, [rsp+0x30]; movaps [r8], xmm0; mov rax, [rcx]; call [rax+0x*]; movups xmm0, [rsi]; lea r8, [rsp+0x20]; movaps [r8], xmm0; mov rcx, rbx; mov rdx, rdi; call 0x*").Get())
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ServerSpectateActor"))
+        .Find("add [*+0x20], *")
+        .Find("call [rax+0x*]", 2)
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
         .Optional()
         .InChildVTablesCounted(StaticClass()));
 
@@ -297,6 +303,9 @@ bool AFortPlayerControllerZone::CanSpectateActor(AActor* InActor)
         .Or()
         .String(TEXT("[%s] For player [%s] unable to find current spectate target PlayerIndex when executing follow type [%d]."))
         .Find("call [rax+0x*]; *; test al, al; jz 0x*")
+        .Or()
+        .String(TEXT("[%s] For player [%s] unable to find current spectate target PlayerIndex when executing follow type [%d]."))
+        .Find("call [rax+0x*]; *; test al, al; jnz 0x*")
         .Get();
 
     return CanSpectateActor(this, InActor);
