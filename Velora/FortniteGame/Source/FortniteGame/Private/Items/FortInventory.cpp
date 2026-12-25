@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Items/FortInventory.h"
 #include "Components/FortControllerComponent_RechargeWeapons.h"
+#include "Items/FortPickup.h"
 #include "Items/FortWeaponItemDefinition.h"
 #include "Items/FortWorldItem.h"
 #include "Player/FortPlayerController.h"
@@ -139,6 +140,10 @@ int32 AFortInventory::GetOverflowFromAddingItem(const FFortItemEntry& ItemEntry)
         .String(TEXT("SwapEquippedText"))
         .Find("mov rcx, r*; call r8; test eax, eax")
         .Last("mov r8, [rcx+0x*]")
+        .Or()
+        .String(TEXT("SwapEquippedText"))
+        .FieldFind("lea rdx, [r*+%x]; mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test eax, eax", AFortPickup::StaticClass()->FindPropertyByName(FName(TEXT("PrimaryPickupItemEntry"))))
+        .Find("call [rax+0x*]")
         .Optional()
         .Get();
 
