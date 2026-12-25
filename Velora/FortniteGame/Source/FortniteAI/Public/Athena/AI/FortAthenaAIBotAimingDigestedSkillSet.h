@@ -2,6 +2,19 @@
 
 #include "Athena/AI/FortAthenaAIBotDigestedSkillSet.h"
 
+class AFortWeapon;
+class UScriptStruct;
+struct FScalableFloat;
+
+struct FDigestedWeaponAccuracy
+{
+    static UScriptStruct* StaticStruct();
+
+    float GetMaxAttackRange() const;
+
+    const FScalableFloat& GetTargetingActivationProbability() const;
+};
+
 class UFortAthenaAIBotAimingDigestedSkillSet : public UFortAthenaAIBotDigestedSkillSet
 {
 public:
@@ -16,17 +29,4 @@ public:
     float GetTargetingActivationProbability(const AFortWeapon* Weapon, float Distance);
 
     float GetRandomTargetingUpdateInterval() const;
-};
-
-class AFortWeapon;
-class UScriptStruct;
-struct FScalableFloat;
-
-struct FDigestedWeaponAccuracy
-{
-    static UScriptStruct* StaticStruct();
-
-    float GetMaxAttackRange() const;
-
-    const FScalableFloat& GetTargetingActivationProbability() const;
 };

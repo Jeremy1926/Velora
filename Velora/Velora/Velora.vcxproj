@@ -597,8 +597,6 @@
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\ValueOrBBKey.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Services\BTService_BlackboardBase.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Decorators\BTDecorator_BlackboardBase.h" />
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Bool.h" />
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Object.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BlackboardComponent.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BehaviorTreeTypes.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BehaviorTreeComponent.h" />
@@ -1087,8 +1085,6 @@
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\ValueOrBBKey.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Services\BTService_BlackboardBase.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Decorators\BTDecorator_BlackboardBase.cpp" />
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Bool.cpp" />
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Object.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BlackboardComponent.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BehaviorTreeTypes.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BehaviorTreeComponent.cpp" />

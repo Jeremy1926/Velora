@@ -5,8 +5,6 @@
 #include "Athena/AI/FortBotTargetHandler.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
-#include "BehaviorTree/Blackboard/BlackboardKeyType_Bool.h"
-#include "BehaviorTree/Blackboard/BlackboardKeyType_Object.h"
 #include "Engine/World.h"
 #include "Math/UnrealMathUtility.h"
 #include "Math/Vector.h"

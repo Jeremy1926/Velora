@@ -910,9 +910,6 @@
     <Filter Include="FortniteGame\Source\FortniteAI\Public\AI">
       <UniqueIdentifier>{88932640-16ff-4f23-9160-9dda9c7a8024}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard">
-      <UniqueIdentifier>{4564b33a-8454-443f-93ec-75a0961f05a8}</UniqueIdentifier>
-    </Filter>
     <Filter Include="FortniteGame\Plugins\GameFeatures\Riding\Source\RidingCodeRuntime\Private">
       <UniqueIdentifier>{a02f24fc-a0c1-4beb-a599-9d9baa089f4b}</UniqueIdentifier>
     </Filter>
@@ -933,9 +930,6 @@
     </Filter>
     <Filter Include="FortniteGame\Source\FortniteAI\Private\AI">
       <UniqueIdentifier>{c9059490-505c-4e0a-a0fd-3230ed4d4b41}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard">
-      <UniqueIdentifier>{e14d4e37-1766-4214-b4ab-f00a95381cd9}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -2577,12 +2571,6 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\AthenaBotsUtils.h">
       <Filter>FortniteGame\Source\FortniteAI\Public\Athena\AI</Filter>
     </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Bool.h">
-      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Object.h">
-      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard</Filter>
-    </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BTTaskNode.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
     </ClInclude>
@@ -3898,12 +3886,6 @@
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\AthenaBotsUtils.cpp">
       <Filter>FortniteGame\Source\FortniteAI\Private\Athena\AI</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Bool.cpp">
-      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Object.cpp">
-      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard</Filter>
     </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BTTaskNode.cpp">
       <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
