@@ -467,6 +467,11 @@ void UFortAutoRegisterActorComponent::BeginPlay()
         .StubExec(TEXT("/Script/FortniteGame.FortGlobalActorRegistrySubsystem:RegisterActor"))
         .VirtualMatch(TEXT("/Script/Engine.Default__ActorComponent"), "push rbx; sub rsp, 0x20; mov rax, [rcx+0x*]; mov rbx, rcx; mov eax, [rax+0x*]; bt eax, 0x12; jb 0x*; test al, al; js 0x*; mov edx, [0x*]")
         .LogSlot(TEXT("UActorComponent::BeginPlay"))
+        .Or()
+        .If(StaticClass())
+        .StubExec(TEXT("/Script/FortniteGame.FortGlobalActorRegistrySubsystem:RegisterActor"))
+        .Virtual(TEXT("/Script/Engine.Default__ActorComponent"), [](const ::Anchor::FCode& Entry) { return Entry.Has("xor r8d, r8d; call [r9+0x*]") && Entry.Has("or byte ptr [rsi+0x*], 0x20"); })
+        .LogSlot(TEXT("UActorComponent::BeginPlay"))
         .InVTable(TEXT("/Script/FortniteGame.Default__FortAutoRegisterActorComponent")));
 
     Original();
