@@ -4661,6 +4661,9 @@ int32 UFortAthenaLivingWorldManager::GetEnablePointProviderSlot()
     static auto EnablePointProviderSlot = Anchor::Slot(TEXT("IFortAthenaLivingWorldPointProviderInterface::EnablePointProvider"))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:EnablePointProvider"))
         .Find("jmp [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:RequestEnablePointProvider"))
+        .Find("call [rax+0x*]")
         .Get();
 
     return EnablePointProviderSlot;
