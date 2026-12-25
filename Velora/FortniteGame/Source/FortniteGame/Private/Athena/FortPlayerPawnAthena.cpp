@@ -30,6 +30,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 #include "Detour.h"
+#include <intrin.h>
 
 PATCH(, PerformAntiCheatStandaloneCheckNDF, Anchor::Patch()
     .Virtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), [](const Anchor::FCode& Entry) { return Entry.Has("inc al; mov rcx, *; and al, 0x3; mov [0x*], al"); })

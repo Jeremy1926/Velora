@@ -14,6 +14,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 #include "Detour.h"
+#include <intrin.h>
 
 UClass* AFortPawn::StaticClass()
 {
