@@ -40,6 +40,17 @@ void UFortMcpProfile::GetItemInstancesForTemplate(const FString& Template, TArra
         .Find("cmovb *, *; mov [*+0x8], *; lea *, [rsp+0x*]; mov rcx, rdx; mov rdx, *; mov r8, *; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortMcpContext:GetAccountItemWithDefinition"))
+        .Find("mov rdx, *; call 0x*; mov [r15], rax")
+        .Find("call 0x*")
+        .Target()
+        .Find("call [rax+0x*]; mov rdx, *; mov r8, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("cmovb *, *; mov [*+0x8], *; lea *, [rsp+0x*]; mov rcx, rdx; mov rdx, *; mov r8, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     if (GetItemInstancesForTemplateView)
