@@ -186,3 +186,47 @@ void UFortControllerComponent_Interaction::ServerAttemptInteract_Implementation(
 
     BP_ServerAttemptInteractInternal(InteractingPawn, GetInteractDistance(), ReceivingActor, InteractComponent, InteractType, OptionalObjectData, InteractionBeingAttempted);
 }
+
+void UFortControllerComponent_Interaction::UpdateStartInteractTime()
+{
+    static auto UpdateStartInteractTime = Anchor::Function<void (*)(UFortControllerComponent_Interaction*)>(TEXT("UFortControllerComponent_Interaction::UpdateStartInteractTime"))
+        .Event(TEXT("ServerUpdateStartInteractTime"))
+        .Get();
+
+    UpdateStartInteractTime(this);
+}
+
+void UFortControllerComponent_Interaction::ServerUpdateStartInteractTime_Implementation()
+{
+    DETOUR(UFortControllerComponent_Interaction, ServerUpdateStartInteractTime_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_Interaction:ServerUpdateStartInteractTime"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_Interaction"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortControllerComponent_Interaction")));
+
+    UpdateStartInteractTime();
+}
+
+void UFortControllerComponent_Interaction::ResetStartInteractTime()
+{
+    static auto ResetStartInteractTime = Anchor::Function<void (*)(UFortControllerComponent_Interaction*)>(TEXT("UFortControllerComponent_Interaction::ResetStartInteractTime"))
+        .Event(TEXT("ServerResetStartInteractTime"))
+        .Get();
+
+    ResetStartInteractTime(this);
+}
+
+void UFortControllerComponent_Interaction::ServerResetStartInteractTime_Implementation()
+{
+    DETOUR(UFortControllerComponent_Interaction, ServerResetStartInteractTime_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_Interaction:ServerResetStartInteractTime"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortControllerComponent_Interaction"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortControllerComponent_Interaction")));
+
+    ResetStartInteractTime();
+}
