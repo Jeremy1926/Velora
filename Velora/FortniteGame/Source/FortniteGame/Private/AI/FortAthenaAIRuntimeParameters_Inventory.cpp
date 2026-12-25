@@ -40,6 +40,20 @@ bool FAILootInfoRowEntry::GetbShouldDropLootOnDeath() const
     return bShouldDropLootOnDeath->GetPropertyValue_InContainer(this);
 }
 
+bool FAILootInfoRowEntry::GetbShouldDropInventoryOnDBNO() const
+{
+    static auto bShouldDropInventoryOnDBNO = (UBoolProperty*)StaticStruct()->FindPropertyByName(FName(TEXT("bShouldDropInventoryOnDBNO")));
+
+    return bShouldDropInventoryOnDBNO ? bShouldDropInventoryOnDBNO->GetPropertyValue_InContainer(this) : GetbShouldDropInventoryOnDeath();
+}
+
+bool FAILootInfoRowEntry::GetbShouldDropLootOnDBNO() const
+{
+    static auto bShouldDropLootOnDBNO = (UBoolProperty*)StaticStruct()->FindPropertyByName(FName(TEXT("bShouldDropLootOnDBNO")));
+
+    return bShouldDropLootOnDBNO ? bShouldDropLootOnDBNO->GetPropertyValue_InContainer(this) : GetbShouldDropLootOnDeath();
+}
+
 bool FAILootInfoRowEntry::GetbShouldBotPickRandomLootTier() const
 {
     static auto bShouldBotPickRandomLootTier = (UBoolProperty*)StaticStruct()->FindPropertyByName(FName(TEXT("bShouldBotPickRandomLootTier")));

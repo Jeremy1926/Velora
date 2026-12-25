@@ -19,6 +19,10 @@ struct FAILootInfoRowEntry
 
     bool GetbShouldDropLootOnDeath() const;
 
+    bool GetbShouldDropInventoryOnDBNO() const;
+
+    bool GetbShouldDropLootOnDBNO() const;
+
     bool GetbShouldBotPickRandomLootTier() const;
 
     const TArray<FName>& GetLootTiers() const;

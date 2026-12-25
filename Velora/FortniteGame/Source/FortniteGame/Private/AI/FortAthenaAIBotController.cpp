@@ -708,7 +708,7 @@ UWorld* AFortAthenaAIBotController::GetWorldOnLootDrop()
         .Optional()
         .AtCall());
 
-    if (auto Pawn = GetPlayerBotPawn(); Pawn && !Pawn->GetIsDBNO())
+    if (auto Pawn = GetPlayerBotPawn())
         DropLootInfoOnDeath(Pawn);
 
     return Original();
@@ -733,6 +733,7 @@ void AFortAthenaAIBotController::DropLootInfoOnDeath(AFortPawn* Pawn)
 
     const FGameplayTagContainer PlaylistContextTags = GameState->GetAthenaPlaylistContextTags();
     const FVector LootSpawnLocation = Pawn->GetActorLocation();
+    const bool bIsDBNO = Pawn->GetIsDBNO();
 
     for (int32 Index = 0; Index < LootInfo->GetNumLootDroppingBehaviors(); Index++)
     {
@@ -744,10 +745,10 @@ void AFortAthenaAIBotController::DropLootInfoOnDeath(AFortPawn* Pawn)
         if (!Behavior.GetOptionalPlaylistTagQuery().IsEmpty() && !Behavior.GetOptionalPlaylistTagQuery().Matches(PlaylistContextTags))
             continue;
 
-        if (Behavior.GetbShouldDropInventoryOnDeath())
+        if (bIsDBNO ? Behavior.GetbShouldDropInventoryOnDBNO() : Behavior.GetbShouldDropInventoryOnDeath())
             DropInventoryItems(Pawn, nullptr);
 
-        if (!Behavior.GetbShouldDropLootOnDeath())
+        if (!(bIsDBNO ? Behavior.GetbShouldDropLootOnDBNO() : Behavior.GetbShouldDropLootOnDeath()))
             continue;
 
         auto& LootTiers = Behavior.GetLootTiers();
