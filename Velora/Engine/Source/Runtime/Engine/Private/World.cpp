@@ -72,6 +72,9 @@ UObject* UWorld::GetSubsystemBase(UClass* SubsystemClass) const
         .Or()
         .Native(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
         .Find("add r*, 0x*; lea rdx, [rsp+0x*]; mov rcx, r*; call 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
+        .Find("lea rcx, [rsi+0x*]; mov rdx, rdi; call 0x*; mov rbx, rax; mov [r14], rbx")
         .Get();
     static auto GetSubsystemInternal = Anchor::Function<UObject* (*)(void*, UClass*)>(TEXT("FSubsystemCollectionBase::GetSubsystemInternal"))
         .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetWorldSubsystem"))
