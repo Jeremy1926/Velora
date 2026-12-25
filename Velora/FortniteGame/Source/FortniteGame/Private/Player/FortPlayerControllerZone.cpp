@@ -7,6 +7,7 @@
 #include "Athena/FortPlayerPawnAthena.h"
 #include "Athena/FortPoiManager.h"
 #include "Athena/Vehicles/FortVehicleInterface.h"
+#include "Items/FortInventory.h"
 #include "FortGameState.h"
 #include "FortGlobals.h"
 #include "FortRuntimeOptions.h"
@@ -54,6 +55,10 @@ AFortPawn* FFortPlayerDeathReport::GetKillerPawn() const
 UFortWeaponItemDefinition* FFortPlayerDeathReport::GetKillerWeapon() const
 {
     static auto KillerWeapon = StaticStruct()->FindPropertyByName(FName(TEXT("KillerWeapon")));
+    static auto bItemEntry = KillerWeapon && KillerWeapon->GetSize() > sizeof(void*);
+
+    if (bItemEntry)
+        return (UFortWeaponItemDefinition*)((FFortItemEntry*)KillerWeapon->ContainerPtrToValuePtr<void>(this))->GetItemDefinition();
 
     return KillerWeapon ? *KillerWeapon->ContainerPtrToValuePtr<UFortWeaponItemDefinition*>(this) : nullptr;
 }
@@ -272,6 +277,9 @@ bool AFortPlayerControllerZone::CanSpectateActor(AActor* InActor)
         .String(TEXT("[%s] For player [%s] unable to find current spectate target PlayerIndex when executing follow type [%d]."))
         .Start()
         .Find("call [rax+0x*]; test al, al; jnz 0x*")
+        .Or()
+        .String(TEXT("[%s] For player [%s] unable to find current spectate target PlayerIndex when executing follow type [%d]."))
+        .Find("call [rax+0x*]; *; test al, al; jz 0x*")
         .Get();
 
     return CanSpectateActor(this, InActor);
