@@ -38,6 +38,13 @@ float UFortControllerComponent_Interaction::GetInteractDistance() const
         .Find("call 0x*; mov e*, [rsp+0x*]; movaps xmm2, xmm0")
         .Target()
         .Has("movss xmm6, dword ptr [rbx+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortControllerComponent_Interaction:ServerAttemptInteract"))
+        .Find("call [r*+0x*]; test al, al")
+        .Find("call [r*+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortControllerComponent_Interaction"))
+        .Find("call 0x*; mov [rsp+0x*], *; mov [rsp+0x*], *; mov [rsp+0x*], *; mov [rsp+0x*], *; mov rcx, *; mov rdx, *; movaps xmm2, xmm0")
+        .Target()
         .Get();
 
     return GetInteractDistance(this);

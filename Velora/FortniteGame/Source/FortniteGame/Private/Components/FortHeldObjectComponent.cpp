@@ -540,6 +540,9 @@ void UFortHeldObjectComponent::execThrowHeldObject(FFrame& Stack, void* const Z_
         .Is("ret*")
         .Or()
         .StubExec(TEXT("/Script/FortniteGame.FortHeldObjectComponent:ThrowHeldObject"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortHeldObjectComponent:ThrowHeldObject"))
+        .Has("setnz *; lea r11, [rsp+0x*]; mov *, [r11+0x*]; mov *, [r11+0x*]; add [*+0x20], *; mov rbx, [r11+0x*]; mov rsp, r11; pop *; pop *; pop *; ret")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortHeldObjectComponent:ThrowHeldObject")));
 

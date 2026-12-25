@@ -169,6 +169,16 @@ void UFortKismetLibrary::execGiveItemToInventoryOwner(FFrame& Stack, void* const
         .Call()
         .Has("call 0x*; lea r11, [rsp+0x*]; xor eax, eax; mov rbx, [r11+0x*]; mov rsi, [r11+0x*]")
         .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner"))
+        .Find("call 0x*; mov rcx, [rbp+0x*]; mov rbx, [rsp+0x*]; mov [rcx], rax")
+        .Call()
+        .Has("call 0x*; xor eax, eax; lea r11, [rsp+0x*]; mov rbx, [r11+0x*]; mov rsi, [r11+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner"))
+        .Find("call 0x*; mov rbx, [rsp+0x*]; mov [r13], rax; add rsp, *")
+        .Call()
+        .Has("call 0x*; lea r11, [rsp+0x*]; mov rbx, [r11+0x*]; xor eax, eax; mov rsi, [r11+0x*]")
+        .Or()
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner"))
         .Optional()
@@ -434,7 +444,7 @@ int32 UFortKismetLibrary::K2_RemoveFortItemFromPlayer(AFortPlayerController* Pla
 void UFortKismetLibrary::execK2_RemoveFortItemFromPlayer(FFrame& Stack, void* const Z_Param__Result)
 {
     DETOUR(UFortKismetLibrary, execK2_RemoveFortItemFromPlayer, Anchor::Hook()
-        .If(Anchor::Address().Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Get() == Anchor::Address().Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")).Get() || ::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("setnz *; add [*+0x20], *; and dword ptr [*], 0x0").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("setnz *; add [*+0x20], *; mov rbx, [rsp+0x*]; mov [*], *; add rsp, 0x*").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Has("xor ebp, ebp").Find("setnz *; add r*, r*; mov [*+0x20], r*; mov [*], ebp; add rsp, 0x*").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("call r10").Last("mov r10, [rcx+0x*]").Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), TEXT("/Script/FortniteGame.FortInventoryOwnerInterface")).Is("xor eax, eax; ret*").Get())
+        .If(Anchor::Address().Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Get() == Anchor::Address().Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")).Get() || ::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("setnz *; add [*+0x20], *; and dword ptr [*], 0x0").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("setnz *; add [*+0x20], *; mov rbx, [rsp+0x*]; mov [*], *; add rsp, 0x*").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Has("xor ebp, ebp").Find("setnz *; add r*, r*; mov [*+0x20], r*; mov [*], ebp; add rsp, 0x*").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("call r10").Last("mov r10, [rcx+0x*]").Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), TEXT("/Script/FortniteGame.FortInventoryOwnerInterface")).Is("xor eax, eax; ret*").Get() || StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")));
 
     AFortPlayerController* PlayerController = nullptr;
@@ -641,6 +651,16 @@ FActiveGameplayEffectHandle UFortKismetLibrary::ApplyGlobalEnvironmentGameplayEf
         .Or()
         .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
         .Find("lea r8, [rsp+0x*]; mov [r8], *; mov rdx, *; mov [rsp+0x20], *; lea *, [rsp+0x*]; mov rcx, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
+        .Find("mov r9d, *; lea r8, [rsp+0x*]; lea rcx, *; mov [rsp+0x20], *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:ApplyGlobalEnvironmentGameplayEffectToActor"))
+        .Find("lea r8, [rbp-0x*]; mov r9d, *; mov [rsp+0x20], *; lea rcx, *; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();

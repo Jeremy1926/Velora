@@ -45,6 +45,10 @@ bool& UFortControllerComponent_Aircraft::GetIsAttemptingAircraftJump()
         .String(TEXT("FortGameModeAthena::FinishRestartPlayer -- Found potential teleport spot. Retrying."))
         .Start()
         .Find("cmp [rax+0x*], *")
+        .Or()
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortGameModeAthena"), [](const Anchor::FCode& Entry) { return Entry.Has("call [rax+0x*]; test rax, rax; jz 0x*; *; cmp byte ptr [rax+0x*], 0x1; *; jnz 0x*; test r*, r*; jz 0x*; mov rax, [r*+0x*]; lea rdx, [rsp+0x*]; mov [rdx+0x10], rax"); })
+        .Find("call [rax+0x*]; test rax, rax; jz 0x*; *; cmp byte ptr [rax+0x*], 0x1; *; jnz 0x*; test r*, r*; jz 0x*; mov rax, [r*+0x*]; lea rdx, [rsp+0x*]; mov [rdx+0x10], rax")
+        .Find("cmp byte ptr [rax+0x*], 0x1")
         .Disp();
 
     return *(bool*)((uint8_t*)this + bIsAttemptingAircraftJump);
