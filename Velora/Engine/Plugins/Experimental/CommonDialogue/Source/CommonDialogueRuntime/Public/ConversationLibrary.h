@@ -6,12 +6,15 @@
 class AActor;
 class UClass;
 class UConversationInstance;
+class UFortNonPlayerConversationParticipantComponent;
 struct FFrame;
 
 class UConversationLibrary : public UBlueprintFunctionLibrary
 {
 public:
     static UConversationInstance* StartConversation(FGameplayTag ConversationEntryTag, AActor* Instigator, FGameplayTag InstigatorTag, AActor* Target, FGameplayTag TargetTag);
+
+    static bool TryStartPawnConversation(AActor* Pawn, AActor* PlayerController, UFortNonPlayerConversationParticipantComponent*& ParticipantComponent);
 
     static const uint8* GetStrippedStartConversation();
 

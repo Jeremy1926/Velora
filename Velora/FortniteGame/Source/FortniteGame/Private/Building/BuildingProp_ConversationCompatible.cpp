@@ -31,10 +31,26 @@ bool ABuildingProp_ConversationCompatible::ServerOnAttemptInteract(const FIntera
         .Find("call [rax+0x*]")
         .InInterfaceVTable(TEXT("/Script/FortniteGame.Default__BuildingProp_ConversationCompatible"), TEXT("/Script/FortniteGame.FortInteractInterface")));
 
+    DETOUR(ABuildingProp_ConversationCompatible, ServerOnAttemptInteract, Anchor::Hook()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:RequestForceAnimTickDuration")))
+        .Exec(TEXT("/Script/FortniteGame.FortInteractInterface:ServerOnAttemptInteract"))
+        .Find("call [rax+0x*]")
+        .InInterfaceVTables(StaticClass(), IFortInteractInterface::StaticClass(), "mov [rsp+0x10], rbx; mov [rsp+0x18], rsi; push rdi; *; *; *; call 0x*; *; *; call 0x*; *; *; jz 0x*; test sil, sil; jz 0x*; cmp byte ptr [rdi], 0x1; jnz 0x*; mov rcx, rdi; call 0x*; test rax, rax; jz 0x*; *; *; *; *; call r8; test al, al; jz 0x*; call 0x*; cmp byte ptr [0x*], 0x0; mov [rsp+0x40], rax"));
+
     static auto ConversationParticipantComponent = Anchor::Offset(TEXT("ABuildingProp_ConversationCompatible conversation participant component"))
         .At(DETOUR_ORIGINAL(ABuildingProp_ConversationCompatible, ServerOnAttemptInteract))
         .Find("mov eax, [rdi+0x*]")
+        .Or()
+        .At(DETOUR_ORIGINAL(ABuildingProp_ConversationCompatible, ServerOnAttemptInteract))
+        .Has("call r8; test al, al; jz 0x*; call 0x*; cmp byte ptr [0x*], 0x0; mov [rsp+0x40], rax")
+        .Find("lea rcx, [rbx+0x*]")
         .Disp();
+    static auto CanStartConversationWith = Anchor::VirtualFunction<bool (*)(const UFortNonPlayerConversationParticipantComponent*, const AFortPlayerController*)>(TEXT("UFortNonPlayerConversationParticipantComponent::CanStartConversationWith"))
+        .At(DETOUR_ORIGINAL(ABuildingProp_ConversationCompatible, ServerOnAttemptInteract))
+        .Has("call r8; test al, al; jz 0x*; call 0x*; cmp byte ptr [0x*], 0x0; mov [rsp+0x40], rax")
+        .Find("mov r8, [rcx+0x*]")
+        .Optional()
+        .Get();
     static auto DefaultObject = StaticClass()->GetDefaultObject(false);
     static auto PointerOffset = (uint8*)DefaultObject->GetInterfaceAddress(IFortInteractInterface::StaticClass()) - (uint8*)DefaultObject;
 
@@ -48,7 +64,7 @@ bool ABuildingProp_ConversationCompatible::ServerOnAttemptInteract(const FIntera
 
     auto PlayerController = Cast<AFortPlayerController>(InteractType.GetController());
 
-    if (!PlayerController)
+    if (!PlayerController || (CanStartConversationWith && !CanStartConversationWith(ParticipantComponent, PlayerController)))
         return bResult;
 
     ParticipantComponent->InitializeServices();
