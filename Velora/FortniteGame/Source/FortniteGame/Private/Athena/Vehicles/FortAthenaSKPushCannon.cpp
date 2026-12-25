@@ -15,6 +15,7 @@
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
+#include "Detour.h"
 
 struct PushCannon_C_eventPawnLaunchedCosmetics_Parms
 {
@@ -187,4 +188,19 @@ TSubclassOf<UGameplayEffect>& AFortAthenaSKPushCannon::GetBuildingDestroyGE()
     static auto BuildingDestroyGE = GetClass()->FindPropertyByName(FName(TEXT("BuildingDestroyGE")));
 
     return *BuildingDestroyGE->ContainerPtrToValuePtr<TSubclassOf<UGameplayEffect>>(this);
+}
+
+void AFortAthenaSKPushCannon::ServerSetPassengerTorquing_Implementation(bool bTorquing)
+{
+    DETOUR(AFortAthenaSKPushCannon, ServerSetPassengerTorquing_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaSKPushCannon:ServerSetPassengerTorquing"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAthenaSKPushCannon"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bPlayerTorquingRepped = StaticClass()->FindPropertyByName(FName(TEXT("bPlayerTorquingRepped")));
+
+    *bPlayerTorquingRepped->ContainerPtrToValuePtr<bool>(this) = bTorquing;
 }

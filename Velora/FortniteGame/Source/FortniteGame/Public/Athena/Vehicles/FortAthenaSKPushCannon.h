@@ -40,4 +40,6 @@ public:
     FScalableFloat& GetPrelaunchSphereTraceRadius();
 
     TSubclassOf<UGameplayEffect>& GetBuildingDestroyGE();
+
+    void ServerSetPassengerTorquing_Implementation(bool bTorquing);
 };
