@@ -112,9 +112,16 @@ void AFortProjectileAthena::ServerNotifyPawnHit_Implementation(const FHitResult&
     }
 
     if (PawnHitResults)
-        PawnHitResults->ContainerPtrToValuePtr<TArray<FHitResult>>(this)->Add(HitResult);
+    {
+        auto& HitResults = *PawnHitResults->ContainerPtrToValuePtr<TArray<FHitResult>>(this);
+        const int32 HitIndex = HitResults.AddUninitialized();
+
+        memcpy(&HitResults[HitIndex], &HitResult, FHitResult::GetTypeSize());
+    }
     else
+    {
         memcpy(PawnHitResult->ContainerPtrToValuePtr<void>(this), &HitResult, FHitResult::GetTypeSize());
+    }
 
     if (PawnHitTimerHandle)
         UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, *(FTimerHandle*)((uint8_t*)this + PawnHitTimerHandle));
