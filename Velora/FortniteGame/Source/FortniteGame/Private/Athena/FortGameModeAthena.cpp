@@ -910,6 +910,9 @@ void AFortGameModeAthena::AddToAlivePlayers(AFortPlayerControllerAthena* PlayerC
         .Or()
         .String(TEXT("FortGameModeAthena::AddToAlivePlayers: Player [%s] PC [%s] added to alive players list*"))
         .Start()
+        .Or()
+        .String(TEXT("FortGameModeAthena::AddToAlivePlayers: Player [%s] PC [%s] doesn't have a valid PvP team*"))
+        .Start()
         .Get();
 
     AddToAlivePlayers(this, PlayerController);
