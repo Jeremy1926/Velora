@@ -53,7 +53,7 @@ void UCraftingObjectComponent::StartCrafting(AFortPlayerController* Instigator, 
 
 void UCraftingObjectComponent::StartCrafting(AFortPlayerController* Instigator, const FName& FormulaRow, int32 NumberToCraft, FCraftingMultiKey Key, float OverriddenObjectStateLength)
 {
-    static auto StartCrafting = Anchor::Function<void (*)(UCraftingObjectComponent*, AFortPlayerController*, const FName*, int32, FCraftingMultiKey, float)>(TEXT("UCraftingObjectComponent::StartCrafting multi key"))
+    static auto StartCrafting = Anchor::Optional<void (*)(UCraftingObjectComponent*, AFortPlayerController*, const FName*, int32, FCraftingMultiKey, float)>(TEXT("UCraftingObjectComponent::StartCrafting multi key"))
         .Exec(TEXT("/Script/CraftingRuntime.CraftingObjectComponent:HandlePickupCraftingItemPickedUp"))
         .Find("add [*+0x20], *")
         .Find("call 0x*")
@@ -69,7 +69,65 @@ void UCraftingObjectComponent::StartCrafting(AFortPlayerController* Instigator, 
         .Target()
         .Get();
 
-    StartCrafting(this, Instigator, &FormulaRow, NumberToCraft, Key, OverriddenObjectStateLength);
+    if (StartCrafting)
+    {
+        StartCrafting(this, Instigator, &FormulaRow, NumberToCraft, Key, OverriddenObjectStateLength);
+        return;
+    }
+
+    static auto StartCraftingWithParameters = Anchor::Function<void (*)(UCraftingObjectComponent*, const void*)>(TEXT("UCraftingObjectComponent::StartCraftingWithParameters"))
+        .Native(TEXT("/Script/CraftingRuntime.CraftingLibrary:StartCraftingWithParameters"))
+        .Find("mov rcx, rax; mov rdx, rsi; call 0x*")
+        .Call()
+        .Or()
+        .Native(TEXT("/Script/CraftingRuntime.CraftingLibrary:StartCraftingWithParameters"))
+        .Find("mov rcx, rax; mov rdx, rsi")
+        .Find("jmp 0x*")
+        .Target()
+        .Get();
+
+    static auto FortCraftingSourceInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortCraftingSourceInterface"));
+    static auto ParametersStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/CraftingRuntime.CraftingParameters"));
+
+    if (!FortCraftingSourceInterface || !ParametersStruct)
+        return;
+
+    static auto InstigatorProperty = ParametersStruct->FindPropertyByName(FName(TEXT("Instigator")));
+    static auto CraftingObjectProperty = ParametersStruct->FindPropertyByName(FName(TEXT("CraftingObject")));
+    static auto InventoriesProperty = ParametersStruct->FindPropertyByName(FName(TEXT("Inventories")));
+    static auto FormulaRowProperty = ParametersStruct->FindPropertyByName(FName(TEXT("FormulaRow")));
+    static auto NumberToCraftProperty = ParametersStruct->FindPropertyByName(FName(TEXT("NumberToCraft")));
+    static auto KeyProperty = ParametersStruct->FindPropertyByName(FName(TEXT("Key")));
+    static auto OverriddenObjectStateLengthProperty = ParametersStruct->FindPropertyByName(FName(TEXT("OverriddenObjectStateLength")));
+
+    TArray<uint8> Parameters;
+    Parameters.AddUninitialized(ParametersStruct->GetPropertiesSize());
+    ParametersStruct->InitializeStruct(Parameters.GetData());
+
+    *InstigatorProperty->ContainerPtrToValuePtr<AFortPlayerController*>(Parameters.GetData()) = Instigator;
+    *CraftingObjectProperty->ContainerPtrToValuePtr<AActor*>(Parameters.GetData()) = GetOwner();
+    FormulaRowProperty->SetPropertyValue_InContainer<FName>(Parameters.GetData(), FormulaRow);
+    *NumberToCraftProperty->ContainerPtrToValuePtr<int32>(Parameters.GetData()) = NumberToCraft;
+    *KeyProperty->ContainerPtrToValuePtr<FCraftingMultiKey>(Parameters.GetData()) = Key;
+    *OverriddenObjectStateLengthProperty->ContainerPtrToValuePtr<float>(Parameters.GetData()) = OverriddenObjectStateLength;
+
+    for (AActor* Source : { (AActor*)Instigator, GetOwner() != Instigator ? GetOwner() : nullptr })
+    {
+        auto SourceInterface = Source ? Source->GetInterfaceAddress(FortCraftingSourceInterface) : nullptr;
+
+        if (!SourceInterface)
+            continue;
+
+        FScriptInterface Inventory;
+        Inventory.SetObject(Source);
+        Inventory.SetInterface(SourceInterface);
+
+        InventoriesProperty->ContainerPtrToValuePtr<TArray<FScriptInterface>>(Parameters.GetData())->Add(Inventory);
+    }
+
+    StartCraftingWithParameters(this, Parameters.GetData());
+
+    ParametersStruct->DestroyStruct(Parameters.GetData());
 }
 
 void UCraftingObjectComponent::PickupItemAndStartCrafting(AFortPlayerController* Instigator, AFortPickup* Pickup, const FName& FormulaRow)
@@ -532,7 +590,17 @@ void UCraftingObjectComponent::SetCraftingObjectState(FCraftingMultiKey Key, ECr
         .Target()
         .Get();
 
-    SetCraftingObjectState(this, &Key, InCraftingObjectState, 0.0f, OverriddenObjectStateLength ? *OverriddenObjectStateLength : 0.0f);
+    static auto OverriddenObjectStateLengthArgument = Anchor::Optional<const float*>(TEXT("UCraftingObjectComponent::SetCraftingObjectState overridden object state length argument"))
+        .String("Event.Athena.Crafting.CraftingCancelled")
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Reference("mov r8d, [*]")
+        .Start()
+        .Find("movss xmm3, dword ptr [0x*]; mov rcx, *; mov r8b, 0x7; call 0x*")
+        .Target()
+        .Get();
+
+    SetCraftingObjectState(this, &Key, InCraftingObjectState, OverriddenObjectStateLengthArgument ? *OverriddenObjectStateLengthArgument : 0.0f, OverriddenObjectStateLength ? *OverriddenObjectStateLength : 0.0f);
 }
 
 int32 UCraftingObjectComponent::SendGameplayEvent(FGameplayTag EventTag, float EventMagnitude)
