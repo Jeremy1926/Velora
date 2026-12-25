@@ -46,7 +46,7 @@ UFortAbilitySet* UFortGameData::GetAthenaPlayerAbilitySet() const
 
 FText UFortGameData::GetBuildingResourceName(EFortResourceType ResourceType) const
 {
-    static auto GetBuildingResourceName = Anchor::Function<FText* (*)(const UFortGameData*, FText*, EFortResourceType)>(TEXT("UFortGameData::GetBuildingResourceName"))
+    static auto GetBuildingResourceName = Anchor::Optional<FText* (*)(const UFortGameData*, FText*, EFortResourceType)>(TEXT("UFortGameData::GetBuildingResourceName"))
         .Event(TEXT("ServerCreateBuildingActor"))
         .Caller()
         .Find("lea rdx, [rsp+0x*]; call 0x*; test al, al")
@@ -163,6 +163,13 @@ FText UFortGameData::GetBuildingResourceName(EFortResourceType ResourceType) con
         .Target()
         .Get();
 
+    if (!GetBuildingResourceName)
+    {
+        static auto ResourceNames = GetClass()->FindPropertyByName(FName(TEXT("ResourceNames")));
+
+        return ResourceType < EFortResourceType::None ? *(FText*)(ResourceNames->ContainerPtrToValuePtr<uint8>(this) + (int32)ResourceType * FText::GetTypeSize()) : FText();
+    }
+
     FText Result(NoInit);
     GetBuildingResourceName(this, &Result, ResourceType);
 
@@ -256,6 +263,28 @@ bool UFortGameData::HasLootPackageData() const
 
 UFortResourceItemDefinition* UFortGameData::GetResourceItemDefinition(EFortResourceType ResourceType) const
 {
+    static auto bInlined = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
+        .Find("add [*+0x20], *")
+        .Find("cmp *, 0x4; jnbe 0x*; lea r*, [0x*]")
+        .Get();
+
+    if (bInlined)
+    {
+        static UProperty* const ItemDefinitions[] =
+        {
+            GetClass()->FindPropertyByName(FName(TEXT("WoodItemDefinition"))),
+            GetClass()->FindPropertyByName(FName(TEXT("StoneItemDefinition"))),
+            GetClass()->FindPropertyByName(FName(TEXT("MetalItemDefinition"))),
+            GetClass()->FindPropertyByName(FName(TEXT("PermaniteItemDefinition"))),
+            GetClass()->FindPropertyByName(FName(TEXT("GoldCurrencyItemDefinition")))
+        };
+
+        auto ItemDefinition = (size_t)ResourceType < std::size(ItemDefinitions) ? ItemDefinitions[(size_t)ResourceType] : nullptr;
+
+        return ItemDefinition ? ItemDefinition->ContainerPtrToValuePtr<TAssetPtr<UFortResourceItemDefinition>>(this)->LoadSynchronous() : nullptr;
+    }
+
     static auto GetResourceItemDefinition = Anchor::Function<UFortResourceItemDefinition* (*)(const UFortGameData*, EFortResourceType)>(TEXT("UFortGameData::GetResourceItemDefinition"))
         .Exec(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
         .Find("setnz *")

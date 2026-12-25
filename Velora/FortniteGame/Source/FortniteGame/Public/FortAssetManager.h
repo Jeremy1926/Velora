@@ -6,6 +6,7 @@
 class UFortGameData;
 class UGameDataBR;
 class UGameDataCosmetics;
+class UProperty;
 
 class UFortAssetManager : public UAssetManager
 {
@@ -19,4 +20,9 @@ public:
     UGameDataCosmetics* GetGameDataCosmetics();
 
     UObject* GetAssetForPersistentName(const FString& PersistentName);
+
+private:
+    static bool HasInlinedGameDataGetters();
+
+    UObject* LoadGameData(const UProperty* Handle);
 };

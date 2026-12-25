@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "FortAssetManager.h"
 #include "UObject/Class.h"
+#include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 
@@ -35,6 +36,11 @@ UFortAssetManager& UFortAssetManager::Get()
         .Native(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
         .Is("sub rsp, 0x*; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x*], rax; call 0x*; test rax, rax; jnz 0x*")
         .Or()
+        .Exec(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
+        .Find("add [*+0x20], *")
+        .Find("call 0x*; mov rcx, [rax+0x*]; test rcx, rcx; j*z 0x*")
+        .Target()
+        .Or()
         .Native(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
         .Call()
         .Call()
@@ -43,8 +49,47 @@ UFortAssetManager& UFortAssetManager::Get()
     return Get();
 }
 
+bool UFortAssetManager::HasInlinedGameDataGetters()
+{
+    static auto bInlined = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
+        .Find("add [*+0x20], *")
+        .Find("call 0x*; mov rcx, [rax+0x*]; test rcx, rcx; j*z 0x*")
+        .Get();
+
+    return bInlined;
+}
+
+UObject* UFortAssetManager::LoadGameData(const UProperty* Handle)
+{
+    static auto LoadGameData = Anchor::Function<void (*)(UFortAssetManager*, UObject**)>(TEXT("UFortAssetManager::LoadGameData"))
+        .Exec(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
+        .Find("add rdx, 0x*; mov rcx, rax; call 0x*; mov rcx, [r*+0x*]")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    auto GameData = Handle ? Handle->ContainerPtrToValuePtr<UObject*>(this) : nullptr;
+
+    if (GameData && !*GameData)
+        LoadGameData(this, GameData);
+
+    return GameData ? *GameData : nullptr;
+}
+
 UFortGameData* UFortAssetManager::GetGameData()
 {
+    if (HasInlinedGameDataGetters())
+    {
+        static auto OverrideGameDataCommon = GetClass()->FindPropertyByName(FName(TEXT("OverrideGameDataCommon")));
+        static auto GameDataCommon = GetClass()->FindPropertyByName(FName(TEXT("GameDataCommon")));
+
+        if (auto GameData = OverrideGameDataCommon ? *OverrideGameDataCommon->ContainerPtrToValuePtr<UFortGameData*>(this) : nullptr)
+            return GameData;
+
+        return (UFortGameData*)LoadGameData(GameDataCommon);
+    }
+
     static auto GetGameData = Anchor::Function<UFortGameData* (*)(UFortAssetManager*)>(TEXT("UFortAssetManager::GetGameData"))
         .Exec(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
         .Find("setnz *")
@@ -99,6 +144,14 @@ UFortGameData* UFortAssetManager::GetGameData()
         .Or()
         .Native(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
         .Call()
+        .Is("push rbx; sub rsp, 0x20; call 0x*; lea rbx, [rax+0x*]; cmp qword ptr [rbx], 0x0")
+        .Or()
+        .Native(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
+        .Call()
+        .Is("push rbx; sub rsp, 0x20; call 0x*; test rax, rax; jz 0x*; lea rbx, [rax+0x*]; cmp qword ptr [rbx], 0x0")
+        .Or()
+        .Native(TEXT("/Script/FortniteUI.FortInventoryContext:GetResourceItemDefinition"))
+        .Call()
         .Find("jmp 0x*")
         .Target()
         .Or()
@@ -128,6 +181,13 @@ UFortGameData* UFortAssetManager::GetGameData()
 
 UGameDataBR* UFortAssetManager::GetGameDataBR()
 {
+    if (HasInlinedGameDataGetters())
+    {
+        static auto GameDataBR = GetClass()->FindPropertyByName(FName(TEXT("GameDataBR")));
+
+        return (UGameDataBR*)LoadGameData(GameDataBR);
+    }
+
     static auto GetGameDataBR = Anchor::Function<UGameDataBR* (*)(UFortAssetManager*)>(TEXT("UFortAssetManager::GetGameDataBR"))
         .String(TEXT("InitializePlayerGameplayAbilities with invalid PlayerStateOrProxy!"))
         .Start()
@@ -189,6 +249,14 @@ UGameDataBR* UFortAssetManager::GetGameDataBR()
         .Target()
         .Find("jmp 0x*")
         .Target()
+        .Or()
+        .String(TEXT("[%s]  - with invalid PlayerStateOrProxy!"))
+        .Start()
+        .Find("test al, al; jz 0x*; call 0x*; mov *, [0x*]; mov r*, r*; lea rdx, [rax+0x*]; lea r*, [rdx+0x8]")
+        .Find("call 0x*")
+        .Target()
+        .Find("jmp 0x*")
+        .Target()
         .Get();
 
     return GetGameDataBR(this);
@@ -196,6 +264,13 @@ UGameDataBR* UFortAssetManager::GetGameDataBR()
 
 UGameDataCosmetics* UFortAssetManager::GetGameDataCosmetics()
 {
+    if (HasInlinedGameDataGetters())
+    {
+        static auto GameDataCosmetics = GetClass()->FindPropertyByName(FName(TEXT("GameDataCosmetics")));
+
+        return (UGameDataCosmetics*)LoadGameData(GameDataCosmetics);
+    }
+
     static auto GetGameDataCosmetics = Anchor::Function<UGameDataCosmetics* (*)(UFortAssetManager*)>(TEXT("UFortAssetManager::GetGameDataCosmetics"))
         .Native(TEXT("/Script/FortniteGame.FortBannerUtilities:GetBannerColorCategoryName"))
         .Call()
@@ -242,6 +317,9 @@ UGameDataCosmetics* UFortAssetManager::GetGameDataCosmetics()
         .Target()
         .Has("lea rdi, [rcx+0x*]")
         .Has("cmp qword ptr [rdi], 0x0")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortBannerUtilities:GetBannerColorCategoryName"))
+        .Is("push rbx; sub rsp, 0x20; call 0x*; lea rbx, [rax+0x*]; cmp qword ptr [rbx], 0x0")
         .Get();
 
     return GetGameDataCosmetics(this);
@@ -303,6 +381,16 @@ UObject* UFortAssetManager::GetAssetForPersistentName(const FString& PersistentN
         .Or()
         .Exec(TEXT("/Script/FortniteUI.FortUIBlueprintFunctionLibrary:GetAssetFromTemplateId"))
         .Find("lea rdx, [rsp+0x*]; mov rcx, rax; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteUI.FortUIBlueprintFunctionLibrary:GetAssetFromTemplateId"))
+        .Find("lea rdx, [rsp+0x*]; *; mov rcx, rax; *; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteUI.FortUIBlueprintFunctionLibrary:GetAssetFromTemplateId"))
+        .Find("mov [rdx+0x8], ecx; mov rcx, rax; call 0x*; mov [r*], rax")
         .Find("call 0x*")
         .Target()
         .Get();
