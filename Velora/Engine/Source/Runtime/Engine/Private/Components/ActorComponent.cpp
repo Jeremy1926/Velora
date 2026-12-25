@@ -82,6 +82,16 @@ void UActorComponent::SetComponentTickEnabled(bool bEnabled)
     SetComponentTickEnabled(this, bEnabled);
 }
 
+bool UActorComponent::IsComponentTickEnabled() const
+{
+    static auto IsComponentTickEnabled = Anchor::VirtualFunction<bool (*)(const UActorComponent*)>(TEXT("UActorComponent::IsComponentTickEnabled"))
+        .Exec(TEXT("/Script/Engine.ActorComponent:IsComponentTickEnabled"))
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return IsComponentTickEnabled(this);
+}
+
 FActorComponentTickFunction& UActorComponent::GetPrimaryComponentTick()
 {
     static auto PrimaryComponentTick = StaticClass()->FindPropertyByName(FName(TEXT("PrimaryComponentTick")));

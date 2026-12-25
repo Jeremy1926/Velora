@@ -18,5 +18,7 @@ public:
 
     void SetComponentTickEnabled(bool bEnabled);
 
+    bool IsComponentTickEnabled() const;
+
     FActorComponentTickFunction& GetPrimaryComponentTick();
 };

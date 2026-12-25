@@ -590,6 +590,8 @@ public:
 
     static void LivingWorldManagerUnregisterPointProvider(AActor* PointProvider);
 
+    void AddRegisteredPointProvider();
+
     bool IsLivingWorldEnabled();
 
     void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction);

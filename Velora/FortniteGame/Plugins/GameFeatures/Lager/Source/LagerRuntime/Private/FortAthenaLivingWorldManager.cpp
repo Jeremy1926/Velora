@@ -498,14 +498,12 @@ void UFortAthenaLivingWorldManager::LivingWorldManagerRegisterPointProvider(AAct
     if (HasEventRuntimes())
     {
         auto CachedLivingWorldManager = PointProvider->GetClass()->FindPropertyByName(FName(TEXT("CachedLivingWorldManager")));
-        auto RegisteredPointProvidersCount = StaticClass()->FindPropertyByName(FName(TEXT("RegisteredPointProvidersCount")));
 
-        if (CachedLivingWorldManager && *CachedLivingWorldManager->ContainerPtrToValuePtr<UFortAthenaLivingWorldManager*>(PointProvider) != LivingWorldManager)
+        if (CachedLivingWorldManager && (*CachedLivingWorldManager->ContainerPtrToValuePtr<UFortAthenaLivingWorldManager*>(PointProvider) != LivingWorldManager || PointProvider->IsA(AFortAthenaLivingWorldVolume::StaticClass())))
         {
             *CachedLivingWorldManager->ContainerPtrToValuePtr<UFortAthenaLivingWorldManager*>(PointProvider) = LivingWorldManager;
 
-            if (RegisteredPointProvidersCount)
-                (*RegisteredPointProvidersCount->ContainerPtrToValuePtr<int32>(LivingWorldManager))++;
+            LivingWorldManager->AddRegisteredPointProvider();
         }
 
         FScriptInterface PointProviderInterface;
@@ -544,6 +542,19 @@ void UFortAthenaLivingWorldManager::LivingWorldManagerUnregisterPointProvider(AA
     }
 
     LivingWorldManager->RemovePointProvider(PointProvider);
+}
+
+void UFortAthenaLivingWorldManager::AddRegisteredPointProvider()
+{
+    static auto RegisteredPointProvidersCount = StaticClass()->FindPropertyByName(FName(TEXT("RegisteredPointProvidersCount")));
+
+    if (!RegisteredPointProvidersCount)
+        return;
+
+    (*RegisteredPointProvidersCount->ContainerPtrToValuePtr<int32>(this))++;
+
+    if (GetConfig())
+        SetComponentTickEnabled(true);
 }
 
 bool UFortAthenaLivingWorldManager::IsLivingWorldEnabled()
@@ -6069,6 +6080,7 @@ void UFortAthenaLivingWorldManager::RegisterStaticPointProvider(AActor* PointPro
         if (bStaticStartEnabled && !bStaticStartEnabled->GetPropertyValue_InContainer(PointProvider))
         {
             *StaticCachedLivingWorldManager->ContainerPtrToValuePtr<UFortAthenaLivingWorldManager*>(PointProvider) = this;
+            AddRegisteredPointProvider();
             return;
         }
 

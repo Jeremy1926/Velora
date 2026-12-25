@@ -619,6 +619,14 @@ void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
 
     Original();
 
+    if (UFortAthenaLivingWorldManager::HasEventRuntimes())
+    {
+        auto LivingWorldManager = (UFortAthenaLivingWorldManager*)FindComponentByClass(UFortAthenaLivingWorldManager::StaticClass());
+
+        if (LivingWorldManager && LivingWorldManager->GetConfig() && !LivingWorldManager->IsComponentTickEnabled())
+            LivingWorldManager->RegisterStaticPointProviders();
+    }
+
     TArray<AActor*> BuildingContainers;
     UGameplayStatics::GetAllActorsOfClass(this, ABuildingContainer::StaticClass(), BuildingContainers);
 
