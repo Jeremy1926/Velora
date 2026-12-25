@@ -2491,34 +2491,44 @@ int32 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::
     return (int32)DensityValue;
 }
 
+bool UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::HasSpawnSettings()
+{
+    return GetTypeSize() > (int32)sizeof(FSpawnSettings) && GetDensityValueOffset() == GetTypeSize() - (int32)sizeof(FSpawnSettings) + (int32)offsetof(FSpawnSettings, DensityValue);
+}
+
+UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::FSpawnSettings& UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetSpawnSettings()
+{
+    return *(FSpawnSettings*)((uint8*)this + GetTypeSize() - sizeof(FSpawnSettings));
+}
+
 uint8 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetSpawnAroundEnvironmentQueryRunMode()
 {
-    return *((uint8*)this + GetDensityValueOffset() - 0x20);
+    return GetSpawnSettings().SpawnAroundEnvironmentQueryRunMode;
 }
 
 float UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetDensityValue()
 {
-    return *(float*)((uint8*)this + GetDensityValueOffset());
+    return GetSpawnSettings().DensityValue;
 }
 
 float UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetDensityRangeOverride()
 {
-    return *(float*)((uint8*)this + GetDensityValueOffset() + 0x4);
+    return GetSpawnSettings().DensityRangeOverride;
 }
 
 bool UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetbSpawnAroundDefaultPoint()
 {
-    return *((uint8*)this + GetDensityValueOffset() + 0x8);
+    return GetSpawnSettings().bSpawnAroundDefaultPoint;
 }
 
 bool UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetbUpdateDefaultPosition()
 {
-    return *((uint8*)this + GetDensityValueOffset() + 0x9);
+    return GetSpawnSettings().bUpdateDefaultPosition;
 }
 
 bool UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription::GetbSharePreviousActorEQSResult()
 {
-    return *((uint8*)this + GetDensityValueOffset() + 0xA);
+    return GetSpawnSettings().bSharePreviousActorEQSResult;
 }
 
 UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::FActorDescription& UFortAthenaLivingWorldManager::FEventRuntimeSpawnData::GetActorDescription(int32 Index)
@@ -2775,7 +2785,7 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimes()
         .Is("push rbx; add rsp, *; sub rcx, 0x*; lea rbx, [r8+0x*]; mov [rsp+0x38], rdx; xor r11d, r11d")
         .Get();
 
-    static auto bHasAnchors = (bHasEventRuntimes || bHasReorderedLookup) && GetPendingActorSpawnEventRequestsOffset() > 0 && FEventRuntimeSpawnData::FActorDescription::GetTypeSize() > 0 && FEventRuntimeSpawnData::FActorDescription::GetDensityValueOffset() > 0 && ((!bHasReorderedLookup && !StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector")))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
+    static auto bHasAnchors = (bHasEventRuntimes || bHasReorderedLookup) && GetPendingActorSpawnEventRequestsOffset() > 0 && FEventRuntimeSpawnData::FActorDescription::HasSpawnSettings() && ((!bHasReorderedLookup && !StaticClass()->FindPropertyByName(FName(TEXT("DensityGridIDSelector")))) || (HasEventRuntimeAnchors() && FFortAthenaLivingWorldDensityGrid::HasEventRuntimeAnchors() && UFortAthenaLivingWorldEncounterInstance::HasEventRuntimeAnchors() && FFortAthenaLivingWorldPlayerTracker::HasEventRuntimeAnchors() && AFortAthenaLivingWorldVolume::HasEventRuntimeAnchors()));
 
     return bHasAnchors && !UE::CompactSet::IsEnabled();
 }
@@ -2833,8 +2843,6 @@ bool UFortAthenaLivingWorldManager::HasEventRuntimeAnchors()
         FEventDataRuntime::GetbRequirePointProvidersOffset(),
         HasPairLookups() ? GetTagDensityGridsOffset() : 1,
         !HasPairLookups() || HasBudgetResults() ? 1 : 0,
-        FEventRuntimeSpawnData::FActorDescription::GetTypeSize(),
-        FEventRuntimeSpawnData::FActorDescription::GetDensityValueOffset(),
         (uint8*)LivingWorldManager->GetActorDensityGrid() - (uint8*)LivingWorldManager,
         (uint8*)&LivingWorldManager->GetCategoryRuntimes() - (uint8*)LivingWorldManager,
         (uint8*)&LivingWorldManager->GetEventRuntimes() - (uint8*)LivingWorldManager,
@@ -5403,13 +5411,6 @@ void (*UFortAthenaLivingWorldManager::GetRemovePreRegistrationFromDensityGridAnd
         .Find("call 0x*")
         .Target()
         .Or()
-        .If(!HasPairLookups())
-        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
-        .Find("mov r8, [r*+0x18]")
-        .Find("lea rdx, [r*+0x*]; call 0x*")
-        .Find("call 0x*")
-        .Target()
-        .Or()
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("mov r8, [r*+0x18]; lea r9, [r*+0x50]; lea rdx, [r*+0x4c]; mov rcx, r*; call 0x*")
         .Find("call 0x*")
@@ -5422,6 +5423,12 @@ void (*UFortAthenaLivingWorldManager::GetRemovePreRegistrationFromDensityGridAnd
         .Or()
         .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
         .Find("lea rdx, [r*+0x4c]; mov r8, [r*+0x18]; lea r9, [r*+0x50]; mov rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("mov r8, [r*+0x18]")
+        .Find("lea rdx, [r*+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();

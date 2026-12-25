@@ -188,9 +188,25 @@ public:
     {
         struct FActorDescription
         {
+            struct FSpawnSettings
+            {
+                uint8 SpawnAroundEnvironmentQueryRunMode;
+                void* SpawnAroundNavigationSourceOverride;
+                TArray<uint8> Pad10;
+                float DensityValue;
+                float DensityRangeOverride;
+                bool bSpawnAroundDefaultPoint;
+                bool bUpdateDefaultPosition;
+                bool bSharePreviousActorEQSResult;
+            };
+
             static int32 GetTypeSize();
 
             static int32 GetDensityValueOffset();
+
+            static bool HasSpawnSettings();
+
+            FSpawnSettings& GetSpawnSettings();
 
             uint8 GetSpawnAroundEnvironmentQueryRunMode();
 
