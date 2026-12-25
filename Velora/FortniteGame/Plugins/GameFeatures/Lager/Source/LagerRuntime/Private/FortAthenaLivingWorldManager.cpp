@@ -2187,6 +2187,10 @@ FFortAthenaLivingWorldDensityGrid* UFortAthenaLivingWorldManager::GetActorDensit
         .Find("mov rdx, r*; lea rcx, [r*+0x*]; lea r8, [r*+0x4c]; call 0x*")
         .Find("lea rcx, [r*+0x*]")
         .Optional()
+        .Or()
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:OnActorSpawned"))
+        .Find("lea r*, [r*+0x*]; lea r8, [r*+0x4c]; mov rcx, r*; mov rdx, r*; call 0x*")
+        .Optional()
         .Disp();
 
     return ActorDensityGrid > 0 ? (FFortAthenaLivingWorldDensityGrid*)((uint8*)this + ActorDensityGrid) : nullptr;
