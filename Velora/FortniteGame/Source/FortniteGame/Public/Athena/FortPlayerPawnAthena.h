@@ -26,6 +26,8 @@ public:
 
     void ServerHandlePickupInfo_Implementation(AFortPickup* Pickup, const FFortPickupRequestInfo& Params);
 
+    void ServerSetInteractingItem_Implementation(AActor* InteractingItem, bool bClearInteraction);
+
     void OnCapsuleBeginOverlap(AActor* OtherActor);
 
     void ServerReviveFromDBNO_Implementation(AController* EventInstigator);

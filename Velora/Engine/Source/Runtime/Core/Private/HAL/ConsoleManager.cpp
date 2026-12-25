@@ -154,6 +154,16 @@ TConsoleVariableData<int32>* IConsoleObject::AsVariableInt()
         .Or()
         .String(TEXT("r.Raytracing.Enable"), "lea rdx, [0x*]; call [*+0x*]; test rax, rax; jz *; mov rcx, rax; mov rdx, [rax]; call [*+0x*]")
         .Find("call [*+0x*]", 2)
+        .Or()
+        .String(TEXT("r.MobileHDR"), "lea rdx, [0x*]; call 0x*; mov rcx, [0x*]; mov [*], rax")
+        .Find("call 0x*")
+        .Target()
+        .Find("call [*+0x*]", 2)
+        .Or()
+        .String(TEXT("r.MobileHDR"), "lea rdx, [0x*]; mov rcx, rax; call 0x*; mov [*], rax")
+        .Find("call 0x*")
+        .Target()
+        .Find("call [*+0x*]", 2)
         .Get();
 
     return AsVariableInt(this);
@@ -208,6 +218,44 @@ void IConsoleVariable::Set(const TCHAR* InValue, EConsoleVariableFlags SetBy)
         EConsoleVariableFlags Resolved = Info.SetBy;
         ResolveSetBy(this, &Resolved, &Info);
         SetWithInfo(this, InValue, &Resolved);
+
+        return;
+    }
+
+    static auto SetByCode = Anchor::Offset(TEXT("ECVF_SetByCode"))
+        .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+        .Last("mov r8d, 0x?000000")
+        .Or()
+        .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+        .Last("mov r8d, 0x*")
+        .Optional()
+        .Imm();
+
+    if (SetBy == ECVF_SetByCode && SetByCode > 0)
+        SetBy = (EConsoleVariableFlags)SetByCode;
+
+    static auto SetWithParams = Anchor::Optional<void (*)(IConsoleVariable*, const TCHAR*, const void*)>(TEXT("IConsoleVariable::Set(const FSetParams&)"))
+        .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+        .Last("mov r8d, 0xe000000")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov dword ptr [rax-0x*], 0xf000000")
+        .Call()
+        .Call(2)
+        .Get();
+
+    if (SetWithParams)
+    {
+        struct
+        {
+            EConsoleVariableFlags SetBy;
+            bool bUnknown4;
+            int32 Tag;
+            bool bUnknownC;
+            int32 PriorityMask;
+        } Params { SetBy, false, 0, false, 0xF000000 };
+
+        SetWithParams(this, InValue, &Params);
 
         return;
     }
@@ -268,16 +316,7 @@ void IConsoleVariable::Set(const TCHAR* InValue, EConsoleVariableFlags SetBy)
         .Last("call [rax+0x*]")
         .Get();
 
-    static auto SetByCode = Anchor::Offset(TEXT("ECVF_SetByCode"))
-        .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
-        .Last("mov r8d, 0x?000000")
-        .Or()
-        .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
-        .Last("mov r8d, 0x*")
-        .Optional()
-        .Imm();
-
-    Set(this, InValue, SetBy == ECVF_SetByCode && SetByCode > 0 ? (EConsoleVariableFlags)SetByCode : SetBy, 0);
+    Set(this, InValue, SetBy, 0);
 }
 
 void IConsoleVariable::Set(int32 InValue, EConsoleVariableFlags SetBy)
@@ -314,6 +353,9 @@ void IConsoleVariable::SetOnChangedCallback(const FConsoleVariableDelegate& Call
         .Or()
         .String(TEXT("Slate.EnableGlobalInvalidation"), "lea rdx, [0x*]; call [rax+0x*]; test rax, rax; jz 0x*; mov rcx, rax; mov r8, [rax]")
         .Find("call [r8+0x*]")
+        .Or()
+        .String(TEXT("Slate.EnableGlobalInvalidation"), "lea rdx, [0x*]; mov rcx, [rax]; mov *, [rcx+0x*]; mov rcx, rax; call *; mov *, rax; test rax, rax; jz 0x*; mov rcx, [rax]; lea rdx, [*]; mov [*], *; mov *, [rcx+0x*]")
+        .Find("mov *, [rcx+0x*]", 2)
         .Get();
 
     SetOnChangedCallback(this, Callback);

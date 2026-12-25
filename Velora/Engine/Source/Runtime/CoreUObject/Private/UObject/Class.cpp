@@ -184,6 +184,18 @@ int32 UStruct::GetPropertiesSize() const
         .Last("mov *, [r*+0x*]; ror *, 0x*")
         .Decoded()
         .Or()
+        .String(TEXT("STAT_AllocateObject"))
+        .Start()
+        .Find("movsx e*, word ptr [r*+0x*]; mov e*, 0x4; cmp e*, e*; cmovl e*, e*")
+        .Last("mov *, [r*+0x*]; xor *, 0x*")
+        .Decoded()
+        .Or()
+        .String(TEXT("STAT_AllocateObject"))
+        .Start()
+        .Find("movsx e*, word ptr [r*+0x*]; cmp e*, e*; cmovl e*, e*")
+        .Last("mov *, [r*+0x*]; ror *, 0x*")
+        .Decoded()
+        .Or()
         .If(FField::IsClassEncoded())
         .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
         .Find("sbb r*, 0xffffffffffffffff")
@@ -266,6 +278,19 @@ int32 UStruct::GetPropertiesSize() const
 
 int32 UStruct::GetMinAlignment() const
 {
+    static auto ShortMinAlignment = Anchor::Field<int16>(TEXT("UStruct::MinAlignment"))
+        .String(TEXT("STAT_AllocateObject"))
+        .Start()
+        .Find("movsx *, word ptr [r*+0x*]; *; cmp *, e*; cmovl *, e*")
+        .Or()
+        .String(TEXT("STAT_AllocateObject"))
+        .Start()
+        .Find("movsx *, word ptr [r*+0x*]; cmp *, e*; cmovl *, e*")
+        .Get();
+
+    if (ShortMinAlignment)
+        return ShortMinAlignment(this);
+
     static auto PackedAlignment = Anchor::Offset(TEXT("UStruct::MinAlignment"))
         .If(FField::IsClassEncoded())
         .Exec(TEXT("/Script/Engine.BlueprintInstancedStructLibrary:Reset"))
