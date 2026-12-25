@@ -150,6 +150,10 @@ UObject* UObjectBaseUtility::GetOutermost() const
         .Or()
         .Pattern("48 8B CF 48 8B DF FF 15 ? ? ? ? 48 8B CE 48 C1 E9 04")
         .Start()
+        .Or()
+        .String(TEXT("Object %s ExternalPackage is invalid: RF_HasExternalPackage is set, but ExternalPackage is nullptr."))
+        .Start()
+        .Is("push *")
         .Get();
 
     for (const UObjectBaseUtility* Top = this;; Top = Top->GetOuter())

@@ -49,6 +49,13 @@ UWorld* UObject::GetWorld() const
         .Find("call 0x*")
         .Target()
         .SlotIn(TEXT("/Script/FortniteGame.Default__FortGameSession"))
+        .Or()
+        .Exec(TEXT("/Script/Engine.GameplayStatics:GetGameMode"))
+        .Find("mov r8d, 0x1")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov rax, [rdx]")
+        .Find("* [rax+0x*]")
         .Get();
 
     return GetWorld(this);
@@ -132,6 +139,7 @@ void UObject::SetServerContext()
 {
     static auto CanCreateInCurrentContext = THook(TEXT("UObject::CanCreateInCurrentContext"), &UObject::CanCreateInCurrentContext)
         .If(!::Anchor::Exists().String(TEXT("Unable to spawn class '%s' due to client/server context.")).Last("call 0x*; test al, al").IsTarget("movaps xmm2, *; mov r8, rcx").Get())
+        .If(!::Anchor::Exists().String(TEXT("Unable to spawn class '%s' due to client/server context.")).Last("call 0x*; test al, al").Call().Has("bt eax, 0x1e; jb 0x*").Get())
         .String(TEXT("Unable to spawn class '%s' due to client/server context."))
         .Last("call 0x*; test al, al")
         .Or()
