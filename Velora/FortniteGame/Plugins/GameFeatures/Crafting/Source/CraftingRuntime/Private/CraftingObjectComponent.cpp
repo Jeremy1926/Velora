@@ -181,6 +181,14 @@ void UCraftingObjectComponent::PickupItemAndStartCrafting(AFortPlayerController*
         .Target()
         .Get();
 
+    static auto FindOrAddByHash = Anchor::Optional<uint8* (*)(void*, uint32, const FCraftingMultiKey*)>(TEXT("UCraftingObjectComponent::CraftingObjectServerStateData FindOrAddByHash"))
+        .If(!FindIdByHash)
+        .String("Overcrafted")
+        .Start()
+        .Find("add rcx, 0x*; lea r8, [rsp+0x*]; call 0x*")
+        .Call()
+        .Get();
+
     static auto CraftingObjectServerStateData = StaticClass()->FindPropertyByName(FName(TEXT("CraftingObjectServerStateData")));
     static auto KeyStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/CraftingRuntime.CraftingMultiKey"));
     static auto ServerStateStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/CraftingRuntime.CraftingObjectServerStateData"));
@@ -188,30 +196,35 @@ void UCraftingObjectComponent::PickupItemAndStartCrafting(AFortPlayerController*
     static auto PendingPickupCraftingFormula = ServerStateStruct ? ServerStateStruct->FindPropertyByName(FName(TEXT("PendingPickupCraftingFormula"))) : nullptr;
     static auto OnPickup = Pickup->GetClass()->FindPropertyByName(FName(TEXT("OnPickup")));
 
-    if (!FindIdByHash || !EmplaceByHash || !CraftingObjectServerStateData || !KeyStruct || !PendingPickupCraftingItem || !PendingPickupCraftingFormula || !OnPickup)
+    if ((!FindOrAddByHash && (!FindIdByHash || !EmplaceByHash)) || !CraftingObjectServerStateData || !KeyStruct || !PendingPickupCraftingItem || !PendingPickupCraftingFormula || !OnPickup)
         return;
 
     auto ServerStateMap = CraftingObjectServerStateData->ContainerPtrToValuePtr<uint8>(this);
     auto KeyHash = (uint32)Key.Key;
-    auto ElementId = FindIdByHash(ServerStateMap, KeyHash, &Key);
+    auto ServerState = FindOrAddByHash ? FindOrAddByHash(ServerStateMap, KeyHash, &Key) : nullptr;
 
-    if (ElementId == -1)
+    if (!FindOrAddByHash)
     {
-        const FCraftingMultiKey* KeyInitializer = &Key;
-        EmplaceByHash(ServerStateMap, &ElementId, KeyHash, &KeyInitializer, nullptr);
+        auto ElementId = FindIdByHash(ServerStateMap, KeyHash, &Key);
+
+        if (ElementId == -1)
+        {
+            const FCraftingMultiKey* KeyInitializer = &Key;
+            EmplaceByHash(ServerStateMap, &ElementId, KeyHash, &KeyInitializer, nullptr);
+        }
+
+        if (ElementId < 0)
+            return;
+
+        const int32 KeyAlignment = KeyStruct->GetMinAlignment();
+        const int32 ValueAlignment = ServerStateStruct->GetMinAlignment();
+        const int32 PairAlignment = ValueAlignment > KeyAlignment ? ValueAlignment : KeyAlignment;
+        const int32 ElementAlignment = PairAlignment > (int32)alignof(int32) ? PairAlignment : (int32)alignof(int32);
+        const int32 ValueOffset = (KeyStruct->GetPropertiesSize() + ValueAlignment - 1) & ~(ValueAlignment - 1);
+        const int32 PairSize = (ValueOffset + ServerStateStruct->GetPropertiesSize() + PairAlignment - 1) & ~(PairAlignment - 1);
+        const int32 ElementSize = (PairSize + (int32)sizeof(FSetElementId) + (int32)sizeof(int32) + ElementAlignment - 1) & ~(ElementAlignment - 1);
+        ServerState = *(uint8**)ServerStateMap + ElementId * ElementSize + ValueOffset;
     }
-
-    if (ElementId < 0)
-        return;
-
-    const int32 KeyAlignment = KeyStruct->GetMinAlignment();
-    const int32 ValueAlignment = ServerStateStruct->GetMinAlignment();
-    const int32 PairAlignment = ValueAlignment > KeyAlignment ? ValueAlignment : KeyAlignment;
-    const int32 ElementAlignment = PairAlignment > (int32)alignof(int32) ? PairAlignment : (int32)alignof(int32);
-    const int32 ValueOffset = (KeyStruct->GetPropertiesSize() + ValueAlignment - 1) & ~(ValueAlignment - 1);
-    const int32 PairSize = (ValueOffset + ServerStateStruct->GetPropertiesSize() + PairAlignment - 1) & ~(PairAlignment - 1);
-    const int32 ElementSize = (PairSize + (int32)sizeof(FSetElementId) + (int32)sizeof(int32) + ElementAlignment - 1) & ~(ElementAlignment - 1);
-    auto ServerState = *(uint8**)ServerStateMap + ElementId * ElementSize + ValueOffset;
 
     *PendingPickupCraftingItem->ContainerPtrToValuePtr<AFortPickup*>(ServerState) = Pickup;
     *PendingPickupCraftingFormula->ContainerPtrToValuePtr<FName>(ServerState) = FormulaRow;
