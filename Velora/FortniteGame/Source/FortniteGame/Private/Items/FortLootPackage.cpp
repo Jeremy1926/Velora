@@ -6,8 +6,10 @@
 #include "Items/FortItemDefinition.h"
 #include "Items/FortWorldItemDefinition.h"
 #include "Weapons/FortWeaponModItemDefinition.h"
+#include "Athena/FortGameStateAthena.h"
 #include "Engine/GameEngine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "FortGameData.h"
 #include "FortniteGame.h"
 #include "Logging/LogMacros.h"
@@ -66,6 +68,13 @@ FName FFortLootPackageData::GetRequiredTag() const
     return (RequiredLootGroupTag ? RequiredLootGroupTag : RequiredTag)->GetPropertyValue_InContainer<FName>(this);
 }
 
+FGameplayTag FFortLootPackageData::GetRequiredLootGroupTag() const
+{
+    static auto RequiredLootGroupTag = StaticStruct()->FindPropertyByName(FName(TEXT("RequiredLootGroupTag")));
+
+    return RequiredLootGroupTag ? RequiredLootGroupTag->GetPropertyValue_InContainer<FGameplayTag>(this) : FGameplayTag();
+}
+
 const FString& FFortLootPackageData::GetLootPackageCall() const
 {
     static auto LootPackageCall = StaticStruct()->FindPropertyByName(FName(TEXT("LootPackageCall")));
@@ -94,12 +103,19 @@ int32 FFortLootPackageData::GetMaxWorldLevel() const
     return *MaxWorldLevel->ContainerPtrToValuePtr<int32>(this);
 }
 
-static bool PackageMeetsCriteria(const FFortLootPackageData& LootPackageData, FName LootPackageName, int32 LootPackageCategory, const FGameplayTagContainer& GameplayTags, int32 WorldLevel)
+static bool PackageMeetsCriteria(const FFortLootPackageData& LootPackageData, FName LootPackageName, int32 LootPackageCategory, const FGameplayTagContainer& GameplayTags, const FGameplayTagContainer* RolledLootGroupTags, int32 WorldLevel)
 {
     if (LootPackageName != LootPackageData.GetLootPackageID() || (LootPackageCategory != -1 && LootPackageData.GetLootPackageCategory() != LootPackageCategory))
         return false;
 
-    if (LootPackageData.GetRequiredTag() != NAME_None)
+    if (RolledLootGroupTags)
+    {
+        const FGameplayTag RequiredLootGroupTag = LootPackageData.GetRequiredLootGroupTag();
+
+        if (RequiredLootGroupTag.IsValid() && !RolledLootGroupTags->GetGameplayTagArray().Contains(RequiredLootGroupTag))
+            return false;
+    }
+    else if (LootPackageData.GetRequiredTag() != NAME_None)
     {
         if (!GameplayTags.HasTag(FGameplayTag::RequestGameplayTag(LootPackageData.GetRequiredTag())))
             return false;
@@ -200,10 +216,12 @@ void UFortLootPackage::PickLootDropsFromLootPackage(TArray<FFortItemEntry>& OutL
 {
     TArray<TPair<FName, FFortLootPackageData*>> LootPackages;
     float TotalWeight = 0.0f;
+    auto GameState = Cast<AFortGameStateAthena>(static_cast<UGameEngine*>(GEngine)->GetGameInstance()->GetWorld()->GetGameState());
+    auto RolledLootGroupTags = GameState ? GameState->GetRolledLootGroupTags() : nullptr;
 
     UFortGameData::Get()->FindLootPackageDataByPredicate(LootPackages, TotalWeight, [&](const FFortLootPackageData& LootPackageData)
     {
-        return PackageMeetsCriteria(LootPackageData, LootPackageName, LootPackageCategory, GameplayTags, WorldLevel);
+        return PackageMeetsCriteria(LootPackageData, LootPackageName, LootPackageCategory, GameplayTags, RolledLootGroupTags, WorldLevel);
     });
 
     if (TotalWeight == 0.0f)

@@ -19,6 +19,13 @@ UScriptStruct* FFortGameFeatureLootTableData::StaticStruct()
     return Struct;
 }
 
+bool FFortGameFeatureLootTableData::HasLootGroupData()
+{
+    static auto LootGroupData = StaticStruct() ? StaticStruct()->FindPropertyByName(FName(TEXT("LootGroupData"))) : nullptr;
+
+    return LootGroupData != nullptr;
+}
+
 const TSoftObjectPtr<UDataTable>& FFortGameFeatureLootTableData::GetLootTierData() const
 {
     static auto LootTierData = StaticStruct()->FindPropertyByName(FName(TEXT("LootTierData")));

@@ -23,6 +23,8 @@ struct FFortLootPackageData : public FTableRowBase
 
     FName GetRequiredTag() const;
 
+    FGameplayTag GetRequiredLootGroupTag() const;
+
     const FString& GetLootPackageCall() const;
 
     const TAssetPtr<UFortItemDefinition>& GetItemDefinition() const;

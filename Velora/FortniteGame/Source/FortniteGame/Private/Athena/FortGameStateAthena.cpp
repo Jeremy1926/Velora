@@ -11,6 +11,7 @@
 #include "Building/BuildingItemWeaponUpgradeActor.h"
 #include "FortAthenaLivingWorldManager.h"
 #include "FortAthenaLivingWorldVolume.h"
+#include "FortGameFeatureData.h"
 #include "Online/FortPlaylistManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/IConsoleManager.h"
@@ -743,6 +744,13 @@ FGameplayTagContainer AFortGameStateAthena::GetAthenaPlaylistContextTags() const
         GetAthenaPlaylistContextTags(this, &PlaylistContextTags);
 
     return PlaylistContextTags;
+}
+
+const FGameplayTagContainer* AFortGameStateAthena::GetRolledLootGroupTags() const
+{
+    static auto RolledLootGroupTags = FFortGameFeatureLootTableData::HasLootGroupData() ? GetClass()->FindPropertyByName(FName(TEXT("RolledLootGroupTags"))) : nullptr;
+
+    return RolledLootGroupTags ? RolledLootGroupTags->ContainerPtrToValuePtr<FGameplayTagContainer>(this) : nullptr;
 }
 
 FMulticastScriptDelegate& AFortGameStateAthena::GetOnCurrentPlaylistLoaded()

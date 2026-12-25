@@ -131,6 +131,8 @@ public:
 
     FGameplayTagContainer GetAthenaPlaylistContextTags() const;
 
+    const FGameplayTagContainer* GetRolledLootGroupTags() const;
+
     FMulticastScriptDelegate& GetOnCurrentPlaylistLoaded();
 
     FMulticastScriptDelegate* GetGamePhaseStepChanged();

@@ -13,6 +13,8 @@ struct FFortGameFeatureLootTableData
 {
     static UScriptStruct* StaticStruct();
 
+    static bool HasLootGroupData();
+
     const TSoftObjectPtr<UDataTable>& GetLootTierData() const;
 
     const TSoftObjectPtr<UDataTable>& GetLootPackageData() const;
