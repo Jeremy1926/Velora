@@ -3269,7 +3269,12 @@ int32 UFortAthenaLivingWorldManager::GetCategoryActorBudget(FFortAthenaLivingWor
 
     ((int32* (*)(UFortAthenaLivingWorldManager*, int32*, FFortAthenaLivingWorldCategory*, FCategoryRuntime*))NativeGetCategoryActorBudget)(this, &ActorBudget, Category, CategoryRuntime);
 
-    return ActorBudget < 0 ? 0x7FFFFFFF : ActorBudget;
+    if (ActorBudget >= 0)
+        return ActorBudget;
+
+    auto Config = GetConfig();
+
+    return Config ? FMath::Max(0, (int32)Config->GetMaxActorCount().GetValueAtLevel(0.0f) - GetTotalActorCount()) : 0;
 }
 
 int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryEventInstanceBudget())(FFortAthenaLivingWorldCategory*, FCategoryRuntime*)
