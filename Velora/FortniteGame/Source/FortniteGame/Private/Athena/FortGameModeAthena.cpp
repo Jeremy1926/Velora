@@ -1112,6 +1112,10 @@ void AFortGameModeAthena::OnGivenMatchAssignment(const TMap<FString, FString>& M
             "mov [rsp+0x8], rbx; push rdi; *; cmp byte ptr [rcx+%x], 0x3; mov rbx, rcx; mov dil, r8b; jnz *; test rdx, rdx; jz *; mov dl, 0x5",
             "mov [rsp+0x8], rbx; push rdi; *; cmp byte ptr [rcx+%x], 0x3; mov rbx, rcx; mov dil, r8b; jnz *; test rdx, rdx; jz *; movss xmm2, *; mov dl, 0x5")
         .Or()
+        .String("Destroyed_GivePickupTo")
+        .Start()
+        .SlotIn(TEXT("/Script/FortniteGame.Default__FortPickup"))
+        .Or()
         .FieldVirtualAny(TEXT("/Script/FortniteGame.Default__FortPickup"), ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.Actor")))->FindPropertyByName(FName(TEXT("Role"))),
             "mov [rsp+0x8], rbx; push rdi; sub rsp, 0x20; cmp byte ptr [rcx+%x], 0x3; mov rbx, rcx; mov dil, r8b; jnz *; test rdx, rdx; jz *")
         .Or()
@@ -1242,20 +1246,20 @@ void AFortGameModeAthena::OnGivenMatchAssignment(const TMap<FString, FString>& M
         .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"));
 
     static auto AttemptSpawnResources = THook(TEXT("ABuildingSMActor::AttemptSpawnResources"), (void (ABuildingSMActor::*)(AFortPawn*, float, bool))&ABuildingSMActor::AttemptSpawnResources)
-        .If(!StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")))
+        .If(!StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) && !StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingAttemptSpawnResourcesParams")))
         .String("OwnedBuildingDamaged")
         .Find("call [*+0x*]", 2)
         .LogSlot(TEXT("ABuildingSMActor::AttemptSpawnResources"))
         .InChildVTablesCounted(ABuildingSMActor::StaticClass());
 
     static auto AttemptSpawnResourcesParams = THook(TEXT("ABuildingSMActor::AttemptSpawnResources"), (void (ABuildingSMActor::*)(const FBuildingSMActorAttemptSpawnResourcesParams&))&ABuildingSMActor::AttemptSpawnResources)
-        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) != nullptr)
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) || StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingAttemptSpawnResourcesParams")))
         .String("OwnedBuildingDamaged")
         .Find("mov [r*-0x*], al")
         .Find("call [*+0x*]")
         .LogSlot(TEXT("ABuildingSMActor::AttemptSpawnResources"))
         .Or()
-        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) != nullptr)
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) || StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingAttemptSpawnResourcesParams")))
         .String("OwnedBuildingDamaged")
         .Find("call [*+0x*]", 2)
         .LogSlot(TEXT("ABuildingSMActor::AttemptSpawnResources"))
