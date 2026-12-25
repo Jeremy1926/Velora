@@ -2,6 +2,7 @@
 #include "GameFeaturesSubsystem.h"
 #include "Containers/Map.h"
 #include "Containers/UnrealString.h"
+#include "Engine/Engine.h"
 #include "Templates/TypeCompatibleBytes.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
@@ -49,7 +50,48 @@ UGameFeaturesSubsystem* UGameFeaturesSubsystem::Get()
         .Is("mov [rsp+0x10], rbx; mov [rsp+0x18], rbp; mov [rsp+0x20], rsi; push rdi; push r14; push r15; sub rsp, 0x20; mov rbp, [0x*]; sub rbp, *")
         .Get();
 
-    return Get ? Get() : nullptr;
+    if (Get)
+        return Get();
+
+    static auto SubsystemCollection = Anchor::Offset(TEXT("UEngine::EngineSubsystemCollection"))
+        .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetEngineSubsystem"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("add rdi, 0x*")
+        .Or()
+        .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetEngineSubsystem"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("mov ecx, 0x*; add rcx, [0x*]")
+        .Optional()
+        .Get();
+
+    static auto GetSubsystemInternal = Anchor::Optional<UObject* (*)(void*, UClass*)>(TEXT("FSubsystemCollectionBase::GetSubsystemInternal"))
+        .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetEngineSubsystem"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("add rdi, 0x*; mov rcx, rdi; call 0x*")
+        .Call()
+        .Get();
+
+    static auto GetSubsystemByAddress = Anchor::Optional<UObject* (*)(void*, UClass* const*)>(TEXT("TSubsystemCollection::GetSubsystem"))
+        .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetEngineSubsystem"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("add rdi, 0x*; lea rdx, [rsp+0x*]; mov rcx, rdi; call 0x*")
+        .Call()
+        .Or()
+        .Exec(TEXT("/Script/Engine.SubsystemBlueprintLibrary:GetEngineSubsystem"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("add rcx, [0x*]; lea rdx, [rsp+0x*]; mov [rdx], rax; call 0x*")
+        .Call()
+        .Get();
+
+    static auto SubsystemClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameFeatures.GameFeaturesSubsystem"));
+
+    if (!GEngine || !SubsystemClass || SubsystemCollection <= 0)
+        return nullptr;
+
+    if (GetSubsystemInternal)
+        return (UGameFeaturesSubsystem*)GetSubsystemInternal((uint8*)GEngine + SubsystemCollection, SubsystemClass);
+
+    return GetSubsystemByAddress ? (UGameFeaturesSubsystem*)GetSubsystemByAddress((uint8*)GEngine + SubsystemCollection, &SubsystemClass) : nullptr;
 }
 
 void UGameFeaturesSubsystem::GetGameFeatureDataForActivePlugins(TArray<const UGameFeatureData*>& OutActivePluginFeatureDatas)
@@ -113,6 +155,11 @@ void UGameFeaturesSubsystem::GetGameFeatureDataForActivePlugins(TArray<const UGa
         .Find("call 0x*; mov rcx, rax; lea rdx, [rbp+0x*]; call 0x*; movsxd rax, dword ptr [rbp-0x*]")
         .Call(2)
         .Find("cmp dword ptr [*+0x*], 0x*")
+        .Or()
+        .String(TEXT("Game feature state machine skipping update for %s in ::UpdateStateMachine. Current State: %s"))
+        .Start()
+        .Is("push r15; push r14; push r13; push r12; push rsi; push rdi; push rbp; push rbx; sub rsp, 0x*")
+        .Find("mov ?l, [r?x+0x*]")
         .Disp();
 
     static auto Active = (int32)Anchor::Offset(TEXT("EGameFeaturePluginState::Active"))
@@ -174,6 +221,11 @@ void UGameFeaturesSubsystem::GetGameFeatureDataForActivePlugins(TArray<const UGa
         .Find("call 0x*; mov rcx, rax; lea rdx, [rbp+0x*]; call 0x*; movsxd rax, dword ptr [rbp-0x*]")
         .Call(2)
         .Find("cmp dword ptr [*+0x*], 0x*")
+        .Or()
+        .String(TEXT("Game feature state %s transitioning to itself. GameFeature: %s"))
+        .Find("mov edx, *; call 0x*")
+        .Call()
+        .Find("cmp dl, 0x*; jnbe 0x*")
         .Imm();
 
     static auto bByteState = Anchor::Exists()
@@ -217,9 +269,14 @@ void UGameFeaturesSubsystem::GetGameFeatureDataForActivePlugins(TArray<const UGa
         .Find("call 0x*")
         .Target()
         .Find("cmp byte ptr [rcx+0x*], 0x*")
+        .Or()
+        .String(TEXT("Game feature state machine skipping update for %s in ::UpdateStateMachine. Current State: %s"))
+        .Start()
+        .Is("push r15; push r14; push r13; push r12; push rsi; push rdi; push rbp; push rbx; sub rsp, 0x*")
+        .Find("mov ?l, [r?x+0x*]")
         .Get();
 
-    static auto GameFeatureData = (int32)Anchor::Offset(TEXT("UGameFeaturePluginStateMachine::StateProperties.GameFeatureData"))
+    static auto GameFeatureData =(int32)Anchor::Offset(TEXT("UGameFeaturePluginStateMachine::StateProperties.GameFeatureData"))
         .String(TEXT(" - Adding preload object: '%s'"))
         .Caller()
         .Find("call 0x*; mov rcx, rax; lea rdx, [*]; call 0x*; mov rsi, [*]")
@@ -331,10 +388,18 @@ void UGameFeaturesSubsystem::GetGameFeatureDataForActivePlugins(TArray<const UGa
         .Find("jz 0x*")
         .Target()
         .Find("mov *, [*+0x*]")
+        .Optional()
         .Disp();
 
     static auto GameFeaturePluginStateMachines = GetClass()->FindPropertyByName(FName(TEXT("GameFeaturePluginStateMachines")));
     static auto GameFeaturePluginIdentifier = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameFeatures.GameFeaturePluginIdentifier"));
+    static auto GameFeaturePluginStateMachine = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameFeatures.GameFeaturePluginStateMachine"));
+    static auto GameFeaturePluginStateMachineProperties = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameFeatures.GameFeaturePluginStateMachineProperties"));
+    static auto StateProperties = GameFeaturePluginStateMachine ? GameFeaturePluginStateMachine->FindPropertyByName(FName(TEXT("StateProperties"))) : nullptr;
+    static auto StateGameFeatureData = GameFeaturePluginStateMachineProperties ? GameFeaturePluginStateMachineProperties->FindPropertyByName(FName(TEXT("GameFeatureData"))) : nullptr;
+
+    if (GameFeatureData <= 0 && StateProperties && StateGameFeatureData)
+        GameFeatureData = StateProperties->GetOffset_ForInternal() + StateGameFeatureData->GetOffset_ForInternal();
 
     if (CurrentState <= 0 || GameFeatureData <= 0 || !GameFeaturePluginStateMachines || (GameFeaturePluginIdentifier && GameFeaturePluginIdentifier->GetPropertiesSize() != sizeof(TAlignedBytes<0x28, 8>)))
         return;
@@ -351,6 +416,11 @@ void UGameFeaturesSubsystem::GetGameFeatureDataForActivePlugins(TArray<const UGa
     if (GameFeaturePluginIdentifier && ((UMapProperty*)GameFeaturePluginStateMachines)->GetKeyProp()->GetSize() == sizeof(TAlignedBytes<0x28, 8>))
     {
         for (auto& StateMachinePair : *GameFeaturePluginStateMachines->ContainerPtrToValuePtr<TMap<TAlignedBytes<0x28, 8>, UObject*>>(this))
+            AddActivePlugin(StateMachinePair.Value);
+    }
+    else if (((UMapProperty*)GameFeaturePluginStateMachines)->GetKeyProp()->GetSize() == sizeof(int64))
+    {
+        for (auto& StateMachinePair : *GameFeaturePluginStateMachines->ContainerPtrToValuePtr<TMap<int64, UObject*>>(this))
             AddActivePlugin(StateMachinePair.Value);
     }
     else
