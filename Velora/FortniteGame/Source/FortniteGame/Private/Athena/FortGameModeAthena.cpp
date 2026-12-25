@@ -715,6 +715,10 @@ APawn* AFortGameModeAthena::SpawnDefaultPawnFor_Implementation(AController* NewP
                 UFortKismetLibrary::EquipFortAbilitySet(AbilitySystemInterfaceActor, AbilitySet, nullptr);
             }
         }
+        else if (bInitializeGameplay)
+        {
+            UE_LOG(LogVelora, Warning, TEXT("No player ability set for %s, PlayerAbilitySetBR is empty on %s and in the game data"), *PlayerController->GetName(), *PlayerController->GetClass()->GetName());
+        }
 
         static auto bPersistentGameplayEffects = Anchor::Exists()
             .String(TEXT("STAT_Fort_GameStateZoneApplyingPersistentEffects"))
