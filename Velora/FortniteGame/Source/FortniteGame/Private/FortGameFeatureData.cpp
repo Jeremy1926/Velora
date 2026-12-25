@@ -5,6 +5,7 @@
 #include "Athena/FortGameStateAthena.h"
 #include "Engine/DataTable.h"
 #include "Engine/World.h"
+#include "Items/FortLootPackage.h"
 #include "Containers/Set.h"
 #include "Math/UnrealMathUtility.h"
 #include "Templates/Casts.h"
@@ -38,6 +39,13 @@ const TSoftObjectPtr<UDataTable>& FFortGameFeatureLootTableData::GetLootPackageD
     static auto LootPackageData = StaticStruct()->FindPropertyByName(FName(TEXT("LootPackageData")));
 
     return *LootPackageData->ContainerPtrToValuePtr<TSoftObjectPtr<UDataTable>>(this);
+}
+
+const TArray<TSoftObjectPtr<UFortLootGroupWeightedRollingData>>* FFortGameFeatureLootTableData::GetLootGroupData() const
+{
+    static auto LootGroupData = StaticStruct()->FindPropertyByName(FName(TEXT("LootGroupData")));
+
+    return LootGroupData ? LootGroupData->ContainerPtrToValuePtr<TArray<TSoftObjectPtr<UFortLootGroupWeightedRollingData>>>(this) : nullptr;
 }
 
 UScriptStruct* FFortGameFeatureDataBaseDataTableOverrides::StaticStruct()
@@ -175,6 +183,36 @@ void UFortGameFeatureData::GetLootPackageDataForPlaylist(const FGameplayTagConta
 
     if (!bFoundOverride && !GetDefaultLootTableData().GetLootPackageData().IsNull())
         AddLootTable(GetDefaultLootTableData().GetLootPackageData());
+}
+
+void UFortGameFeatureData::GetLootGroupDataForPlaylist(const FGameplayTagContainer& PlaylistTags, TArray<UFortLootGroupWeightedRollingData*>& OutLootGroupDatas) const
+{
+    auto AddLootGroupData = [&OutLootGroupDatas](const FFortGameFeatureLootTableData& LootTableData)
+    {
+        auto LootGroupDatas = LootTableData.GetLootGroupData();
+
+        if (!LootGroupDatas || LootGroupDatas->Num() == 0)
+            return false;
+
+        for (auto& LootGroupData : *LootGroupDatas)
+        {
+            if (auto LoadedLootGroupData = LootGroupData.LoadSynchronous())
+                OutLootGroupDatas.AddUnique(LoadedLootGroupData);
+        }
+
+        return true;
+    };
+
+    bool bFoundOverride = false;
+
+    for (auto& PlaylistOverride : GetPlaylistOverrideLootTableData())
+    {
+        if (PlaylistTags.GetGameplayTagArray().Contains(PlaylistOverride.Key) && AddLootGroupData(*PlaylistOverride.Value))
+            bFoundOverride = true;
+    }
+
+    if (!bFoundOverride)
+        AddLootGroupData(GetDefaultLootTableData());
 }
 
 const TRuntimeSizedArray<FFortGameFeatureDataBaseDataTableOverrides>* UFortGameFeatureData::GetPlaylistBaseDataTableOverrides() const

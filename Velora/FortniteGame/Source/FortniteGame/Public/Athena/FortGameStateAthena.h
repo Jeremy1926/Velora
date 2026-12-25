@@ -135,6 +135,8 @@ public:
 
     const FGameplayTagContainer* GetRolledLootGroupTags() const;
 
+    void RollLootGroups();
+
     FMulticastScriptDelegate& GetOnCurrentPlaylistLoaded();
 
     FMulticastScriptDelegate* GetGamePhaseStepChanged();

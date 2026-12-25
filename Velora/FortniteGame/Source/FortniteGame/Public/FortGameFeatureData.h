@@ -7,6 +7,7 @@
 #include "UObject/SoftObjectPtr.h"
 
 class UDataTable;
+class UFortLootGroupWeightedRollingData;
 class UScriptStruct;
 
 struct FFortGameFeatureLootTableData
@@ -18,6 +19,8 @@ struct FFortGameFeatureLootTableData
     const TSoftObjectPtr<UDataTable>& GetLootTierData() const;
 
     const TSoftObjectPtr<UDataTable>& GetLootPackageData() const;
+
+    const TArray<TSoftObjectPtr<UFortLootGroupWeightedRollingData>>* GetLootGroupData() const;
 };
 
 struct FFortGameFeatureDataBaseDataTableOverrides
@@ -43,6 +46,8 @@ public:
     void GetLootTierDataForPlaylist(const FGameplayTagContainer& PlaylistTags, TArray<TSoftObjectPtr<UDataTable>>& InOutLootTierDatas) const;
 
     void GetLootPackageDataForPlaylist(const FGameplayTagContainer& PlaylistTags, TArray<TSoftObjectPtr<UDataTable>>& OutLootPackageDatas) const;
+
+    void GetLootGroupDataForPlaylist(const FGameplayTagContainer& PlaylistTags, TArray<UFortLootGroupWeightedRollingData*>& OutLootGroupDatas) const;
 
     const TRuntimeSizedArray<FFortGameFeatureDataBaseDataTableOverrides>* GetPlaylistBaseDataTableOverrides() const;
 

@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "GameDataBR.h"
 #include "FortAssetManager.h"
+#include "Items/FortLootPackage.h"
 #include "UObject/UnrealType.h"
 #include "UObject/Class.h"
 #include "UObject/SoftObjectPtr.h"
@@ -62,6 +63,13 @@ UObject* UGameDataBR::GetFortWeaponPickupSpawnAmmoData() const
     static auto FortWeaponPickupSpawnAmmoData = GetClass()->FindPropertyByName(FName(TEXT("FortWeaponPickupSpawnAmmoData")));
 
     return FortWeaponPickupSpawnAmmoData ? FortWeaponPickupSpawnAmmoData->ContainerPtrToValuePtr<TSoftObjectPtr<UObject>>(this)->LoadSynchronous() : nullptr;
+}
+
+UFortLootGroupWeightedRollingData* UGameDataBR::GetDefaultLootGroupData() const
+{
+    static auto DefaultLootGroupData = GetClass()->FindPropertyByName(FName(TEXT("DefaultLootGroupData")));
+
+    return DefaultLootGroupData ? DefaultLootGroupData->ContainerPtrToValuePtr<TSoftObjectPtr<UFortLootGroupWeightedRollingData>>(this)->LoadSynchronous() : nullptr;
 }
 
 const TArray<TAssetPtr<UDataTable>>& UGameDataBR::GetLootTierDataTablesBR() const

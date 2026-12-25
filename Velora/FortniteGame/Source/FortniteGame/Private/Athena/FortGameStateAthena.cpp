@@ -12,6 +12,8 @@
 #include "FortAthenaLivingWorldManager.h"
 #include "FortAthenaLivingWorldVolume.h"
 #include "FortGameFeatureData.h"
+#include "GameDataBR.h"
+#include "Items/FortLootPackage.h"
 #include "Online/FortPlaylistManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/IConsoleManager.h"
@@ -636,6 +638,8 @@ void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
             GameMode->PerformAsyncLoadForGameFeatureLootData();
     }
 
+    RollLootGroups();
+
     Original();
 
     if (UFortAthenaLivingWorldManager::HasEventRuntimes())
@@ -769,6 +773,32 @@ const FGameplayTagContainer* AFortGameStateAthena::GetRolledLootGroupTags() cons
     static auto RolledLootGroupTags = FFortGameFeatureLootTableData::HasLootGroupData() ? GetClass()->FindPropertyByName(FName(TEXT("RolledLootGroupTags"))) : nullptr;
 
     return RolledLootGroupTags ? RolledLootGroupTags->ContainerPtrToValuePtr<FGameplayTagContainer>(this) : nullptr;
+}
+
+void AFortGameStateAthena::RollLootGroups()
+{
+    auto RolledLootGroupTags = (FGameplayTagContainer*)GetRolledLootGroupTags();
+
+    if (!RolledLootGroupTags || !HasAuthority() || RolledLootGroupTags->GetGameplayTagArray().Num() > 0)
+        return;
+
+    TArray<UFortLootGroupWeightedRollingData*> LootGroupDatas;
+
+    if (auto DefaultLootGroupData = UGameDataBR::Get()->GetDefaultLootGroupData())
+        LootGroupDatas.Add(DefaultLootGroupData);
+
+    const FGameplayTagContainer PlaylistTags = GetAthenaPlaylistContextTags();
+    TArray<UFortGameFeatureData*> GameFeatureDatas;
+    UFortGameFeatureData::GetActiveGameFeatureDatas(GameFeatureDatas);
+
+    for (auto GameFeatureData : GameFeatureDatas)
+    {
+        if (GameFeatureData)
+            GameFeatureData->GetLootGroupDataForPlaylist(PlaylistTags, LootGroupDatas);
+    }
+
+    for (auto LootGroupData : LootGroupDatas)
+        LootGroupData->RollLootGroups(*RolledLootGroupTags);
 }
 
 FMulticastScriptDelegate& AFortGameStateAthena::GetOnCurrentPlaylistLoaded()

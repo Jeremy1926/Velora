@@ -12,12 +12,14 @@
 #include "Engine/World.h"
 #include "FortGameData.h"
 #include "FortniteGame.h"
+#include "GameplayEffectTypes.h"
 #include "Logging/LogMacros.h"
 #include "Math/UnrealMathUtility.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
+#include "Scanner.h"
 
 UScriptStruct* FFortLootPackageData::StaticStruct()
 {
@@ -101,6 +103,97 @@ int32 FFortLootPackageData::GetMaxWorldLevel() const
     static auto MaxWorldLevel = StaticStruct()->FindPropertyByName(FName(TEXT("MaxWorldLevel")));
 
     return *MaxWorldLevel->ContainerPtrToValuePtr<int32>(this);
+}
+
+UScriptStruct* FFortLootGroupWeightData::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortLootGroupWeightData"));
+
+    return Struct;
+}
+
+int32 FFortLootGroupWeightData::GetTypeSize()
+{
+    return StaticStruct()->GetPropertiesSize();
+}
+
+float FFortLootGroupWeightData::GetWeight() const
+{
+    static auto Weight = StaticStruct()->FindPropertyByName(FName(TEXT("Weight")));
+
+    return Weight->ContainerPtrToValuePtr<FScalableFloat>(this)->GetValueAtLevel(0.0f);
+}
+
+FGameplayTag FFortLootGroupWeightData::GetLootRowRequiredTag() const
+{
+    static auto LootRowRequiredTag = StaticStruct()->FindPropertyByName(FName(TEXT("LootRowRequiredTag")));
+
+    return LootRowRequiredTag->GetPropertyValue_InContainer<FGameplayTag>(this);
+}
+
+UClass* UFortLootGroupWeightedRollingData::StaticClass()
+{
+    static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortLootGroupWeightedRollingData"));
+
+    return Class;
+}
+
+const FScalableFloat& UFortLootGroupWeightedRollingData::GetMinGroupsToPick() const
+{
+    static auto MinGroupsToPick = StaticClass()->FindPropertyByName(FName(TEXT("MinGroupsToPick")));
+
+    return *MinGroupsToPick->ContainerPtrToValuePtr<FScalableFloat>(this);
+}
+
+const FScalableFloat& UFortLootGroupWeightedRollingData::GetMaxGroupsToPick() const
+{
+    static auto MaxGroupsToPick = StaticClass()->FindPropertyByName(FName(TEXT("MaxGroupsToPick")));
+
+    return *MaxGroupsToPick->ContainerPtrToValuePtr<FScalableFloat>(this);
+}
+
+const TRuntimeSizedArray<FFortLootGroupWeightData>& UFortLootGroupWeightedRollingData::GetLootGroupWeightData() const
+{
+    static auto LootGroupWeightData = StaticClass()->FindPropertyByName(FName(TEXT("LootGroupWeightData")));
+
+    return *LootGroupWeightData->ContainerPtrToValuePtr<TRuntimeSizedArray<FFortLootGroupWeightData>>(this);
+}
+
+void UFortLootGroupWeightedRollingData::RollLootGroups(FGameplayTagContainer& OutLootGroupTags) const
+{
+    TArray<TPair<FGameplayTag, float>> LootGroups;
+    float TotalWeight = 0.0f;
+
+    for (auto& LootGroup : GetLootGroupWeightData())
+    {
+        const float Weight = LootGroup.GetWeight();
+
+        if (Weight <= 0.0f || !LootGroup.GetLootRowRequiredTag().IsValid())
+            continue;
+
+        LootGroups.Add({ LootGroup.GetLootRowRequiredTag(), Weight });
+        TotalWeight += Weight;
+    }
+
+    const int32 NumGroupsToPick = FMath::RandRange((int32)GetMinGroupsToPick().GetValueAtLevel(0.0f), (int32)GetMaxGroupsToPick().GetValueAtLevel(0.0f));
+    int32 NumGroupsPicked = 0;
+
+    for (; NumGroupsPicked < NumGroupsToPick && LootGroups.Num() > 0; ++NumGroupsPicked)
+    {
+        float RandomWeight = FMath::FRand() * TotalWeight;
+        int32 Index = 0;
+
+        while (Index < LootGroups.Num() - 1 && RandomWeight > LootGroups[Index].Value)
+            RandomWeight -= LootGroups[Index++].Value;
+
+        UE_LOG(LogVelora, Log, TEXT("Loot group %s"), *LootGroups[Index].Key.ToString());
+
+        OutLootGroupTags.AddTag(LootGroups[Index].Key);
+        TotalWeight -= LootGroups[Index].Value;
+        LootGroups.RemoveAt(Index);
+    }
+
+    UE_LOG(LogVelora, Log, TEXT("Rolled %d of %d loot groups from %s"), NumGroupsPicked, GetLootGroupWeightData().Num(), *GetName());
 }
 
 static bool PackageMeetsCriteria(const FFortLootPackageData& LootPackageData, FName LootPackageName, int32 LootPackageCategory, const FGameplayTagContainer& GameplayTags, const FGameplayTagContainer* RolledLootGroupTags, int32 WorldLevel)

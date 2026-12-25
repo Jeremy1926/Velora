@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Engine/DataAsset.h"
 #include "Engine/DataTable.h"
 #include "Containers/Array.h"
 #include "Containers/UnrealString.h"
@@ -8,6 +9,7 @@
 
 class UFortItemDefinition;
 struct FFortItemEntry;
+struct FScalableFloat;
 
 struct FFortLootPackageData : public FTableRowBase
 {
@@ -32,6 +34,31 @@ struct FFortLootPackageData : public FTableRowBase
     int32 GetMinWorldLevel() const;
 
     int32 GetMaxWorldLevel() const;
+};
+
+struct FFortLootGroupWeightData
+{
+    static UScriptStruct* StaticStruct();
+
+    static int32 GetTypeSize();
+
+    float GetWeight() const;
+
+    FGameplayTag GetLootRowRequiredTag() const;
+};
+
+class UFortLootGroupWeightedRollingData : public UDataAsset
+{
+public:
+    static UClass* StaticClass();
+
+    const FScalableFloat& GetMinGroupsToPick() const;
+
+    const FScalableFloat& GetMaxGroupsToPick() const;
+
+    const TRuntimeSizedArray<FFortLootGroupWeightData>& GetLootGroupWeightData() const;
+
+    void RollLootGroups(FGameplayTagContainer& OutLootGroupTags) const;
 };
 
 class UFortLootPackage

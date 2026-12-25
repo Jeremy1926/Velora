@@ -6,6 +6,7 @@
 #include "UObject/AssetPtr.h"
 
 class UFortAbilitySet;
+class UFortLootGroupWeightedRollingData;
 
 class UGameDataBR : public UPrimaryDataAsset
 {
@@ -21,4 +22,6 @@ public:
     const TArray<TAssetPtr<UDataTable>>& GetLootPackageDataTablesBR() const;
 
     const TAssetPtr<UClass>* GetAIDirectorBR() const;
+
+    UFortLootGroupWeightedRollingData* GetDefaultLootGroupData() const;
 };
