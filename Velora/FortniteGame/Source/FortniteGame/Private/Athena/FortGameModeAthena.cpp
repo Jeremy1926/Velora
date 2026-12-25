@@ -1176,6 +1176,14 @@ void AFortGameModeAthena::OnGivenMatchAssignment(const TMap<FString, FString>& M
         .SlotShift(TEXT("/Script/FortniteGame.Default__BuildingContainer"), sizeof(void*))
         .InVTable(TEXT("/Script/FortniteGame.Default__BuildingContainer"));
 
+    static auto SecondaryInteractSpawnLoot = THook(TEXT("ABuildingSecondaryInteractContainer::SpawnLoot"), &ABuildingContainer::SpawnLoot)
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.Default__BuildingSecondaryInteractContainer")))
+        .Exec(TEXT("/Script/FortniteGame.BuildingContainer:BounceContainer"))
+        .Find("jmp [*]")
+        .LogSlot(TEXT("ABuildingContainer::BounceContainer"))
+        .SlotShift(TEXT("/Script/FortniteGame.Default__BuildingSecondaryInteractContainer"), sizeof(void*))
+        .InVTable(TEXT("/Script/FortniteGame.Default__BuildingSecondaryInteractContainer"));
+
     static auto GivePickupToSlot = Anchor::Slot(TEXT("AFortPickup::GivePickupTo"))
         .String(TEXT("%s did not have PickupTargetInventoryOwnerInterface to pickup %s, already dead: %d"))
         .Start()
