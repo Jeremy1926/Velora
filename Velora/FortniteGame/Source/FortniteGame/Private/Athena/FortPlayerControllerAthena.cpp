@@ -435,6 +435,10 @@ bool AFortPlayerControllerAthena::ExternalShouldAlwaysDropItemOnDeathOrLogout(co
         .Find("xor edx, edx; mov rcx, r*; mov [rbp+0x*], r*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "mov rcx, rdx; mov edx, r8d; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
         .Get();
 
     return ExternalShouldAlwaysDropItemOnDeathOrLogout(Item, bIgnoreItemMutators);

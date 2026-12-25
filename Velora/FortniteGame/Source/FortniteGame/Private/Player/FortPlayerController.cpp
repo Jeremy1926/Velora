@@ -3374,6 +3374,8 @@ bool AFortPlayerController::IsPlayerAlive()
         .Start()
         .Find("mov rax, [rbp*]; mov rcx, rbp; call [rax+0x*]; test al, al; jnz 0x*; mov rcx, rbp; lea rdx, [rsp+0x*]")
         .Find("call [rax+0x*]")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "push rsi; sub rsp, 0x20; mov rsi, [rcx+0x*]; test rsi, rsi; jz 0x*; mov rax, [rsi]; mov rcx, rsi; call [rax+0x*]; xorps xmm1, xmm1; ucomiss xmm1, xmm0; jnb 0x*; test byte ptr [rsi+0x*], 0x20; jnz 0x*")
         .Get();
 
     return IsPlayerAlive(this);
@@ -3389,6 +3391,15 @@ TAssetPtr<UObject>& AFortPlayerController::GetStartRepairSound()
 void AFortPlayerController::ResetQuickBarToPrimary()
 {
     static auto ResetQuickBarToPrimary = Anchor::Function<void (*)(AFortPlayerController*, bool)>(TEXT("AFortPlayerController::ResetQuickBarToPrimary"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ClientOnPawnDied"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [r*+0x*]")
+        .LogSlot(TEXT("AFortPlayerControllerZone::ClientOnPawnDied_Implementation"))
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"))
+        .Find("mov rcx, r*; xor edx, edx; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ClientOnPawnDied"))
         .Find("mov rbx, [rax+0x*]; call 0x*; *; *; call rbx")
         .LogSlot(TEXT("AFortPlayerControllerZone::ClientOnPawnDied_Implementation"))
@@ -3594,6 +3605,8 @@ void AFortPlayerController::SetViewTargetAndNotifyClient(AActor* NewViewTarget, 
         .Or()
         .Event(TEXT("ClientSetViewTarget"))
         .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortPlayerController"), "mov rdx, rdi; movdqu *; ")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPlayerController"), "push rsi; push rdi; push rbx; sub rsp, 0x*; mov rsi, r8; mov rdi, rdx; mov rbx, rcx; mov rax, [0x*]; xor rax, rsp; mov [rsp+0x*], rax; movups xmm0, [r8]; lea r8, [rsp+0x*]; movaps [r8], xmm0; mov rax, [rcx]; call [rax+0x*]; movups xmm0, [rsi]; lea r8, [rsp+0x*]; movaps [r8], xmm0; mov rcx, rbx; mov rdx, rdi; call 0x*")
         .Get();
 
     SetViewTargetAndNotifyClient(this, NewViewTarget, &TransitionParams);
