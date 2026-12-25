@@ -46,6 +46,7 @@ FGuid FGuid::NewGuid()
         .Or()
         .String(TEXT("FIX GUID FOR: %s"))
         .Call(3)
+        .Has("call [0x*]")
         .Get();
 
     FGuid Result;

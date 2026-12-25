@@ -17,6 +17,12 @@ bool UAbilitySystemComponent::HasAttributeSetForAttribute(FGameplayAttribute Att
 {
     static auto HasAttributeSetForAttribute = Anchor::Function<bool (*)(const UAbilitySystemComponent*, FGameplayAttribute)>(TEXT("UAbilitySystemComponent::HasAttributeSetForAttribute"))
         .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:EvaluateAttributeValueWithTagsAndBase"))
+        .Find("movss [rsp+0x20], xmm*")
+        .Call()
+        .Find("call 0x*; test al, al; jz 0x*")
+        .Call()
+        .Or()
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:EvaluateAttributeValueWithTagsAndBase"))
         .Find("call 0x*; test al, al; jz 0x*")
         .Call()
         .Or()

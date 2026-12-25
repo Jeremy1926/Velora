@@ -946,6 +946,7 @@ uint64 UReplicationSystem::CreateGroup(FName GroupName)
 void UReplicationSystem::AddToGroup(uint64 GroupHandle, uint64 NetRefHandle)
 {
     static auto AddToGroup = Anchor::Function<void (*)(UReplicationSystem*, uint64, uint64)>(TEXT("UReplicationSystem::AddToGroup"))
+        .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortIrisHelper:OnPlayerControllerViewTargetChanged")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff").Get())
         .String(TEXT("Spectating_On_%s"))
         .Find("xor r9d, r9d")
         .Find("call 0x*", 2)
@@ -994,6 +995,7 @@ bool UReplicationSystem::SetGroupFilterStatus(uint64 GroupHandle, uint32 Connect
 uint64 UObjectReplicationBridge::GetReplicatedRefHandle(const UObject* Instance)
 {
     static auto GetReplicatedRefHandle = Anchor::Function<uint64* (*)(UObjectReplicationBridge*, uint64*, const UObject*, uint32)>(TEXT("UObjectReplicationBridge::GetReplicatedRefHandle"))
+        .If(!::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortIrisHelper:OnPlayerControllerViewTargetChanged")).Find("cmp *, 0x1; sbb *, 0xffffffffffffffff").Get())
         .String(TEXT("Spectating_On_%s"))
         .Find("xor r9d, r9d")
         .Find("call 0x*")
