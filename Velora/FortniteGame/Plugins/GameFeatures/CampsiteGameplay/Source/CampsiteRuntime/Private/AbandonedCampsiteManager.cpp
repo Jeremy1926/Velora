@@ -15,7 +15,7 @@
 #include "GameplayEffectTypes.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
-#include "Containers/SparseArray.h"
+#include "Containers/Set.h"
 #include "Math/UnrealMathUtility.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
@@ -357,15 +357,15 @@ const FScalableFloat* AAbandonedCampsiteManager::FindSpawnTypeWeight(EAbandonedC
     static auto ElementAlignment = FMath::Max(ValueAlignment, (int32)alignof(int32));
     static auto ValueOffset = ((int32)sizeof(EAbandonedCampsiteSpawnType) + ValueAlignment - 1) & ~(ValueAlignment - 1);
     static auto PairSize = (ValueOffset + FScalableFloat::StaticStruct()->GetPropertiesSize() + ValueAlignment - 1) & ~(ValueAlignment - 1);
-    static auto ElementSize = (PairSize + (int32)sizeof(int32) * 2 + ElementAlignment - 1) & ~(ElementAlignment - 1);
+    static auto ElementLayout = FScriptSet::GetScriptLayout(PairSize, ElementAlignment);
 
-    auto& Elements = *SpawnTypeWeights->ContainerPtrToValuePtr<TSparseArray<uint8>>(this);
+    auto& Elements = *SpawnTypeWeights->ContainerPtrToValuePtr<FScriptSet>(this);
 
     for (int32 Index = 0; Index < Elements.GetMaxIndex(); Index++)
     {
-        auto Element = (const uint8*)&Elements[0] + Index * ElementSize;
+        auto Element = (const uint8*)Elements.GetData(Index, ElementLayout);
 
-        if (Elements.IsAllocated(Index) && *(const EAbandonedCampsiteSpawnType*)Element == SpawnType)
+        if (Elements.IsValidIndex(Index) && *(const EAbandonedCampsiteSpawnType*)Element == SpawnType)
             return (const FScalableFloat*)(Element + ValueOffset);
     }
 

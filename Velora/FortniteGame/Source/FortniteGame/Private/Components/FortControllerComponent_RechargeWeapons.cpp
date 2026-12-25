@@ -10,7 +10,7 @@
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
-#include "Containers/SparseArray.h"
+#include "Containers/Set.h"
 #include "Math/UnrealMathUtility.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
@@ -285,19 +285,19 @@ TArray<TPair<FGuid, FCachedRechargeAmmoData*>> UFortControllerComponent_Recharge
     static auto PairAlignment = FMath::Max(FMath::Max(ValueAlignment, (int32)alignof(FGuid)), (int32)sizeof(int32));
     static auto ValueOffset = ((int32)sizeof(FGuid) + ValueAlignment - 1) & ~(ValueAlignment - 1);
     static auto PairSize = (ValueOffset + FCachedRechargeAmmoData::StaticStruct()->GetPropertiesSize() + PairAlignment - 1) & ~(PairAlignment - 1);
-    static auto ElementSize = (PairSize + 2 * (int32)sizeof(int32) + PairAlignment - 1) & ~(PairAlignment - 1);
+    static auto ElementSize = FScriptSet::GetScriptLayout(PairSize, PairAlignment).Size;
 
     TArray<TPair<FGuid, FCachedRechargeAmmoData*>> Pairs;
 
     if (!WeaponToRechargeDataMap)
         return Pairs;
 
-    auto& Elements = *WeaponToRechargeDataMap->ContainerPtrToValuePtr<TSparseArray<uint8>>(this);
+    auto& Elements = *WeaponToRechargeDataMap->ContainerPtrToValuePtr<FScriptSet>(this);
     auto ElementData = *WeaponToRechargeDataMap->ContainerPtrToValuePtr<uint8*>(this);
 
     for (int32 Index = 0; Index < Elements.GetMaxIndex(); Index++)
     {
-        if (Elements.IsAllocated(Index))
+        if (Elements.IsValidIndex(Index))
             Pairs.Add({ *(const FGuid*)(ElementData + Index * ElementSize), (FCachedRechargeAmmoData*)(ElementData + Index * ElementSize + ValueOffset) });
     }
 

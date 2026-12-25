@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "FortValetGameFeatureData.h"
 #include "Engine/EngineTypes.h"
+#include "Containers/Set.h"
 #include "Math/UnrealMathUtility.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
@@ -24,15 +25,15 @@ TArray<TPair<const TSoftClassPtr<ABuildingProp>*, FVehiclePropReplacementData>> 
     static auto PairAlignment = FMath::Max(FMath::Max(ValueAlignment, (int32)alignof(FSoftObjectPtr)), (int32)sizeof(int32));
     static auto ValueOffset = (TSoftClassPtr<ABuildingProp>::GetTypeSize() + ValueAlignment - 1) & ~(ValueAlignment - 1);
     static auto PairSize = (ValueOffset + PropReplacementDataStruct->GetPropertiesSize() + PairAlignment - 1) & ~(PairAlignment - 1);
-    static auto ElementSize = (PairSize + 2 * (int32)sizeof(int32) + PairAlignment - 1) & ~(PairAlignment - 1);
+    static auto ElementSize = FScriptSet::GetScriptLayout(PairSize, PairAlignment).Size;
 
-    auto& Elements = *PropReplacements->ContainerPtrToValuePtr<TSparseArray<uint8>>(this);
+    auto& Elements = *PropReplacements->ContainerPtrToValuePtr<FScriptSet>(this);
     auto ElementData = *PropReplacements->ContainerPtrToValuePtr<const uint8*>(this);
     TArray<TPair<const TSoftClassPtr<ABuildingProp>*, FVehiclePropReplacementData>> Pairs;
 
     for (int32 Index = 0; Index < Elements.GetMaxIndex(); Index++)
     {
-        if (!Elements.IsAllocated(Index))
+        if (!Elements.IsValidIndex(Index))
             continue;
 
         auto Element = ElementData + Index * ElementSize;
