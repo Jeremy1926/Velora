@@ -2016,6 +2016,36 @@ void AFortPlayerPawn::ServerUnmarkRespawned_Implementation()
     bIsRespawningInAir->SetPropertyValue_InContainer(this, false);
 }
 
+void AFortPlayerPawn::ServerSetOwnerInFirstPersonCameraMode_Implementation(bool bInFirstPersonCameraMode)
+{
+    DETOUR(AFortPlayerPawn, ServerSetOwnerInFirstPersonCameraMode_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerSetOwnerInFirstPersonCameraMode"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bOwnerInFirstPersonCameraMode = GetClass()->FindPropertyByName(FName(TEXT("bOwnerInFirstPersonCameraMode")));
+
+    *bOwnerInFirstPersonCameraMode->ContainerPtrToValuePtr<bool>(this) = bInFirstPersonCameraMode;
+}
+
+void AFortPlayerPawn::ServerSetADSCameraHeldThroughWeaponSwap_Implementation(bool bHeld)
+{
+    DETOUR(AFortPlayerPawn, ServerSetADSCameraHeldThroughWeaponSwap_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerSetADSCameraHeldThroughWeaponSwap"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bADSCameraHeldThroughWeaponSwap = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bADSCameraHeldThroughWeaponSwap")));
+
+    bADSCameraHeldThroughWeaponSwap->SetPropertyValue_InContainer(this, bHeld);
+}
+
 void AFortPlayerPawn::ServerDropCarriedPlayer_Implementation()
 {
     DETOUR(AFortPlayerPawn, ServerDropCarriedPlayer_Implementation, Anchor::Hook()

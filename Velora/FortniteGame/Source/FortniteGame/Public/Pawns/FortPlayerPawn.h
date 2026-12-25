@@ -301,6 +301,10 @@ public:
 
     void ServerUnmarkRespawned_Implementation();
 
+    void ServerSetOwnerInFirstPersonCameraMode_Implementation(bool bInFirstPersonCameraMode);
+
+    void ServerSetADSCameraHeldThroughWeaponSwap_Implementation(bool bHeld);
+
     void ServerDropCarriedPlayer_Implementation();
 
     void ServerThrowCarriedPlayer_Implementation();
