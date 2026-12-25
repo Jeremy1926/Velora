@@ -113,6 +113,11 @@ bool AFortWeapon::TryReloadAmmo()
         .String(TEXT("Maximum reload count at respawn reached on %s"))
         .Start()
         .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:ModAmmo"))
+        .Find("setnz *")
+        .Find("call [rax+0x*]")
+        .VirtualSlotCaller(TEXT("/Script/FortniteGame.Default__FortWeapon"))
         .Get();
 
     return TryReloadAmmo(this);
@@ -130,6 +135,9 @@ void AFortWeapon::execTryReloadAmmoFromAbility(FFrame& Stack, void* const Z_Para
         .Is("xor al, al; ret")
         .Or()
         .StubExec(TEXT("/Script/FortniteGame.FortWeapon:TryReloadAmmoFromAbility"))
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:TryReloadAmmoFromAbility"))
+        .Find("setnz *; add [*+0x20], *; call 0x*; mov byte ptr [*], 0x0; add rsp, 0x*; pop *; ret*")
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortWeapon:TryReloadAmmoFromAbility")));
 
