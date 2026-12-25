@@ -31,12 +31,23 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
         .Start()
         .Inline());
 
+    static bool bConsoleFailed = false;
     auto GameViewport = GetGameViewport();
 
-    if (GameViewport && !GameViewport->GetViewportConsole())
+    if (GameViewport && !GameViewport->GetViewportConsole() && !bConsoleFailed)
     {
-        GameViewport->SetViewportConsole(NewObject<UConsole>(GameViewport, GetConsoleClass()));
-        GLog->AddOutputDevice(GameViewport->GetViewportConsole());
+        auto ConsoleClass = GetConsoleClass() ? GetConsoleClass() : (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.Console"));
+
+        if (auto Console = ConsoleClass ? NewObject<UConsole>(GameViewport, ConsoleClass) : nullptr)
+        {
+            GameViewport->SetViewportConsole(Console);
+            GLog->AddOutputDevice(Console);
+        }
+        else
+        {
+            bConsoleFailed = true;
+            UE_LOG(LogVelora, Error, TEXT("Could not create the console"));
+        }
     }
 
     auto GameInstance = GetGameInstance();
