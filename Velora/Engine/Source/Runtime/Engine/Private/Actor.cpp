@@ -116,6 +116,24 @@ FVector AActor::GetActorForwardVector() const
     return GetActorRotation().Vector();
 }
 
+FVector AActor::GetActorUpVector() const
+{
+    return ActorToWorld().GetRotation().RotateVector(FVector(0.f, 0.f, 1.f));
+}
+
+FVector AActor::GetVelocity() const
+{
+    static auto GetVelocity = Anchor::VirtualFunction<TGameValue<FVector>* (*)(const AActor*, TGameValue<FVector>*)>(TEXT("AActor::GetVelocity"))
+        .Exec(TEXT("/Script/Engine.Actor:GetVelocity"))
+        .Find("call [*+0x*]")
+        .Get();
+
+    TGameValue<FVector> Result;
+    GetVelocity(this, &Result);
+
+    return Result.Get();
+}
+
 void AActor::SetLifeSpan(float InLifespan)
 {
     static auto SetLifeSpan = Anchor::VirtualFunction<void (*)(AActor*, float)>(TEXT("AActor::SetLifeSpan"))

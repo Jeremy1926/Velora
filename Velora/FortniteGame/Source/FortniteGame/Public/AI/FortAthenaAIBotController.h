@@ -6,6 +6,7 @@
 #include "Pawns/FortPawn.h"
 
 class AFortInventory;
+class AFortPawn;
 class AFortPlayerPawn;
 class UAthenaPickaxeItemDefinition;
 class UBehaviorTree;
@@ -24,6 +25,15 @@ struct FFortAthenaLoadout;
 struct FItemAndCount;
 enum class EFortItemType : uint8;
 enum class EFortWeaponType : uint8;
+
+enum class EAlertLevel : uint8
+{
+    Unaware,
+    Suspicious,
+    LostTarget,
+    Threatened,
+    Count,
+};
 
 enum class EReachLocationValidationMode : uint8
 {
@@ -92,6 +102,10 @@ public:
     AFortInventory*& GetInventory();
 
     AFortPlayerPawn* GetPlayerBotPawn() const;
+
+    EAlertLevel GetAlertLevel() const;
+
+    AActor* GetCurrentTarget() const;
 
     UFortControllerComponent_AISprint* GetAISprintComponent() const;
 

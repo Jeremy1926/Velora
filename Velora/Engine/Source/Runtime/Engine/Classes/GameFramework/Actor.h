@@ -53,6 +53,10 @@ public:
 
     FVector GetActorForwardVector() const;
 
+    FVector GetActorUpVector() const;
+
+    FVector GetVelocity() const;
+
     void SetLifeSpan(float InLifespan);
 
     bool TeleportTo(const FVector& DestLocation, const FRotator& DestRotation, bool bIsATest = false, bool bNoCheck = false);

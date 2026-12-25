@@ -35,3 +35,14 @@ UActorComponent* APawn::GetMovementComponent() const
 
     return GetMovementComponent(this);
 }
+
+void APawn::AddMovementInput(const FVector& WorldDirection, float ScaleValue, bool bForce)
+{
+    static auto AddMovementInput = Anchor::VirtualFunction<void (*)(APawn*, const TGameValue<FVector>&, float, bool)>(TEXT("APawn::AddMovementInput"))
+        .Exec(TEXT("/Script/Engine.Pawn:AddMovementInput"))
+        .Find("setnz *")
+        .Find("call [*+0x*]")
+        .Get();
+
+    AddMovementInput(this, WorldDirection, ScaleValue, bForce);
+}

@@ -259,6 +259,13 @@ void AFortPawn::SetIsInvulnerable(bool bInIsInvulnerable)
     bIsInvulnerable->SetPropertyValue_InContainer(this, bInIsInvulnerable);
 }
 
+bool AFortPawn::GetIsInVortex() const
+{
+    static auto bIsInVortex = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bIsInVortex")));
+
+    return bIsInVortex->GetPropertyValue_InContainer(this);
+}
+
 bool AFortPawn::GetWasDBNOOnDeath() const
 {
     static auto bWasDBNOOnDeath = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bWasDBNOOnDeath")));

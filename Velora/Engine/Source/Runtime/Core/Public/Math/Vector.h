@@ -62,6 +62,11 @@ struct FVector
         return X * V.X + Y * V.Y + Z * V.Z;
     }
 
+    FORCEINLINE FVector operator^(const FVector& V) const
+    {
+        return FVector(Y * V.Z - Z * V.Y, Z * V.X - X * V.Z, X * V.Y - Y * V.X);
+    }
+
     FORCEINLINE float Size() const
     {
         return FMath::Sqrt(X * X + Y * Y + Z * Z);
@@ -70,6 +75,11 @@ struct FVector
     FORCEINLINE float SizeSquared() const
     {
         return X * X + Y * Y + Z * Z;
+    }
+
+    FORCEINLINE float SizeSquared2D() const
+    {
+        return X * X + Y * Y;
     }
 
     FORCEINLINE bool IsNearlyZero(float Tolerance = 1.e-4f) const
@@ -106,6 +116,11 @@ struct FVector
         const float Scale = FMath::InvSqrt(SquareSum);
 
         return FVector(X * Scale, Y * Scale, Z * Scale);
+    }
+
+    FORCEINLINE FVector GetSafeNormal2D(float Tolerance = 1.e-8f) const
+    {
+        return FVector(X, Y, 0.f).GetSafeNormal(Tolerance);
     }
 
     FORCEINLINE FVector RotateAngleAxis(const float AngleDeg, const FVector& Axis) const

@@ -4,6 +4,15 @@
 
 class IFortVehicleInterface;
 
+enum class EFortCustomMovement : uint8
+{
+    Default,
+    Driving,
+    Passenger,
+    Parachuting,
+    Skydiving,
+};
+
 struct FFortMovementMode_BaseExtRuntimeData
 {
     void** VTable;

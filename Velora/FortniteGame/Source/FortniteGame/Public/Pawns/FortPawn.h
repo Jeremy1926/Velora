@@ -71,6 +71,8 @@ public:
 
     void SetIsInvulnerable(bool bInIsInvulnerable);
 
+    bool GetIsInVortex() const;
+
     bool GetWasDBNOOnDeath() const;
 
     void SetPlayedDying(bool bInPlayedDying);

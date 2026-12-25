@@ -35,6 +35,16 @@ struct alignas(16) FQuat
     }
 
     FRotator Rotator() const;
+
+    FORCEINLINE FVector RotateVector(const FVector& V) const
+    {
+        const FVector Q(X, Y, Z);
+        const FVector T = (Q ^ V) * 2.f;
+
+        return V + T * W + (Q ^ T);
+    }
+
+    static FQuat Slerp(const FQuat& Quat1, const FQuat& Quat2, float Slerp);
 };
 
 namespace UE::Math

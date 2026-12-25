@@ -16,4 +16,6 @@ public:
     APlayerState* GetPlayerState() const;
 
     UActorComponent* GetMovementComponent() const;
+
+    void AddMovementInput(const FVector& WorldDirection, float ScaleValue = 1.0f, bool bForce = false);
 };

@@ -600,6 +600,29 @@ AFortPlayerPawn* AFortAthenaAIBotController::GetPlayerBotPawn() const
     return *PlayerBotPawn->ContainerPtrToValuePtr<AFortPlayerPawn*>(this);
 }
 
+EAlertLevel AFortAthenaAIBotController::GetAlertLevel() const
+{
+    static auto CurrentAlertLevel = StaticClass()->FindPropertyByName(FName(TEXT("CurrentAlertLevel")));
+
+    return *CurrentAlertLevel->ContainerPtrToValuePtr<EAlertLevel>(this);
+}
+
+AActor* AFortAthenaAIBotController::GetCurrentTarget() const
+{
+    static auto TargetHandler = StaticClass()->FindPropertyByName(FName(TEXT("TargetHandler")));
+    static auto TargetInfoStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortBotTargetInfo"));
+    static auto SourceActor = TargetInfoStruct->FindPropertyByName(FName(TEXT("SourceActor")));
+    static auto CurrentTargetIndex = Anchor::Offset(TEXT("FFortBotTargetHandler::CurrentTargetIndex"))
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaAIBotController:GetCurrentTarget"))
+        .Find("mov e*, [rcx+0x*]")
+        .Disp();
+
+    auto& Targets = *TargetHandler->ContainerPtrToValuePtr<TArray<uint8>>(this);
+    const int32 Index = *(const int32*)((const uint8*)this + CurrentTargetIndex);
+
+    return Index >= 0 && Index < Targets.Num() ? *SourceActor->ContainerPtrToValuePtr<AActor*>(Targets.GetData() + Index * TargetInfoStruct->GetPropertiesSize()) : nullptr;
+}
+
 UFortControllerComponent_AISprint* AFortAthenaAIBotController::GetAISprintComponent() const
 {
     static auto AISprintComponent = StaticClass()->FindPropertyByName(FName(TEXT("AISprintComponent")));

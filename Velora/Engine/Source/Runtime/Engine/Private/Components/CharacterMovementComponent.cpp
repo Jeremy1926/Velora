@@ -44,6 +44,13 @@ EMovementMode UCharacterMovementComponent::GetMovementMode() const
     return (EMovementMode)*MovementMode->ContainerPtrToValuePtr<uint8>(this);
 }
 
+uint8 UCharacterMovementComponent::GetCustomMovementMode() const
+{
+    static auto CustomMovementMode = GetClass()->FindPropertyByName(FName(TEXT("CustomMovementMode")));
+
+    return *CustomMovementMode->ContainerPtrToValuePtr<uint8>(this);
+}
+
 bool UCharacterMovementComponent::IsFalling() const
 {
     static auto IsFalling = Anchor::VirtualFunction<bool (*)(void*)>(TEXT("INavMovementInterface::IsFalling"))

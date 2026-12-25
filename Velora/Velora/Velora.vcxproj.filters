@@ -2145,6 +2145,9 @@
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BTService.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
     </ClInclude>
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BTTaskNode.h">
+      <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
+    </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BehaviorTreeComponent.h">
       <Filter>Engine\Source\Runtime\AIModule\Classes\BehaviorTree</Filter>
     </ClInclude>
@@ -2265,6 +2268,9 @@
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_JumpOffBus.h">
+      <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_Glide.h">
       <Filter>FortniteGame\Source\FortniteAIServer\Public\Athena\AI</Filter>
     </ClInclude>
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\AIController.h">
@@ -3478,6 +3484,9 @@
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BTService.cpp">
       <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
     </ClCompile>
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BTTaskNode.cpp">
+      <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
+    </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BehaviorTreeComponent.cpp">
       <Filter>Engine\Source\Runtime\AIModule\Private\BehaviorTree</Filter>
     </ClCompile>
@@ -3598,6 +3607,9 @@
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_JumpOffBus.cpp">
+      <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_Glide.cpp">
       <Filter>FortniteGame\Source\FortniteAIServer\Private\Athena\AI</Filter>
     </ClCompile>
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\AIController.cpp">

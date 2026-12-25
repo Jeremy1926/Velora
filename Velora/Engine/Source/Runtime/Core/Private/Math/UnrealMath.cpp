@@ -105,6 +105,36 @@ FRotator FQuat::Rotator() const
     return Rotator(*this, &Result)->Get();
 }
 
+FQuat FQuat::Slerp(const FQuat& Quat1, const FQuat& Quat2, float Slerp)
+{
+    const float RawCosom = Quat1.X * Quat2.X + Quat1.Y * Quat2.Y + Quat1.Z * Quat2.Z + Quat1.W * Quat2.W;
+    const float Cosom = FMath::Abs(RawCosom);
+    float Scale0 = 1.f - Slerp;
+    float Scale1 = Slerp;
+
+    if (Cosom < 0.9999f)
+    {
+        const float Omega = acosf(Cosom);
+        const float InvSin = 1.f / sinf(Omega);
+
+        Scale0 = sinf(Scale0 * Omega) * InvSin;
+        Scale1 = sinf(Scale1 * Omega) * InvSin;
+    }
+
+    if (RawCosom < 0.f)
+        Scale1 = -Scale1;
+
+    const FQuat Result(Scale0 * Quat1.X + Scale1 * Quat2.X, Scale0 * Quat1.Y + Scale1 * Quat2.Y, Scale0 * Quat1.Z + Scale1 * Quat2.Z, Scale0 * Quat1.W + Scale1 * Quat2.W);
+    const float SquareSum = Result.X * Result.X + Result.Y * Result.Y + Result.Z * Result.Z + Result.W * Result.W;
+
+    if (SquareSum < 1.e-8f)
+        return FQuat::Identity;
+
+    const float Scale = FMath::InvSqrt(SquareSum);
+
+    return FQuat(Result.X * Scale, Result.Y * Scale, Result.Z * Scale, Result.W * Scale);
+}
+
 const FTransform FTransform::Identity;
 
 const FQuat FQuat::Identity(0, 0, 0, 1);
