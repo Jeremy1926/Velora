@@ -2,6 +2,8 @@
 
 #include "GameFramework/CharacterMovementComponent.h"
 
+class IFortVehicleInterface;
+
 struct FFortMovementMode_BaseExtRuntimeData
 {
     void** VTable;
@@ -9,6 +11,16 @@ struct FFortMovementMode_BaseExtRuntimeData
     uint8 RuntimeID;
     bool bForceManualActivation;
     bool bForceManualEnd;
+};
+
+class IFortMovement_ExternalZiplineProvider
+{
+public:
+    bool ShouldUsePawnZiplineState() const;
+
+    void SetWantsToGoFromVehicleToZipline(bool bInWantsToGoFromVehicleToZipline);
+
+    void SetVehicleBeforeZipline(IFortVehicleInterface* InVehicle);
 };
 
 class UFortMovementComp_Character : public UCharacterMovementComponent

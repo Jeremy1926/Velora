@@ -10,6 +10,7 @@
 #include "Items/FortPickup.h"
 #include "Items/FortWeaponItemDefinition.h"
 #include "Items/FortWorldItem.h"
+#include "Movement/FortMovementComp_Character.h"
 #include "Abilities/FortAbilitySystemComponent.h"
 #include "Abilities/FortHealthSet.h"
 #include "AI/FortAIPerceptionSystem.h"
@@ -1321,6 +1322,13 @@ int32 FZiplinePawnState::GetAuthoritativeValue() const
     return *AuthoritativeValue->ContainerPtrToValuePtr<int32>(this);
 }
 
+FZiplineVehicleState& FZiplinePawnState::GetVehicleState()
+{
+    static auto RemoveZiplineFromIgnoreWhenMovingTimerHandle = StaticStruct()->FindPropertyByName(FName(TEXT("RemoveZiplineFromIgnoreWhenMovingTimerHandle")));
+
+    return *(FZiplineVehicleState*)(RemoveZiplineFromIgnoreWhenMovingTimerHandle->ContainerPtrToValuePtr<uint8>(this) + RemoveZiplineFromIgnoreWhenMovingTimerHandle->GetSize());
+}
+
 UScriptStruct* FFortClientObservedStatArray::StaticStruct()
 {
     static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortClientObservedStatArray"));
@@ -1419,6 +1427,52 @@ FZiplinePawnState& AFortPlayerPawn::GetZiplineState()
     static auto ZiplineState = GetClass()->FindPropertyByName(FName(TEXT("ZiplineState")));
 
     return *ZiplineState->ContainerPtrToValuePtr<FZiplinePawnState>(this);
+}
+
+IFortMovement_ExternalZiplineProvider* AFortPlayerPawn::GetExternalZiplineProvider() const
+{
+    static auto GetExternalZiplineProvider = Anchor::Function<IFortMovement_ExternalZiplineProvider* (*)(const AFortPlayerPawn*)>(TEXT("AFortPlayerPawn::GetExternalZiplineProvider"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:WantsToGoFromVehicleToZipline"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax; call 0x*; test rax, rax")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return GetExternalZiplineProvider(this);
+}
+
+void AFortPlayerPawn::ServerVehicleEjectForZiplining_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerVehicleEjectForZiplining_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerVehicleEjectForZiplining"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    auto Vehicle = GetVehicleInterface();
+
+    if (!Vehicle)
+        return;
+
+    auto ZiplineProvider = GetExternalZiplineProvider();
+
+    if (!ZiplineProvider || ZiplineProvider->ShouldUsePawnZiplineState())
+    {
+        auto& VehicleState = GetZiplineState().GetVehicleState();
+
+        VehicleState.bWantsToGoFromVehicleToZipline = true;
+        VehicleState.Vehicle = const_cast<AActor*>(Vehicle->GetVehicleActorPtrConst());
+        VehicleState.VehicleInterface = Vehicle;
+    }
+    else
+    {
+        ZiplineProvider->SetVehicleBeforeZipline(Vehicle);
+        ZiplineProvider->SetWantsToGoFromVehicleToZipline(true);
+    }
+
+    Vehicle->EjectPlayerPawn(this);
 }
 
 void AFortPlayerPawn::PlayGroupEmote(const UFortMontageItemDefinitionBase* EmoteAsset)

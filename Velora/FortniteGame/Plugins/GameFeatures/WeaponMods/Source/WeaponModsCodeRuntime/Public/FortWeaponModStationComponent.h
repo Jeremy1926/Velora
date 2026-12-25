@@ -25,6 +25,10 @@ public:
 
     void ServerPurchaseRemoveMod_Implementation(UFortWeaponModItemDefinition* WeaponMod, AFortWeapon* Weapon);
 
+    void ServerStopInteractWithWorkbenchActor_Implementation(AFortWeaponModStationBase* NewInteractingWeaponModStation);
+
+    void HandleStopLocalInteractingWithStation();
+
     bool CanPlayerAffordModForWeapon(UFortWeaponModItemDefinition* WeaponMod, AFortWeapon* Weapon, AController* Controller);
 
     bool CanPlayerAffordRemoveModFromWeapon(UFortWeaponModItemDefinition* WeaponMod, AFortWeapon* Weapon, AController* Controller);

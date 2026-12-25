@@ -20,6 +20,8 @@ public:
 
     const AActor* GetVehicleActorPtrConst() const;
 
+    bool EjectPlayerPawn(AFortPlayerPawn* PlayerPawn);
+
     AFortPlayerControllerZone* GetVehicleController(AFortPlayerPawn* PlayerPawn) const;
 
     void SetForcedToAlwaysSpawn(const bool bSetTo);

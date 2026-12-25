@@ -11,6 +11,43 @@
 #include "Scanner.h"
 #include "Detour.h"
 
+bool IFortMovement_ExternalZiplineProvider::ShouldUsePawnZiplineState() const
+{
+    static auto ShouldUsePawnZiplineState = Anchor::VirtualFunction<bool (*)(const IFortMovement_ExternalZiplineProvider*)>(TEXT("IFortMovement_ExternalZiplineProvider::ShouldUsePawnZiplineState"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:WantsToGoFromVehicleToZipline"))
+        .Find("call [rax+0x*]; test al, al")
+        .Optional()
+        .Get();
+
+    return ShouldUsePawnZiplineState && ShouldUsePawnZiplineState(this);
+}
+
+void IFortMovement_ExternalZiplineProvider::SetWantsToGoFromVehicleToZipline(bool bInWantsToGoFromVehicleToZipline)
+{
+    static auto SetWantsToGoFromVehicleToZipline = Anchor::VirtualFunction<void (*)(IFortMovement_ExternalZiplineProvider*, bool)>(TEXT("IFortMovement_ExternalZiplineProvider::SetWantsToGoFromVehicleToZipline"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:WantsToGoFromVehicleToZipline"))
+        .Find("call [r*+0x*]; mov [*], al")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:WantsToGoFromVehicleToZipline"))
+        .Find("call [rax+0x*]; jmp 0x*")
+        .Get(sizeof(void*));
+
+    SetWantsToGoFromVehicleToZipline(this, bInWantsToGoFromVehicleToZipline);
+}
+
+void IFortMovement_ExternalZiplineProvider::SetVehicleBeforeZipline(IFortVehicleInterface* InVehicle)
+{
+    static auto SetVehicleBeforeZipline = Anchor::VirtualFunction<void (*)(IFortMovement_ExternalZiplineProvider*, IFortVehicleInterface*)>(TEXT("IFortMovement_ExternalZiplineProvider::SetVehicleBeforeZipline"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:WantsToGoFromVehicleToZipline"))
+        .Find("call [r*+0x*]; mov [*], al")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:WantsToGoFromVehicleToZipline"))
+        .Find("call [rax+0x*]; jmp 0x*")
+        .Get(2 * sizeof(void*));
+
+    SetVehicleBeforeZipline(this, InVehicle);
+}
+
 UClass* UFortMovementComp_Character::StaticClass()
 {
     static auto Class = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortMovementComp_Character"));

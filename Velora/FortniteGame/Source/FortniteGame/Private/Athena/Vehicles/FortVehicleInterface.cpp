@@ -98,6 +98,17 @@ const AActor* IFortVehicleInterface::GetVehicleActorPtrConst() const
     return GetVehicleActorPtrConst(this);
 }
 
+bool IFortVehicleInterface::EjectPlayerPawn(AFortPlayerPawn* PlayerPawn)
+{
+    static auto EjectPlayerPawn = Anchor::VirtualFunction<bool (*)(IFortVehicleInterface*, AFortPlayerPawn*)>(TEXT("IFortVehicleInterface::EjectPlayerPawn"))
+        .Exec(TEXT("/Script/FortniteGame.FortVehicleInterface:EjectPlayerPawn"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return EjectPlayerPawn(this, PlayerPawn);
+}
+
 AFortPlayerControllerZone* IFortVehicleInterface::GetVehicleController(AFortPlayerPawn* PlayerPawn) const
 {
     static auto GetVehicleController = Anchor::VirtualFunction<AFortPlayerControllerZone* (*)(const IFortVehicleInterface*, AFortPlayerPawn*)>(TEXT("IFortVehicleInterface::GetVehicleController"))

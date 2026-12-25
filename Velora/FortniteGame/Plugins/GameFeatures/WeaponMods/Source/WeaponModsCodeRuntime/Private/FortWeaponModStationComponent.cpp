@@ -121,6 +121,32 @@ void UFortWeaponModStationComponent::ServerPurchaseRemoveMod_Implementation(UFor
     UFortWeaponModFunctionLibrary::RemoveModSetNameFromWeapon(Weapon);
 }
 
+void UFortWeaponModStationComponent::ServerStopInteractWithWorkbenchActor_Implementation(AFortWeaponModStationBase* NewInteractingWeaponModStation)
+{
+    DETOUR(UFortWeaponModStationComponent, ServerStopInteractWithWorkbenchActor_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/WeaponModsCodeRuntime.FortWeaponModStationComponent:ServerStopInteractWithWorkbenchActor"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/WeaponModsCodeRuntime.Default__FortWeaponModStationComponent"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/WeaponModsCodeRuntime.Default__FortWeaponModStationComponent")));
+
+    if (NewInteractingWeaponModStation && NewInteractingWeaponModStation == GetCurrentInteractingWeaponModStation())
+        HandleStopLocalInteractingWithStation();
+}
+
+void UFortWeaponModStationComponent::HandleStopLocalInteractingWithStation()
+{
+    static auto HandleStopLocalInteractingWithStation = Anchor::Function<void (*)(UFortWeaponModStationComponent*)>(TEXT("UFortWeaponModStationComponent::HandleStopLocalInteractingWithStation"))
+        .Exec(TEXT("/Script/WeaponModsCodeRuntime.FortWeaponModStationComponent:HandleStopLocalInteractingWithStation"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax; jmp 0x*")
+        .Find("jmp 0x*")
+        .Target()
+        .Get();
+
+    HandleStopLocalInteractingWithStation(this);
+}
+
 bool UFortWeaponModStationComponent::CanPlayerAffordModForWeapon(UFortWeaponModItemDefinition* WeaponMod, AFortWeapon* Weapon, AController* Controller)
 {
     static auto CanPlayerAffordModForWeapon = Anchor::Function<bool (*)(UFortWeaponModStationComponent*, UFortWeaponModItemDefinition*, AFortWeapon*, AController*)>(TEXT("UFortWeaponModStationComponent::CanPlayerAffordModForWeapon"))

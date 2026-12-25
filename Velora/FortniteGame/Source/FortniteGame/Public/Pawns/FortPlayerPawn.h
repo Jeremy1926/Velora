@@ -4,6 +4,7 @@
 #include "Math/Vector.h"
 #include "Templates/SubclassOf.h"
 #include "UObject/ScriptDelegates.h"
+#include "UObject/WeakObjectPtr.h"
 #include "Delegates/Delegate.h"
 
 class AActor;
@@ -14,6 +15,7 @@ class AFortPickup;
 class AFortPlayerController;
 class AFortPlayerPawn;
 class AFortPlayerPetRepState;
+class IFortMovement_ExternalZiplineProvider;
 class IFortVehicleInterface;
 class UAthenaGliderItemDefinition;
 class UFortMontageItemDefinitionBase;
@@ -87,6 +89,13 @@ struct FFortPlayerPawnVehicleChangeParams
     int32 NewSeatIndex;
 };
 
+struct FZiplineVehicleState
+{
+    bool bWantsToGoFromVehicleToZipline;
+    alignas(8) FWeakObjectPtr Vehicle;
+    IFortVehicleInterface* VehicleInterface;
+};
+
 struct FZiplinePawnState
 {
     static UScriptStruct* StaticStruct();
@@ -100,6 +109,8 @@ struct FZiplinePawnState
     bool IsZiplining() const;
 
     int32 GetAuthoritativeValue() const;
+
+    FZiplineVehicleState& GetVehicleState();
 };
 
 struct FFortClientObservedStatArray
@@ -233,6 +244,10 @@ public:
     void HandleZiplineStateChanged();
 
     FZiplinePawnState& GetZiplineState();
+
+    IFortMovement_ExternalZiplineProvider* GetExternalZiplineProvider() const;
+
+    void ServerVehicleEjectForZiplining_Implementation();
 
     bool CanReviveFromDBNO(AController* EventInstigator);
 
