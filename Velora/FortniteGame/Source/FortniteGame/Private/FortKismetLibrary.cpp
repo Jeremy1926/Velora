@@ -108,6 +108,10 @@ void UFortKismetLibrary::GiveItemToInventoryOwnerWithVariant(TScriptInterface<IF
         .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
         .Find("mov [rsp+0x28], eax; mov byte ptr [rsp+0x20], 0x1; call 0x*")
         .Find("call 0x*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
+        .Find("lea r8, [rsp+0x*]; mov rdx, r*; mov r9d, 0x1; call 0x*")
+        .Find("call 0x*")
         .Optional()
         .AtCall());
 
