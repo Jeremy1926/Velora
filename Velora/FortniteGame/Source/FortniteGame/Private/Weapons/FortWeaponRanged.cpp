@@ -191,3 +191,48 @@ void AFortWeaponRanged::ServerSetMuzzleTraceNearWall_Implementation(bool bIsNear
     Pawn->ForceNetUpdate();
     ForceNetUpdate();
 }
+
+void AFortWeaponRanged::ServerNotifySDPHit_Implementation(const FHitResult& Hit, int32 PropId)
+{
+    DETOUR(AFortWeaponRanged, ServerNotifySDPHit_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortWeaponRanged:ServerNotifySDPHit"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("AFortWeaponRanged::ServerNotifySDPHit_Implementation"))
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortWeaponRanged"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto DestroyProp = Anchor::Function<void (*)(AActor*, UObject*, int32, bool, APawn*, const TGameValue<FVector>*, const FGameplayTagContainer*)>(TEXT("ASimpleDestructiblePropGroup::DestroyProp"))
+        .Exec(TEXT("/Script/FortniteGame.SimpleDestructiblePropGroup:OnPropComponentOverlap"))
+        .Find("mov qword ptr [rsp+0x20], 0x0; mov rcx, r*; mov rdx, r*; mov r8d, *; xor r9d, r9d; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .Body(TEXT("/Script/FortniteGame.SimpleDestructiblePropGroup:OnPropComponentOverlap"))
+        .Find("mov qword ptr [rsp+0x20], 0x0; mov rcx, r*; mov rdx, r*; mov r8d, *; xor r9d, r9d; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    static auto SimpleDestructiblePropGroup = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.SimpleDestructiblePropGroup"));
+    static auto OrderedInstancedStaticMeshComps = SimpleDestructiblePropGroup->FindPropertyByName(FName(TEXT("OrderedInstancedStaticMeshComps")));
+    static auto ImpactPoint = FHitResult::StaticStruct()->FindPropertyByName(FName(TEXT("ImpactPoint")));
+    static auto TraceStart = FHitResult::StaticStruct()->FindPropertyByName(FName(TEXT("TraceStart")));
+
+    auto PropGroup = const_cast<FHitResult&>(Hit).GetActor().Get();
+
+    if (!PropGroup || !PropGroup->IsA(SimpleDestructiblePropGroup) || !PropGroup->CanBeDamaged())
+        return;
+
+    auto& Components = *OrderedInstancedStaticMeshComps->ContainerPtrToValuePtr<TArray<UObject*>>(PropGroup);
+    const int32 ComponentIndex = PropId >> 16;
+
+    if (!Components.IsValidIndex(ComponentIndex) || !Components[ComponentIndex])
+        return;
+
+    const TGameValue<FVector> HitDirection((ImpactPoint->GetPropertyValue_InContainer<FVector>(&Hit) - TraceStart->GetPropertyValue_InContainer<FVector>(&Hit)).GetSafeNormal());
+    const FGameplayTagContainer DamageTags;
+
+    DestroyProp(PropGroup, Components[ComponentIndex], PropId & 0xffff, false, GetInstigator(), &HitDirection, &DamageTags);
+}

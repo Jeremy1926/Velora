@@ -29,4 +29,6 @@ public:
     void MulticastStopProjectileRequestUnreliable_Implementation();
 
     void ServerSetMuzzleTraceNearWall_Implementation(bool bIsNearWall);
+
+    void ServerNotifySDPHit_Implementation(const FHitResult& Hit, int32 PropId);
 };
