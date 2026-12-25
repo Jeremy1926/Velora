@@ -1024,6 +1024,11 @@ UNetConnection* AActor::GetNetConnection() const
         .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
         .Last("mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test rax, rax; jnz 0x*")
         .Find("call [rax+0x*]")
+        .Or()
+        .String(TEXT("UNetDriver::ProcessRemoteFunction: No owning connection for actor %s. Function %s will not be processed."))
+        .Start()
+        .Find("mov rax, [r*]; mov rcx, r*; call [rax+0x*]; test rax, rax; jz 0x*; mov r*, [r*+0x*]; mov edx, [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Get();
 
     return GetNetConnection(this);
