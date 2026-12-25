@@ -18,4 +18,10 @@ public:
     void RepairAllDamageableParts(float NewHealth);
 
     void OnRep_IsInoperable();
+
+    void ServerSelfDestructActivated_Implementation();
+
+    void SelfDestructCleanup();
+
+    uint8* GetSelfDestructCleanupTimerHandle();
 };

@@ -109,6 +109,17 @@ bool IFortVehicleInterface::EjectPlayerPawn(AFortPlayerPawn* PlayerPawn)
     return EjectPlayerPawn(this, PlayerPawn);
 }
 
+void IFortVehicleInterface::EjectAllPlayers()
+{
+    static auto EjectAllPlayers = Anchor::VirtualFunction<void (*)(IFortVehicleInterface*)>(TEXT("IFortVehicleInterface::EjectAllPlayers"))
+        .Exec(TEXT("/Script/FortniteGame.FortVehicleInterface:EjectAllPlayers"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .Get();
+
+    EjectAllPlayers(this);
+}
+
 AFortPlayerControllerZone* IFortVehicleInterface::GetVehicleController(AFortPlayerPawn* PlayerPawn) const
 {
     static auto GetVehicleController = Anchor::VirtualFunction<AFortPlayerControllerZone* (*)(const IFortVehicleInterface*, AFortPlayerPawn*)>(TEXT("IFortVehicleInterface::GetVehicleController"))

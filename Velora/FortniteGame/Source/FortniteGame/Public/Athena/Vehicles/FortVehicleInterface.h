@@ -22,6 +22,8 @@ public:
 
     bool EjectPlayerPawn(AFortPlayerPawn* PlayerPawn);
 
+    void EjectAllPlayers();
+
     AFortPlayerControllerZone* GetVehicleController(AFortPlayerPawn* PlayerPawn) const;
 
     void SetForcedToAlwaysSpawn(const bool bSetTo);

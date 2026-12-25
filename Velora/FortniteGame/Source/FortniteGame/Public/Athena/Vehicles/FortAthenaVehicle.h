@@ -107,4 +107,8 @@ public:
     void ServerSetIgnoreNextFallingDamage_Implementation(bool InIgnoreNextFallingDamage);
 
     void MulticastVehicleInputStateUnreliable(const FFortAthenaVehicleInputStateUnreliable& InputState, AFortPlayerPawn* Pawn);
+
+    void SetExploded(bool bNewExploded);
+
+    float GetSelfDestructCleanupDelay() const;
 };

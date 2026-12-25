@@ -1,5 +1,12 @@
 #include "pch.h"
 #include "FortDagwoodVehicle.h"
+#include "Athena/FortPlayerControllerAthena.h"
+#include "Athena/Vehicles/FortVehicleInterface.h"
+#include "Pawns/FortPlayerPawn.h"
+#include "Engine/EngineTypes.h"
+#include "Engine/World.h"
+#include "Templates/Casts.h"
+#include "TimerManager.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
@@ -124,4 +131,57 @@ void AFortDagwoodVehicle::OnRep_IsInoperable()
         .Get();
 
     OnRep_IsInoperable(this);
+}
+
+void AFortDagwoodVehicle::ServerSelfDestructActivated_Implementation()
+{
+    DETOUR(AFortDagwoodVehicle, ServerSelfDestructActivated_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/ValetRuntime.FortDagwoodVehicle:ServerSelfDestructActivated"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/ValetRuntime.Default__FortDagwoodVehicle"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto FortVehicleInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface"));
+    static auto FortDagwoodVehicleConfigs = StaticClass()->FindPropertyByName(FName(TEXT("FortDagwoodVehicleConfigs")));
+
+    if (!HasAuthority())
+        return;
+
+    auto CleanupTimerHandle = GetSelfDestructCleanupTimerHandle();
+
+    CleanupTimerHandle[FTimerHandle::GetTypeSize() + 8] |= 1;
+
+    auto DriverPawn = GetPawnAtSeat(0);
+
+    if (!DriverPawn || !Cast<AFortPlayerControllerAthena>(DriverPawn->GetController()))
+        return;
+
+    SetExploded(true);
+    SetExploded(true);
+
+    ((IFortVehicleInterface*)GetInterfaceAddress(FortVehicleInterface))->EjectAllPlayers();
+
+    const float CleanupDelay = *FortDagwoodVehicleConfigs->ContainerPtrToValuePtr<UObject*>(this) ? GetSelfDestructCleanupDelay() : 0.f;
+
+    if (CleanupDelay <= 1.e-8f)
+    {
+        SelfDestructCleanup();
+        return;
+    }
+
+    GetWorld()->GetTimerManager().SetTimer(*(FTimerHandle*)CleanupTimerHandle, this, &AFortDagwoodVehicle::SelfDestructCleanup, CleanupDelay);
+}
+
+void AFortDagwoodVehicle::SelfDestructCleanup()
+{
+    Destroy();
+}
+
+uint8* AFortDagwoodVehicle::GetSelfDestructCleanupTimerHandle()
+{
+    static auto MinimumTimeBetweenSelfDestructPromptChanges = StaticClass()->FindPropertyByName(FName(TEXT("MinimumTimeBetweenSelfDestructPromptChanges")));
+
+    return MinimumTimeBetweenSelfDestructPromptChanges->ContainerPtrToValuePtr<uint8>(this) + 8 + FTimerHandle::GetTypeSize();
 }

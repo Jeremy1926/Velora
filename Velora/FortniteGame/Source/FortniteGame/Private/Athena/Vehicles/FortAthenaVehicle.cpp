@@ -1170,3 +1170,24 @@ void AFortAthenaVehicle::MulticastVehicleInputStateUnreliable(const FFortAthenaV
     CallRemoteFunction(MulticastVehicleInputStateUnreliable, &Parms, nullptr, nullptr);
     MulticastVehicleInputStateUnreliable_Implementation(this, InputState, Pawn);
 }
+
+void AFortAthenaVehicle::SetExploded(bool bNewExploded)
+{
+    static auto SetExploded = Anchor::Function<void (*)(AFortAthenaVehicle*, bool)>(TEXT("AFortAthenaVehicle::SetExploded"))
+        .FieldPattern("48 89 44 24 48 8A 81 %b 89 C1 80 E1 01 38 CA 74", (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bExploded"))))
+        .Start()
+        .Get();
+
+    SetExploded(this, bNewExploded);
+}
+
+float AFortAthenaVehicle::GetSelfDestructCleanupDelay() const
+{
+    static auto GetSelfDestructCleanupDelay = Anchor::VirtualFunction<float (*)(const AFortAthenaVehicle*)>(TEXT("AFortAthenaVehicle::GetSelfDestructCleanupDelay"))
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:GetSelfDestructCleanupDelay"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return GetSelfDestructCleanupDelay(this);
+}
