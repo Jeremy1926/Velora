@@ -41,12 +41,15 @@ void UFortPawnComponent_Convert::ConvertPawn(AFortPawn* PawnToConvert)
 
 void UFortPawnComponent_Convert::InternalConvertPawn(AFortPawn* PawnToConvert, UFortPawnComponent_Convert* ConvertedPawnConvertComponent)
 {
-    static auto InternalConvertPawn = Anchor::Function<void (*)(UFortPawnComponent_Convert*, AFortPawn*, UFortPawnComponent_Convert*)>(TEXT("UFortPawnComponent_Convert::InternalConvertPawn"))
+    static auto InternalConvertPawn = Anchor::Function<void (*)(UFortPawnComponent_Convert*, AFortPawn*, UFortPawnComponent_Convert*, bool, bool)>(TEXT("UFortPawnComponent_Convert::InternalConvertPawn"))
         .String(TEXT("&UFortPawnComponent_Convert::OnConvertedPawnDied"))
+        .Start()
+        .Or()
+        .String(TEXT("[%s] Pawn (%s) is being converted by Owner (%s)"))
         .Start()
         .Get();
 
-    InternalConvertPawn(this, PawnToConvert, ConvertedPawnConvertComponent);
+    InternalConvertPawn(this, PawnToConvert, ConvertedPawnConvertComponent, true, false);
 }
 
 TArray<AFortPawn*> UFortPawnComponent_Convert::GetConvertedPawns(EConvertedType SpecificConvertedType) const

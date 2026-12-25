@@ -557,6 +557,8 @@ void AFortPawn::Suicide()
 {
     static auto Suicide = Anchor::VirtualFunction<void (*)(AFortPawn*)>(TEXT("AFortPawn::Suicide"))
         .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPawn"), "mov rax, [rcx]; mov rdx, rcx; jmp [rax+0x*]")
+        .Or()
+        .VirtualMatch(TEXT("/Script/FortniteGame.Default__FortPawn"), "mov rax, [rcx]; mov rax, [rax+0x*]; mov rdx, rcx; jmp rax")
         .Get();
 
     Suicide(this);
