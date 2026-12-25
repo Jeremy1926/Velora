@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Engine/World.h"
 #include "HAL/UnrealMemory.h"
+#include "Math/Quat.h"
+#include "WorldCollision.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
@@ -25,6 +28,43 @@ bool UKismetSystemLibrary::SphereTraceMultiForObjects(const UObject* WorldContex
 
 bool UKismetSystemLibrary::CapsuleTraceMultiForObjects(const UObject* WorldContextObject, const FVector Start, const FVector End, float Radius, float HalfHeight, const TArray<TEnumAsByte<EObjectTypeQuery>>& ObjectTypes, bool bTraceComplex, const TArray<AActor*>& ActorsToIgnore, EDrawDebugTrace::Type DrawDebugType, TArray<FHitResult>& OutHits, bool bIgnoreSelf, FLinearColor TraceColor, FLinearColor TraceHitColor, float DrawTime)
 {
+    static auto SweepMultiByObjectType = Anchor::Optional<bool (*)(const UWorld*, TArray<FHitResult>&, const TGameValue<FVector>&, const TGameValue<FVector>&, const TGameValue<FQuat>&, const void*, const FCollisionShape&, const void*)>(TEXT("UWorld::SweepMultiByObjectType"))
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:CapsuleTraceMultiForObjects"))
+        .Find("add [*+0x20], *")
+        .Find("mov dword ptr [rcx], 0x3; movss [rcx+0x4], xmm*; movss [rcx+0x8], xmm*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (SweepMultiByObjectType)
+    {
+        static auto ConfigureCollisionParams = Anchor::Function<void (*)(void*, FName, bool, const TArray<AActor*>&, bool, const UObject*)>(TEXT("ConfigureCollisionParams"))
+            .Exec(TEXT("/Script/Engine.KismetSystemLibrary:CapsuleTraceMultiForObjects"))
+            .Find("add [*+0x20], *")
+            .Find("call 0x*")
+            .Target()
+            .Get();
+
+        static auto ConfigureCollisionObjectParams = Anchor::Function<void (*)(void*, const TArray<TEnumAsByte<EObjectTypeQuery>>&)>(TEXT("ConfigureCollisionObjectParams"))
+            .Exec(TEXT("/Script/Engine.KismetSystemLibrary:CapsuleTraceMultiForObjects"))
+            .Find("add [*+0x20], *")
+            .Find("call 0x*", 2)
+            .Target()
+            .Get();
+
+        alignas(16) uint8 Params[0x200] = {};
+        alignas(16) uint8 ObjectParams[0x40] = {};
+        ConfigureCollisionParams(Params, NAME_None, bTraceComplex, ActorsToIgnore, bIgnoreSelf, WorldContextObject);
+        ConfigureCollisionObjectParams(ObjectParams, ObjectTypes);
+
+        const TGameValue<FVector> GameStart(Start);
+        const TGameValue<FVector> GameEnd(End);
+        const TGameValue<FQuat> GameRot(FQuat::Identity);
+        auto World = WorldContextObject->GetWorld();
+
+        return World && SweepMultiByObjectType(World, OutHits, GameStart, GameEnd, GameRot, ObjectParams, FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+    }
+
     static auto CapsuleTraceMultiForObjects = Anchor::Function<bool (*)(const UObject*, const TGameValue<FVector>, const TGameValue<FVector>, float, float, const TArray<TEnumAsByte<EObjectTypeQuery>>&, bool, const TArray<AActor*>&, EDrawDebugTrace::Type, TArray<FHitResult>&, bool, FLinearColor, FLinearColor, float)>(TEXT("UKismetSystemLibrary::CapsuleTraceMultiForObjects"))
         .If(!::Anchor::Exists().Exec(TEXT("/Script/Engine.KismetSystemLibrary:CapsuleTraceMultiForObjects")).Find("lea r12, [rsp+0x*]; mov rcx, r12; mov r9, r*; call 0x*").Get())
         .Native(TEXT("/Script/Engine.KismetSystemLibrary:CapsuleTraceMultiForObjects"))

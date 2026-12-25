@@ -49,10 +49,24 @@ struct FCollisionShape
         Sphere.Radius = Radius;
     }
 
+    void SetCapsule(const float Radius, const float HalfHeight)
+    {
+        ShapeType = ECollisionShape::Capsule;
+        Capsule.Radius = Radius;
+        Capsule.HalfHeight = HalfHeight;
+    }
+
     static FCollisionShape MakeSphere(const float SphereRadius)
     {
         FCollisionShape SphereShape;
         SphereShape.SetSphere(SphereRadius);
         return SphereShape;
+    }
+
+    static FCollisionShape MakeCapsule(const float CapsuleRadius, const float CapsuleHalfHeight)
+    {
+        FCollisionShape CapsuleShape;
+        CapsuleShape.SetCapsule(CapsuleRadius, CapsuleHalfHeight);
+        return CapsuleShape;
     }
 };
