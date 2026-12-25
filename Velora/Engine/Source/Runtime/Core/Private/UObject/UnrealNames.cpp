@@ -68,6 +68,22 @@ FName::FName(EName N)
             return;
         }
 
+        static auto DemoNetDriverName = Anchor::Optional<const NAME_INDEX*>(TEXT("FNamePool::ENameToEntry[NAME_DemoNetDriver]"))
+            .If(!FromValidEName)
+            .String(TEXT("RecordReplay: failed to create demo net driver!"))
+            .Start()
+            .Find("mov e*, [0x*]; mov e*, 0x*; sub e*, e*; cmovz e*, e*; test e*, e*; cmovz e*, e*")
+            .Target()
+            .Get();
+
+        if (DemoNetDriverName)
+        {
+            ComparisonIndex = N == NAME_None ? NAME_None : DemoNetDriverName[(int32)N - NAME_DemoNetDriver];
+            Number = 0;
+
+            return;
+        }
+
         static auto ToUnstableInt = Anchor::Optional<NAME_INDEX* (*)(const NAME_INDEX*, NAME_INDEX*)>(TEXT("FNameEntryId::ToUnstableInt"))
             .String(TEXT("RecordReplay: failed to create demo net driver!"))
             .Last("lea rcx, [rax+0x*]")
@@ -304,10 +320,21 @@ uint32 GetTypeHash(FNameEntryId Id)
         .Decoded()
         .Get();
 
+    static auto ValueKey = (uint32)Anchor::Offset(TEXT("FNameEntryId::Value key"))
+        .If(!ToUnstableInt && !Value)
+        .String(TEXT("Failed to bind native function %s.%s"))
+        .Start()
+        .Find("mov r*d, [r*]; mov r*d, 0x*; sub r*d, r*d; cmovz r*d, r*d; test r*d, r*d; cmovz r*d, r*d")
+        .Find("mov r*d, 0x*")
+        .Optional()
+        .Imm();
+
     if (ToUnstableInt)
         ToUnstableInt(&Id, &Id);
     else if (Value)
         Id = FNameEntryId::FromUnstableInt(Value(&Id));
+    else if (ValueKey && Id.ToUnstableInt() && Id.ToUnstableInt() != ValueKey)
+        Id = FNameEntryId::FromUnstableInt(ValueKey - Id.ToUnstableInt());
 
     static auto bHashCombineFast = Anchor::Exists()
         .Exec(TEXT("/Script/Engine.DataTableFunctionLibrary:DoesDataTableRowExist"))

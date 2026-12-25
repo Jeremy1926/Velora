@@ -155,6 +155,11 @@ TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>* AFortPlayerPawn::G
 {
     static auto NotifyPossessedPropStateChange = Anchor::Data<TMulticastDelegate<void, AFortPlayerPawn*, AActor*, AActor*>*>(TEXT("AFortPlayerPawn::NotifyPossessedPropStateChange"))
         .Native(TEXT("/Script/FortniteGame.FortPlayerPawn:SetPossessedProp"))
+        .Find("mov r9, [*+0x*]; lea rcx, [0x*]; mov rdx, *; mov r8, *; call 0x*")
+        .Find("lea rcx, [0x*]")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPlayerPawn:SetPossessedProp"))
         .Find("mov r9, [r??]")
         .Find("call 0x*")
         .Last("lea rcx, [0x*]")

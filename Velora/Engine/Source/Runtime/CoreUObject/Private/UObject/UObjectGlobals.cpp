@@ -32,6 +32,11 @@ UObject* GetTransientPackage()
         .String(TEXT("/Engine/Transient"))
         .Find("mov [0x*], rax")
         .Target()
+        .Or()
+        .String(TEXT("/Engine/Transient"))
+        .Find("mov r*, rax; cmp [r*+0x*], r*; jnz 0x*")
+        .Find("mov [0x*], r*")
+        .Target()
         .Get();
 
     return *GObjTransientPkg;
