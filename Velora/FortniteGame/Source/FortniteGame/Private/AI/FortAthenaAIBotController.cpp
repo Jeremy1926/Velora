@@ -6,6 +6,7 @@
 #include "Athena/FortServerBotManagerAthena.h"
 #include "Athena/FortGameStateAthena.h"
 #include "Athena/FortPlayerPawnAthena.h"
+#include "Athena/FortPlayerStateAthena.h"
 #include "Athena/FortPlayerControllerAthena.h"
 #include "Athena/Cosmetics/AthenaPickaxeItemDefinition.h"
 #include "Items/FortInventory.h"
@@ -190,6 +191,11 @@ void AFortAthenaAIBotController::GiveInventory(const TArray<FItemAndCount>& Item
         .Target()
         .Or()
         .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
+        .Find("mov rdx, [r*+r*]; mov rcx, [r*+0x*]; add rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
         .Find("add rcx, [r*+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
@@ -269,6 +275,11 @@ void AFortAthenaAIBotController::PlayEmote(const UFortMontageItemDefinitionBase*
         .Find("test al, al; jz *; mov r*, r*; mov r*, r*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortAthenaAIBotController:PlayEmote"))
+        .Find("mov rcx, r*; mov rdx, r*; add rsp, 0x*")
+        .Find("jmp 0x*")
+        .Target()
         .Get();
 
     PlayEmote(this, EmoteAsset);
@@ -302,7 +313,7 @@ void AFortAthenaAIBotController::AddStartingItemsToInventory(bool bEquipBestWeap
     else if (auto StartupInventory = GetStartupInventory())
         Items = StartupInventory->GetItems();
 
-    if (auto Pickaxe = GetCosmeticLoadoutBC().GetPickaxe())
+    if (auto Pickaxe = GetPickaxe())
         Items.Add({ 1, Pickaxe->GetWeaponDefinition() });
 
     static auto bAllowUnsupportedItems = HasRuntimeInventoryRestrictions() ? 0 : Anchor::Offset(TEXT("AFortAthenaAIBotController::InitializeInventory allow unsupported items"))
@@ -393,6 +404,9 @@ void AFortAthenaAIBotController::SetHaveInfiniteFuelOnVehicle(bool bInSetInfinit
     static auto bNeutralBecomeHostileOnBump = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bNeutralBecomeHostileOnBump")));
     static auto LastFlag = bNeutralBecomeHostileOnBump ? bNeutralBecomeHostileOnBump : (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bIsAnAthenaGameParticipant")));
 
+    if (!LastFlag)
+        return;
+
     auto Flags = LastFlag->ContainerPtrToValuePtr<uint8>(this) + LastFlag->GetByteOffset();
     const uint8 Mask = LastFlag->GetFieldMask() << 1;
 
@@ -401,7 +415,7 @@ void AFortAthenaAIBotController::SetHaveInfiniteFuelOnVehicle(bool bInSetInfinit
 
 bool AFortAthenaAIBotController::WouldItemFitInBotInventory(UFortWorldItem* Item, int32& OutSlotIndex, bool& bOutIsItemSupported)
 {
-    static auto WouldItemFitInBotInventory = Anchor::Function<bool (*)(AFortAthenaAIBotController*, UFortWorldItem*, int32&, bool&, bool*)>(TEXT("AFortAthenaAIBotController::WouldItemFitInBotInventory"))
+    static auto WouldItemFitInBotInventory = Anchor::Optional<bool (*)(AFortAthenaAIBotController*, UFortWorldItem*, int32&, bool&, bool*)>(TEXT("AFortAthenaAIBotController::WouldItemFitInBotInventory"))
         .FieldPattern("41 C7 00 FF FF FF FF ? 8B ? 48 83 B9 %o 00", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("Inventory"))) : nullptr)
         .Start()
         .Or()
@@ -423,6 +437,29 @@ bool AFortAthenaAIBotController::WouldItemFitInBotInventory(UFortWorldItem* Item
         .FieldPattern("88 06 ? 83 BF %o 00 0F 84", AFortAthenaAIBotController::StaticClass() ? AFortAthenaAIBotController::StaticClass()->FindPropertyByName(FName(TEXT("CachedAIServicePlayerBots"))) : nullptr)
         .Start()
         .Get();
+
+    if (!WouldItemFitInBotInventory)
+    {
+        static auto IsItemSupported = Anchor::VirtualFunction<bool (*)(AFortAthenaAIBotController*, UFortItemDefinition*)>(TEXT("AFortAthenaAIBotController::IsItemSupported"))
+            .FieldUser(TEXT("/Script/FortniteGame.Default__FortAthenaAIBotController"), "mov al, 0x1; cmp byte ptr [rcx+0x*], 0x0; jz 0x*; ret*; mov r8, [rcx+%x]", StaticClass()->FindPropertyByName(FName(TEXT("CachedInventoryRuntimeParameters"))))
+            .Get();
+        static auto SlotItems = GetClass()->FindPropertyByName(FName(TEXT("SlotItems")));
+
+        OutSlotIndex = -1;
+        bOutIsItemSupported = IsItemSupported(this, Item->GetItemEntry().GetItemDefinition());
+
+        for (int32 Index = 0; bOutIsItemSupported && Index < SlotItems->ContainerPtrToValuePtr<TArray<uint8>>(this)->Num(); Index++)
+        {
+            if (GetSlotItems(Index).GetFortItem())
+                continue;
+
+            OutSlotIndex = Index;
+
+            return true;
+        }
+
+        return false;
+    }
 
     bool bOutSlotEvaluation = false;
 
@@ -511,6 +548,15 @@ bool AFortAthenaAIBotController::IsAnAthenaGameParticipant() const
 {
     static auto bIsAnAthenaGameParticipant = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bIsAnAthenaGameParticipant")));
 
+    if (!bIsAnAthenaGameParticipant)
+    {
+        static auto bPlayerStateIsAnAthenaGameParticipant = (UBoolProperty*)AFortPlayerStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bIsAnAthenaGameParticipant")));
+
+        auto PlayerState = Cast<AFortPlayerStateAthena>(GetPlayerState());
+
+        return PlayerState && bPlayerStateIsAnAthenaGameParticipant->GetPropertyValue_InContainer(PlayerState);
+    }
+
     return bIsAnAthenaGameParticipant->GetPropertyValue_InContainer(this);
 }
 
@@ -549,11 +595,21 @@ UBehaviorTree* AFortAthenaAIBotController::GetBehaviorTree() const
     return *BehaviorTree->ContainerPtrToValuePtr<UBehaviorTree*>(this);
 }
 
-FFortAthenaLoadout& AFortAthenaAIBotController::GetCosmeticLoadoutBC()
+UAthenaPickaxeItemDefinition* AFortAthenaAIBotController::GetPickaxe()
 {
     static auto CosmeticLoadoutBC = GetClass()->FindPropertyByName(FName(TEXT("CosmeticLoadoutBC")));
 
-    return *CosmeticLoadoutBC->ContainerPtrToValuePtr<FFortAthenaLoadout>(this);
+    if (CosmeticLoadoutBC)
+        return CosmeticLoadoutBC->ContainerPtrToValuePtr<FFortAthenaLoadout>(this)->GetPickaxe();
+
+    static auto CosmeticLoadout = GetClass()->FindPropertyByName(FName(TEXT("CosmeticLoadout")));
+    static auto GetItemDefinitionFromLoadout = Anchor::Function<UAthenaPickaxeItemDefinition* (*)(const void*, const FGameplayTag*)>(TEXT("UFortCosmeticLoadoutBlueprintLibrary::GetItemDefinitionFromLoadout"))
+        .Native(TEXT("/Script/FortniteGame.FortCosmeticLoadoutBlueprintLibrary:GetItemDefinitionFromLoadout"))
+        .Get();
+
+    const FGameplayTag LoadoutSlot = FGameplayTag::RequestGameplayTag(FName(TEXT("LoadoutSlot.Pickaxe")), false);
+
+    return CosmeticLoadout ? GetItemDefinitionFromLoadout(CosmeticLoadout->ContainerPtrToValuePtr<void>(this), &LoadoutSlot) : nullptr;
 }
 
 void* AFortAthenaAIBotController::DropInventoryItems(void* OutPickupsOrFortPawn, void* FortPawnOrPickupPostSpawnDelegate)
@@ -569,6 +625,11 @@ void* AFortAthenaAIBotController::DropInventoryItems(void* OutPickupsOrFortPawn,
         .FieldPattern("38 ? %o", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
         .Find("call 0x*")
         .Target()
+        .Or()
+        .FieldPattern("80 ? %o 01", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
+        .Find("lea r8, [rsp+0x*]; mov rcx, r*; mov rdx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .AtCallsIn(Anchor::Address()
             .String(TEXT("AFortAthenaAIBotController::DropLootOnDeath"))
             .FieldPattern("38 ? %o", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
@@ -576,6 +637,9 @@ void* AFortAthenaAIBotController::DropInventoryItems(void* OutPickupsOrFortPawn,
             .Or()
             .FieldPattern("38 ? %o", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
             .Is("cmp [*+0x*], *; jz *; mov r*, *; mov r*, *; call 0x*")
+            .Start()
+            .Or()
+            .FieldPattern("80 ? %o 01", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
             .Start()
             .Get()));
 
@@ -627,6 +691,22 @@ UFortAthenaAIRuntimeParameters_Inventory* AFortAthenaAIBotController::GetCachedI
     static auto CachedInventoryRuntimeParameters = GetClass()->FindPropertyByName(FName(TEXT("CachedInventoryRuntimeParameters")));
 
     return CachedInventoryRuntimeParameters ? *CachedInventoryRuntimeParameters->ContainerPtrToValuePtr<UFortAthenaAIRuntimeParameters_Inventory*>(this) : nullptr;
+}
+
+UWorld* AFortAthenaAIBotController::GetWorldOnLootDrop()
+{
+    DETOUR(AFortAthenaAIBotController, GetWorldOnLootDrop, Anchor::Hook()
+        .FieldPattern("80 ? %o 01", AFortPlayerPawnAthena::StaticClass()->FindPropertyByName(FName(TEXT("bShouldDropItemsOnDeath"))))
+        .Start()
+        .Find("mov rcx, r*; call 0x*; mov rcx, rax; call 0x*; test rdi, rdi; jz 0x*")
+        .Find("call 0x*")
+        .Optional()
+        .AtCall());
+
+    if (auto Pawn = GetPlayerBotPawn(); Pawn && !Pawn->GetIsDBNO())
+        DropLootInfoOnDeath(Pawn);
+
+    return Original();
 }
 
 void AFortAthenaAIBotController::DropLootInfoOnDeath(AFortPawn* Pawn)

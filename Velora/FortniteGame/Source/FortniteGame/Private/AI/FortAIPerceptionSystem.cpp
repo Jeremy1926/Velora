@@ -36,6 +36,11 @@ void UFortAIPerceptionSystem::ForceForgetEnemy(AActor* Enemy)
         .Start()
         .Find("lea rdx, [rbp-0x*]; mov rax, [r*]; mov rcx, r*; call [rax+0x*]; lea rcx, [rbp-0x*]; call 0x*; mov rcx, r*; call 0x*")
         .Call(2)
+        .Or()
+        .String("PlayerSpawned")
+        .Start()
+        .Find("mov rcx, [rsp+0x*]; test rcx, rcx; jnz 0x*; mov rcx, r*; call 0x*")
+        .Call()
         .Get();
 
     ForceForgetEnemy(Enemy);

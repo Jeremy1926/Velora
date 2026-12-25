@@ -92,7 +92,7 @@ int32 UAthenaAISpawner::RequestSpawn(UFortAthenaAISpawnerDataComponentList* AISp
 
 int32 UAthenaAISpawner::RequestSpawn(UClass* ActorClass, const FTransform& SpawnTransform, const TDelegate<void(AActor*, int32)>& SpawnedCallback)
 {
-    static auto RequestSpawn = Anchor::Function<int32 (*)(UAthenaAISpawner*, UClass*, const TGameValue<FTransform>*, const TDelegate<void(AActor*, int32)>*, const FGameplayTag*, const void*)>(TEXT("UAthenaAISpawner::RequestSpawn actor class"))
+    static auto RequestSpawn = Anchor::Function<int32 (*)(UAthenaAISpawner*, UClass*, const TGameValue<FTransform>*, const TDelegate<void(AActor*, int32)>*, const FGameplayTag*, const void*, bool)>(TEXT("UAthenaAISpawner::RequestSpawn actor class"))
         .String(TEXT("Added async actor(class=%s) spawn request(ID=%d) at %s."))
         .Start()
         .Get();
@@ -100,5 +100,5 @@ int32 UAthenaAISpawner::RequestSpawn(UClass* ActorClass, const FTransform& Spawn
     const TGameValue<FTransform> GameSpawnTransform(SpawnTransform);
     const FGameplayTag SpawningTag;
 
-    return RequestSpawn(this, ActorClass, &GameSpawnTransform, &SpawnedCallback, &SpawningTag, nullptr);
+    return RequestSpawn(this, ActorClass, &GameSpawnTransform, &SpawnedCallback, &SpawningTag, nullptr, false);
 }

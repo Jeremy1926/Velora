@@ -265,6 +265,10 @@ bool AFortAIDirector::IsANonPlayerBotPawn(AFortPlayerPawn* Pawn)
         .FieldUserIn(TEXT("/Script/FortniteGame.Default__AthenaAIDirector"), "lea r*, [r*+%x]", StaticClass()->FindPropertyByName(FName(TEXT("PlayerBotPawns"))))
         .SlotShift(TEXT("/Script/FortniteGame.Default__AthenaAIDirector"), 0x8)
         .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAIDirector"), "xor al, al; ret*")
+        .Or()
+        .FieldUserIn(TEXT("/Script/FortniteGame.Default__AthenaAIDirector"), "lea r*, [r*+%x]", StaticClass()->FindPropertyByName(FName(TEXT("PlayerBotPawns"))))
+        .SlotShift(TEXT("/Script/FortniteGame.Default__AthenaAIDirector"), 0x8)
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortAIDirector"), "xor eax, eax; ret*")
         .Get();
 
     return IsANonPlayerBotPawn(this, Pawn);

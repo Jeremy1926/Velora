@@ -6,6 +6,7 @@
 class AFortInventory;
 class AFortPawn;
 class AFortPlayerPawn;
+class UAthenaPickaxeItemDefinition;
 class UBehaviorTree;
 class UFortAthenaAIBotInventoryItems;
 class UFortAthenaAIRuntimeParameters_Inventory;
@@ -86,11 +87,13 @@ public:
 
     UBehaviorTree* GetBehaviorTree() const;
 
-    FFortAthenaLoadout& GetCosmeticLoadoutBC();
+    UAthenaPickaxeItemDefinition* GetPickaxe();
 
     void* DropInventoryItems(void* OutPickupsOrFortPawn, void* FortPawnOrPickupPostSpawnDelegate);
 
     UFortAthenaAIRuntimeParameters_Inventory* GetCachedInventoryRuntimeParameters() const;
+
+    UWorld* GetWorldOnLootDrop();
 
     void DropLootInfoOnDeath(AFortPawn* Pawn);
 };
