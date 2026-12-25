@@ -135,7 +135,11 @@ FGameplayTag UFortNonPlayerConversationParticipantComponent::GetServiceProviderT
     if (auto NPCConversationParticipantComponent = Cast<UFortNPCConversationParticipantComponent>(this))
         return NPCConversationParticipantComponent->GetNPCTag();
 
-    return GetConversationEntryTag();
+    static auto ServiceProviderIDTag = StaticClass()->FindPropertyByName(FName(TEXT("ServiceProviderIDTag")));
+
+    const FGameplayTag ProviderIDTag = ServiceProviderIDTag ? ServiceProviderIDTag->GetPropertyValue_InContainer<FGameplayTag>(this) : FGameplayTag();
+
+    return ProviderIDTag.IsValid() ? ProviderIDTag : GetConversationEntryTag();
 }
 
 TArray<const uint8*> UFortNonPlayerConversationParticipantComponent::GetSupportedSaleRows() const
