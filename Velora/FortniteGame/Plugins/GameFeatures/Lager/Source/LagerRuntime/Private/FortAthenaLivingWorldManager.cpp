@@ -3,7 +3,6 @@
 #include "FortAthenaLivingWorldCategory.h"
 #include "FortAthenaLivingWorldConfigData.h"
 #include "Config.h"
-#include "Misc/EngineVersion.h"
 #include "FortAthenaLivingWorldDensityGrid.h"
 #include "FortAthenaLivingWorldEncounter.h"
 #include "FortAthenaLivingWorldEvent.h"
@@ -2715,9 +2714,12 @@ void UFortAthenaLivingWorldManager::RemovePendingEventRequests(int32 Index, int3
 }
 
 bool UFortAthenaLivingWorldManager::HasEventRuntimes()
+    static auto Event = StaticClass() ? FFortAthenaLivingWorldEvent::StaticStruct() : nullptr;
+    static auto bCheckForActorDensity = Event ? Event->FindPropertyByName(FName(TEXT("bCheckForActorDensity"))) : nullptr;
+    static auto MinRespawnTime = Event ? Event->FindPropertyByName(FName(TEXT("MinRespawnTime"))) : nullptr;
 {
     static auto bHasEventRuntimes = Anchor::Exists()
-        .If(StaticClass() && FEngineVersion::Current().GetChangelist() < 31978752 && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && (GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8 || ((StaticClass()->FindPropertyByName(FName(TEXT("SpawnerDataLimiter"))) || (StaticClass()->FindPropertyByName(FName(TEXT("SpawnedSingleUseSpawnerData"))) && FEngineVersion::Current().GetChangelist() >= 29915848)) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD0)))
+        .If(StaticClass() && bCheckForActorDensity && MinRespawnTime && bCheckForActorDensity->GetOffset_ForInternal() > MinRespawnTime->GetOffset_ForInternal() && StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer"))) && (GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD8 || ((StaticClass()->FindPropertyByName(FName(TEXT("SpawnerDataLimiter"))) || (StaticClass()->FindPropertyByName(FName(TEXT("SpawnedSingleUseSpawnerData"))) && StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:TrySpawnEventWithPreDespawn")))) && GetPendingActorSpawnEventRequestsOffset() == StaticClass()->FindPropertyByName(FName(TEXT("GlobalConditionContainer")))->GetOffset_ForInternal() + 0xD0)))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget"))
         .Find("mov r8, rbx; mov rdx, rax; mov rcx, *; call 0x*")
         .Find("call 0x*")
