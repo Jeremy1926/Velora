@@ -35,6 +35,12 @@ void UFortControllerComponent_VictoryCrowns::BeginPlay()
 {
     DETOUR(UFortControllerComponent_VictoryCrowns, BeginPlay, Anchor::Hook()
         .If(StaticClass())
+        .VirtualMatch(TEXT("/Script/Engine.Default__ActorComponent"), "or byte ptr [rcx+0x*], 0x10; ret*")
+        .SlotShift(TEXT("/Script/Engine.Default__ActorComponent"), 0x8)
+        .Has("or byte ptr [*+0x*], 0x20")
+        .LogSlot(TEXT("UActorComponent::BeginPlay"))
+        .Or()
+        .If(StaticClass())
         .VirtualMatch(TEXT("/Script/Engine.Default__ActorComponent"), "mov [rsp+0x8], rbx; push rdi; sub rsp, 0x20; mov rax, [rcx+0x10]; mov rdi, rcx; mov ecx, [rax+0x*]; bt ecx, 0x12")
         .LogSlot(TEXT("UActorComponent::BeginPlay"))
         .Or()
@@ -265,7 +271,9 @@ void UFortControllerComponent_VictoryCrowns::CacheAccountItemData()
 
 void UFortControllerComponent_VictoryCrowns::SetCrownAccountData(const FVictoryCrownAccountData& NewCrownAccountData)
 {
-    GetVictoryCrownAccountData() = NewCrownAccountData;
+    static auto VictoryCrownAccountDataStruct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.VictoryCrownAccountData"));
+
+    VictoryCrownAccountDataStruct->CopyScriptStruct(&GetVictoryCrownAccountData(), &NewCrownAccountData);
 }
 
 bool UFortControllerComponent_VictoryCrowns::CurrentPlaylistSupportsVictoryCrowns() const
