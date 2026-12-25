@@ -728,7 +728,7 @@ EFortWeaponTriggerType AFortWeapon::GetTriggerType() const
 {
     static auto FireModeOverride = StaticClass()->FindPropertyByName(FName(TEXT("FireModeOverride")));
 
-    const auto FireMode = *FireModeOverride->ContainerPtrToValuePtr<EFortWeaponRuntimeFireMode>(this);
+    const auto FireMode = FireModeOverride ? *FireModeOverride->ContainerPtrToValuePtr<EFortWeaponRuntimeFireMode>(this) : EFortWeaponRuntimeFireMode::None;
 
     if (FireMode == EFortWeaponRuntimeFireMode::Auto)
         return EFortWeaponTriggerType::Automatic;
