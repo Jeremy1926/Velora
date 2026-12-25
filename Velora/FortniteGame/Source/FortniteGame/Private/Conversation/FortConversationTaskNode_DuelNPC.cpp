@@ -30,7 +30,7 @@ FConversationTaskResult UFortConversationTaskNode_DuelNPC::ExecuteTaskNode_Imple
 
 FConversationTaskResult UFortConversationTaskNode_DuelNPC::ExecuteChallengeTaskNode(const FConversationContext& Context) const
 {
-    static auto NonParticipantClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/AI/NPCs/Base/BP_PlayerPawn_NonParticipant.BP_PlayerPawn_NonParticipant_C"));
+    auto NonParticipantClass = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Game/Athena/AI/NPCs/Base/BP_PlayerPawn_NonParticipant.BP_PlayerPawn_NonParticipant_C"));
 
     auto NPCActor = UFortConversationContextLibrary::GetParticipantActorNPC(Context);
     auto PlayerController = Cast<AFortPlayerController>(UFortConversationContextLibrary::GetParticipantActorPlayer(Context));
