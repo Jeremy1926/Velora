@@ -572,6 +572,10 @@ AFortAthenaAircraft* UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetAirc
         .Or()
         .String(TEXT("[%s] Aircraft Index is invalid. This might be ok. Index is [%d], num of Aircraft is [%d]"))
         .Start()
+        .Or()
+        .If(StaticClass())
+        .FieldPattern("8A 81 %o FE C8 3C 01 77 ? 85 F6", StaticClass() ? StaticClass()->FindPropertyByName(FName(TEXT("GamePhase"))) : nullptr)
+        .Start()
         .Get();
 
     return GetAircraft(this, AircraftIndex);
@@ -893,6 +897,13 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SafeZoneSetPlayerInside
 bool UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsInCurrentSafeZone(const FVector& TestLocation, bool bClassicSafeZoneOnly)
 {
     static auto IsInCurrentSafeZone = Anchor::Function<bool (*)(UFortGameStateComponent_BattleRoyaleGamePhaseLogic*, const TGameValue<FVector>&, bool)>(TEXT("UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsInCurrentSafeZone"))
+        .Exec(TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:IsInCurrentSafeZone"))
+        .Find("setnz r9b")
+        .Find("call 0x*")
+        .Target()
+        .Reference("jmp 0x*")
+        .Start()
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:IsInCurrentSafeZone"))
         .Find("movss xmm2, dword ptr [0x*]")
         .Find("call 0x*")
