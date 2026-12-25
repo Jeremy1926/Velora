@@ -482,9 +482,11 @@ namespace Anchor
         {
             auto& Chain = static_cast<ChainType&>(*this);
             char Forward[64];
+            char LoadForward[64];
             snprintf(Forward, sizeof(Forward), "mov rax, [rcx]; jmp [rax+0x%llx]", (unsigned long long)(Chain.*(&Scanner::TChainAccess<ChainType>::SlotValue))());
+            snprintf(LoadForward, sizeof(LoadForward), "mov rax, [rcx]; mov rax, [rax+0x%llx]; jmp rax", (unsigned long long)(Chain.*(&Scanner::TChainAccess<ChainType>::SlotValue))());
 
-            return Chain.IsActive() ? Chain.Virtual(VTableName, [&](const FCode& Entry) { return Entry.Is(Forward); }) : Chain;
+            return Chain.IsActive() ? Chain.Virtual(VTableName, [&](const FCode& Entry) { return Entry.Is(Forward) || Entry.Is(LoadForward); }) : Chain;
         }
 
         ChainType& FirstTo(const char* Mnemonic)

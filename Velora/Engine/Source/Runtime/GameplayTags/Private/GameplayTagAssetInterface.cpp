@@ -30,6 +30,10 @@ void IGameplayTagAssetInterface::GetOwnedGameplayTags(FGameplayTagContainer& Tag
         .Exec(TEXT("/Script/GameplayTags.BlueprintGameplayTagLibrary:GetOwnedGameplayTags"))
         .Find("sbb rcx, rcx; and rcx, rax; mov rax, [rcx]; call [rax+0x*]")
         .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/GameplayTags.BlueprintGameplayTagLibrary:GetOwnedGameplayTags"))
+        .Find("mov rax, [rcx]; lea rdx, [rsp+0x*]; call [rax+0x*]")
+        .Find("call [rax+0x*]")
         .Get();
 
     GetOwnedGameplayTags(this, TagContainer);

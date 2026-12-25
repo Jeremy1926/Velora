@@ -35,6 +35,11 @@ void UActorComponent::RegisterComponent()
         .Find("cmp qword ptr [rcx+0x*], 0x0; jz 0x*; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:RegisterComponent"))
+        .Find("cmp qword ptr [rcx+0x*], 0x0; jnz 0x*; ret")
+        .Find("jnz 0x*")
+        .Target()
         .Get();
 
     RegisterComponent(this);
@@ -54,6 +59,8 @@ void UActorComponent::RegisterComponentTickFunctions(bool bRegister)
         .FieldUserIn(TEXT("/Script/Engine.Default__ActorComponent"), "xor e*, e*; test dl, dl; lea r*, [rcx+%x]", StaticClass()->FindPropertyByName(FName(TEXT("PrimaryComponentTick"))))
         .Or()
         .FieldUserIn(TEXT("/Script/Engine.Default__ActorComponent"), "lea r*, [rcx+%x]; xor e*, e*; mov r*, rcx; test dl, dl", StaticClass()->FindPropertyByName(FName(TEXT("PrimaryComponentTick"))))
+        .Or()
+        .FieldUserIn(TEXT("/Script/Engine.Default__ActorComponent"), "lea r*, [rcx+%x]; test dl, dl; jz 0x*", StaticClass()->FindPropertyByName(FName(TEXT("PrimaryComponentTick"))))
         .Get();
 
     RegisterComponentTickFunctions(this, bRegister);

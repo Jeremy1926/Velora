@@ -194,6 +194,31 @@ bool FGameplayTagQuery::Matches(const FGameplayTagContainer& Tags) const
     if (QueryMatches)
         return QueryMatches(this, Tags);
 
+    struct FQueryEvaluator
+    {
+        const FGameplayTagQuery& Query;
+        int32 CurStreamIdx = 0;
+        int32 Version = 0;
+        bool bReadError = false;
+    };
+
+    static auto Eval = Anchor::Optional<bool (*)(FQueryEvaluator*, const FGameplayTagContainer&)>(TEXT("FQueryEvaluator::Eval"))
+        .Exec(TEXT("/Script/GameplayTags.BlueprintGameplayTagLibrary:DoesContainerMatchTagQuery"))
+        .Find("mov [rcx], rdx; mov qword ptr [rcx+0x8], 0x0; mov byte ptr [rcx+0x10], 0x0; mov rdx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    if (Eval)
+    {
+        if (IsEmpty())
+            return false;
+
+        FQueryEvaluator Evaluator{ *this };
+
+        return Eval(&Evaluator, Tags);
+    }
+
     static auto DoesContainerMatchTagQuery = Anchor::Function<bool (*)(const FGameplayTagContainer&, const FGameplayTagQuery&)>(TEXT("UBlueprintGameplayTagLibrary::DoesContainerMatchTagQuery"))
         .Native(TEXT("/Script/GameplayTags.BlueprintGameplayTagLibrary:DoesContainerMatchTagQuery"))
         .Get();

@@ -76,6 +76,12 @@ FBoxSphereBounds USceneComponent::GetBounds() const
         .Or()
         .Exec(TEXT("/Script/Engine.KismetSystemLibrary:GetComponentBounds"))
         .Find("movups xmm0, [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:GetComponentBounds"))
+        .Find("movaps xmm0, [r8+0x*]; movups [rdx], xmm0")
+        .Or()
+        .Exec(TEXT("/Script/Engine.KismetSystemLibrary:GetComponentBounds"))
+        .Find("movups xmm0, [r8+0x*]; movups [rdx], xmm0")
         .Disp();
 
     return TGameLayout<FBoxSphereBounds>::Load((const uint8*)this + Bounds);
