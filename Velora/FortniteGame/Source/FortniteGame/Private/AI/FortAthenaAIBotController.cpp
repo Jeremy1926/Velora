@@ -34,6 +34,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 #include "Detour.h"
+#include "Athena/AI/FortBotTargetHandler.h"
 
 const TArray<FItemAndCount>* AFortAthenaAIBotController::InitializingInventoryItems = nullptr;
 
@@ -108,6 +109,19 @@ EFortWeaponType* FFortBotInventoryInfo::GetWeaponType()
         .Disp();
 
     return WeaponType > 0 ? (EFortWeaponType*)((uint8*)this + WeaponType) : nullptr;
+}
+
+bool FFortBotInventoryInfo::IsUsable() const
+{
+    static auto bIsUsable = Anchor::Offset(TEXT("FFortBotInventoryInfo::bIsUsable"))
+        .At(DETOUR_ORIGINAL(IFortInventoryOwnerInterface, InitializeInventory))
+        .Find("mov rdx, [r*+r*]; mov rcx, [r*+0x*]; add rcx, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Find("mov word ptr [r*+0x*], 0x1")
+        .Disp();
+
+    return *(const bool*)((const uint8*)this + bIsUsable);
 }
 
 bool AFortAthenaAIBotController::CreateInventory()
@@ -877,6 +891,112 @@ void AFortAthenaAIBotController::DropLootInfoOnDeath(AFortPawn* Pawn)
             }
         }
     }
+}
+
+bool AFortAthenaAIBotController::IsAggressive() const
+{
+    static auto IsAggressive = Anchor::VirtualFunction<bool (*)(const AFortAthenaAIBotController*)>(TEXT("AFortAthenaAIBotController::IsAggressive"))
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortAthenaAIBotController"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov dword ptr [r*+0x*], 0x0; lea r8, [r*+0x*]; mov rcx, r*; movaps xmm1, xmm*; call 0x*"); })
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortAthenaAIBotController"), -0x8)
+        .Is("mov al, [rcx+0x*]; ret*")
+        .Get();
+
+    return IsAggressive(this);
+}
+
+EFortWeaponType AFortAthenaAIBotController::GetCurrentWeaponType()
+{
+    static auto GetCurrentWeaponType = Anchor::Function<EFortWeaponType (*)(AFortAthenaAIBotController*)>(TEXT("AFortAthenaAIBotController::GetCurrentWeaponType"))
+        .FieldPattern("48 3B 86 %o 74", StaticClass()->FindPropertyByName(FName(TEXT("CacheWeaponUsedToCalculateType"))))
+        .Start()
+        .Get();
+
+    return GetCurrentWeaponType(this);
+}
+
+float AFortAthenaAIBotController::EvaluateDistanceToTarget(const AActor* TargetActor, float* OutDistance2D, const FVector& TargetOffset)
+{
+    static auto EvaluateDistanceToTarget = Anchor::Function<float (*)(AFortAthenaAIBotController*, const AActor*, float*, const TGameValue<FVector>&)>(TEXT("AFortAthenaAIBotController::EvaluateDistanceToTarget"))
+        .FieldPattern("48 85 D2 0F 84 ? ? ? ? 48 8B 81 %o 48 85 C0", StaticClass()->FindPropertyByName(FName(TEXT("CacheAimingDigestedSkillSet"))))
+        .Start()
+        .Get();
+
+    return EvaluateDistanceToTarget(this, TargetActor, OutDistance2D, TGameValue<FVector>(TargetOffset));
+}
+
+FFortBotTargetHandler& AFortAthenaAIBotController::GetTargetHandler()
+{
+    static auto TargetHandler = StaticClass()->FindPropertyByName(FName(TEXT("TargetHandler")));
+
+    return *TargetHandler->ContainerPtrToValuePtr<FFortBotTargetHandler>(this);
+}
+
+const float* AFortAthenaAIBotController::GetSightRates() const
+{
+    static auto SightRates = Anchor::Offset(TEXT("AFortAthenaAIBotController::SightRates"))
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortAthenaAIBotController"), [](const ::Anchor::FCode& Entry) { return Entry.Has("mov dword ptr [r*+0x*], 0x0; lea r8, [r*+0x*]; mov rcx, r*; movaps xmm1, xmm*; call 0x*"); })
+        .Find("mov dword ptr [r*+0x*], 0x0; lea r8, [r*+0x*]; mov rcx, r*; movaps xmm1, xmm*; call 0x*")
+        .Find("lea r8, [r*+0x*]")
+        .Disp();
+
+    return (const float*)((const uint8*)this + SightRates);
+}
+
+UFortWorldItem* AFortAthenaAIBotController::GetCurrentWeaponItem()
+{
+    auto Pawn = GetPlayerBotPawn();
+    auto Weapon = Pawn ? Pawn->GetCurrentWeapon() : nullptr;
+    auto Inventory = GetInventory();
+
+    if (!Weapon || !Inventory || !Weapon->GetItemEntryGuid().IsValid())
+        return nullptr;
+
+    for (auto Item : Inventory->GetInventory().GetItemInstances())
+    {
+        if (Item && Item->GetItemGuid() == Weapon->GetItemEntryGuid())
+            return Item;
+    }
+
+    return nullptr;
+}
+
+UFortWorldItem* AFortAthenaAIBotController::FindWeaponItemToReload()
+{
+    static auto SlotItems = StaticClass()->FindPropertyByName(FName(TEXT("SlotItems")));
+
+    if (!GetInventory())
+        return nullptr;
+
+    for (int32 Index = 0; Index < SlotItems->ContainerPtrToValuePtr<TArray<uint8>>(this)->Num(); Index++)
+    {
+        auto& SlotItem = GetSlotItems(Index);
+        auto Item = SlotItem.IsUsable() ? SlotItem.GetFortItem() : nullptr;
+        auto WeaponDefinition = Item ? Cast<UFortWeaponItemDefinition>(SlotItem.GetItemDefinition()) : nullptr;
+
+        if (!WeaponDefinition || !WeaponDefinition->UsesAmmo() || Item->GetRemainingAmmo() <= 0)
+            continue;
+
+        const int32 LoadedAmmo = Item->GetLoadedAmmo();
+
+        if (LoadedAmmo <= 0)
+            return Item;
+
+        auto WeaponStats = WeaponDefinition->GetWeaponStats<FFortBaseWeaponStats>();
+
+        if (!WeaponStats)
+            continue;
+
+        auto Pawn = GetPlayerBotPawn();
+        auto AbilitySystemComponent = Pawn ? Pawn->GetAbilitySystemComponent() : nullptr;
+
+        FGameplayTagContainer SourceTags;
+        WeaponDefinition->GetOwnedGameplayTags(SourceTags);
+
+        if (LoadedAmmo < AFortWeapon::GetBulletsPerClip(WeaponStats, AbilitySystemComponent, AFortWeapon::GetWeaponLevel(AbilitySystemComponent, Item->GetLevel(), SourceTags), SourceTags, nullptr))
+            return Item;
+    }
+
+    return nullptr;
 }
 
 UFortWorldItem* AFortAthenaAIBotController::GetSlotItemByTagQuery(const FGameplayTagQuery& TagQuery) const

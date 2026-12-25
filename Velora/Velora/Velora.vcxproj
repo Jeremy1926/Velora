@@ -581,6 +581,10 @@
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_HandleFocusing.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTTask_Glide.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaBTService_JumpOffBus.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_AimDownSight.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_ReloadWeapon.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotAimingDigestedSkillSet.h" />
+    <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortBotTargetHandler.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAIServer\Public\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.h" />
     <ClInclude Include="..\FortniteGame\Source\FortniteAI\Public\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.h" />
@@ -601,6 +605,8 @@
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\ValueOrBBKey.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Services\BTService_BlackboardBase.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Decorators\BTDecorator_BlackboardBase.h" />
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Bool.h" />
+    <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\Blackboard\BlackboardKeyType_Object.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BlackboardComponent.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BehaviorTreeTypes.h" />
     <ClInclude Include="..\Engine\Source\Runtime\AIModule\Classes\BehaviorTree\BehaviorTreeComponent.h" />
@@ -1073,6 +1079,10 @@
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_HandleFocusing.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTTask_Glide.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaBTService_JumpOffBus.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_AimDownSight.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_ReloadWeapon.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotAimingDigestedSkillSet.cpp" />
+    <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortBotTargetHandler.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAIServer\Private\Athena\AI\FortAthenaAIBotEvaluator_JumpOffBus.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortControllerComponent_AIJoinAircraftPhase.cpp" />
     <ClCompile Include="..\FortniteGame\Source\FortniteAI\Private\Athena\AI\FortAthenaAIBotMovementDigestedSkillSet.cpp" />
@@ -1093,6 +1103,8 @@
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\ValueOrBBKey.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Services\BTService_BlackboardBase.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Decorators\BTDecorator_BlackboardBase.cpp" />
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Bool.cpp" />
+    <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\Blackboard\BlackboardKeyType_Object.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BlackboardComponent.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BehaviorTreeTypes.cpp" />
     <ClCompile Include="..\Engine\Source\Runtime\AIModule\Private\BehaviorTree\BehaviorTreeComponent.cpp" />

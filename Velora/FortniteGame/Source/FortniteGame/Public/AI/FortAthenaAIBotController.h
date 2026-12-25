@@ -27,8 +27,10 @@ class UFortWeaponItemDefinition;
 class UFortWorldItem;
 class UScriptStruct;
 struct FFortAthenaLoadout;
+struct FFortBotTargetHandler;
 struct FGameplayTagQuery;
 struct FItemAndCount;
+struct FVector;
 enum class EFortItemType : uint8;
 enum class EFortWeaponType : uint8;
 
@@ -60,6 +62,8 @@ struct FFortBotInventoryInfo
     EFortItemType* GetItemType();
 
     EFortWeaponType* GetWeaponType();
+
+    bool IsUsable() const;
 };
 
 class AFortAthenaAIBotController : public AAIController
@@ -136,6 +140,20 @@ public:
     UWorld* GetWorldOnLootDrop();
 
     void DropLootInfoOnDeath(AFortPawn* Pawn);
+
+    bool IsAggressive() const;
+
+    EFortWeaponType GetCurrentWeaponType();
+
+    float EvaluateDistanceToTarget(const AActor* TargetActor, float* OutDistance2D, const FVector& TargetOffset);
+
+    FFortBotTargetHandler& GetTargetHandler();
+
+    const float* GetSightRates() const;
+
+    UFortWorldItem* GetCurrentWeaponItem();
+
+    UFortWorldItem* FindWeaponItemToReload();
 
     UFortWorldItem* GetSlotItemByTagQuery(const FGameplayTagQuery& TagQuery) const;
 

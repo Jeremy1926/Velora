@@ -22,5 +22,11 @@ public:
 
     int32 GetNumInStack() const;
 
+    int32 GetLevel() const;
+
+    int32 GetLoadedAmmo() const;
+
+    int32 GetRemainingAmmo() const;
+
     float GetCustomItemDataValue(const FGameplayTag& DataTag, bool& bIsValid) const;
 };

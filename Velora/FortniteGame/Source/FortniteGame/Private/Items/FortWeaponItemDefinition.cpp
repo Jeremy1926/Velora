@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Items/FortWeaponItemDefinition.h"
 #include "Items/FortInventory.h"
+#include "Weapons/FortWeapon.h"
 #include "Weapons/FortWeaponModItemDefinition.h"
 #include "Math/UnrealMathUtility.h"
 #include "UObject/Class.h"
@@ -122,6 +123,17 @@ bool UFortWeaponItemDefinition::UsesPhantomReserveAmmo() const
     static auto bUsesPhantomReserveAmmo = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bUsesPhantomReserveAmmo")));
 
     return bUsesPhantomReserveAmmo && bUsesPhantomReserveAmmo->GetPropertyValue_InContainer(this);
+}
+
+bool UFortWeaponItemDefinition::UsesAmmo() const
+{
+    static auto UsesAmmo = Anchor::Function<bool (*)(const UFortWeaponItemDefinition*)>(TEXT("UFortWeaponItemDefinition::UsesAmmo"))
+        .FieldVirtual(TEXT("/Script/FortniteGame.Default__FortWeapon"), "mov rcx, [rcx+%x]; test rcx, rcx; jnz 0x*; xor eax, eax; ret*", AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("WeaponData"))))
+        .Find("jnz 0x*")
+        .Target()
+        .Get();
+
+    return UsesAmmo(this);
 }
 
 const FDataTableRowHandle& UFortWeaponItemDefinition::GetWeaponStatHandle() const

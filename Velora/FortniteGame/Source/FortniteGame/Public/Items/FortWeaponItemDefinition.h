@@ -35,6 +35,8 @@ public:
 
     bool UsesPhantomReserveAmmo() const;
 
+    bool UsesAmmo() const;
+
     const FDataTableRowHandle& GetWeaponStatHandle() const;
 
     const TArray<FFortWeaponModSlot>& GetWeaponModSlots() const;

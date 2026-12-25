@@ -86,6 +86,36 @@ int32 UFortItem::GetNumInStack() const
     return GetNumInStack(this);
 }
 
+int32 UFortItem::GetLevel() const
+{
+    static auto GetLevel = Anchor::VirtualFunction<int32 (*)(const UFortItem*)>(TEXT("UFortItem::GetLevel"))
+        .Exec(TEXT("/Script/FortniteGame.FortItem:GetLevel"))
+        .Find("call [*]")
+        .Get();
+
+    return GetLevel(this);
+}
+
+int32 UFortItem::GetLoadedAmmo() const
+{
+    static auto GetLoadedAmmo = Anchor::VirtualFunction<int32 (*)(const UFortItem*)>(TEXT("UFortItem::GetLoadedAmmo"))
+        .Exec(TEXT("/Script/FortniteGame.FortItem:GetLoadedAmmo"))
+        .Find("call [*]")
+        .Get();
+
+    return GetLoadedAmmo(this);
+}
+
+int32 UFortItem::GetRemainingAmmo() const
+{
+    static auto GetRemainingAmmo = Anchor::VirtualFunction<int32 (*)(const UFortItem*)>(TEXT("UFortItem::GetRemainingAmmo"))
+        .Exec(TEXT("/Script/FortniteGame.FortItem:GetRemainingAmmo"))
+        .Find("call [*]")
+        .Get();
+
+    return GetRemainingAmmo(this);
+}
+
 float UFortItem::GetCustomItemDataValue(const FGameplayTag& DataTag, bool& bIsValid) const
 {
     static auto GetCustomItemDataValue = Anchor::VirtualFunction<float (*)(const UFortItem*, const FGameplayTag&, bool&)>(TEXT("UFortItem::GetCustomItemDataValue"))

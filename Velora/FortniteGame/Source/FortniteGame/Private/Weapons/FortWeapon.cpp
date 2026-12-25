@@ -750,3 +750,86 @@ EFortWeaponTriggerType AFortWeapon::GetWeaponDataTriggerType() const
 
     return TriggerType;
 }
+
+bool AFortWeapon::IsRangedWeaponType(EFortWeaponType WeaponType)
+{
+    static auto WeaponTypeEnum = (UEnum*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.EFortWeaponType"));
+    static auto RangedAny = (EFortWeaponType)WeaponTypeEnum->GetValueByName(FName(TEXT("EFortWeaponType::RangedAny")));
+    static auto MeleeAny = (EFortWeaponType)WeaponTypeEnum->GetValueByName(FName(TEXT("EFortWeaponType::MeleeAny")));
+
+    return WeaponType >= RangedAny && WeaponType < MeleeAny;
+}
+
+int32 AFortWeapon::GetRemainingAmmo() const
+{
+    static auto GetRemainingAmmo = Anchor::VirtualFunction<int32 (*)(const AFortWeapon*)>(TEXT("AFortWeapon::GetRemainingAmmo"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:GetRemainingAmmo"))
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return GetRemainingAmmo(this);
+}
+
+int32 AFortWeapon::GetMagazineAmmoCount() const
+{
+    static auto GetMagazineAmmoCount = Anchor::VirtualFunction<int32 (*)(const AFortWeapon*)>(TEXT("AFortWeapon::GetMagazineAmmoCount"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:GetMagazineAmmoCount"))
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return GetMagazineAmmoCount(this);
+}
+
+int32 AFortWeapon::GetReserveAmmo() const
+{
+    static auto GetReserveAmmo = Anchor::VirtualFunction<int32 (*)(const AFortWeapon*)>(TEXT("AFortWeapon::GetReserveAmmo"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:GetRemainingAmmo"))
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortWeapon"))
+        .Find("mov rax, [rcx]; call [rax+0x*]; mov edi, eax")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return GetReserveAmmo(this);
+}
+
+bool AFortWeapon::IsReloading() const
+{
+    static auto IsReloading = Anchor::VirtualFunction<bool (*)(const AFortWeapon*)>(TEXT("AFortWeapon::IsReloading"))
+        .Exec(TEXT("/Script/FortniteGame.FortWeapon:IsReloading"))
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return IsReloading(this);
+}
+
+int32 AFortWeapon::GetBulletsPerClip() const
+{
+    static auto GetBulletsPerClip = Anchor::Function<int32 (*)(const AFortWeapon*)>(TEXT("AFortWeapon::GetBulletsPerClip"))
+        .Native(TEXT("/Script/FortniteGame.FortWeapon:GetBulletsPerClip"))
+        .Get();
+
+    return GetBulletsPerClip(this);
+}
+
+int32 AFortWeapon::GetBulletsPerClip(const FFortBaseWeaponStats* WeaponStats, const UAbilitySystemComponent* AbilitySystemComponent, int32 WeaponLevel, const FGameplayTagContainer& SourceTags, const AFortWeapon* Weapon)
+{
+    static auto GetBulletsPerClip = Anchor::Function<int32 (*)(const FFortBaseWeaponStats*, const UAbilitySystemComponent*, int32, const FGameplayTagContainer&, const AFortWeapon*, bool)>(TEXT("AFortWeapon::GetBulletsPerClip by stats"))
+        .Native(TEXT("/Script/FortniteGame.FortWeapon:GetBulletsPerClip"))
+        .Find("mov [rsp+0x20], r*; mov rcx, r*; mov rdx, r*; mov r8d, *; mov r9, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return GetBulletsPerClip(WeaponStats, AbilitySystemComponent, WeaponLevel, SourceTags, Weapon, false);
+}
+
+int32 AFortWeapon::GetWeaponLevel(const UAbilitySystemComponent* AbilitySystemComponent, int32 ItemLevel, const FGameplayTagContainer& SourceTags)
+{
+    static auto GetWeaponLevel = Anchor::Function<int32 (*)(const UAbilitySystemComponent*, int32, const FGameplayTagContainer&)>(TEXT("AFortWeapon::GetWeaponLevel"))
+        .String("STAT_FortWeapon_GetWeaponLevel")
+        .Start()
+        .Get();
+
+    return GetWeaponLevel(AbilitySystemComponent, ItemLevel, SourceTags);
+}

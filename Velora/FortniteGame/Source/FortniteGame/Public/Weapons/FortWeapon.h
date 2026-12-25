@@ -11,6 +11,9 @@ class UFortItemDefinition;
 class UFortWeaponItemDefinition;
 class UFortWeaponModItemDefinition;
 class UFortWorldItem;
+class UAbilitySystemComponent;
+struct FFortBaseWeaponStats;
+struct FGameplayTagContainer;
 struct FFortWeaponModSlot;
 enum class EFortWeaponType : uint8;
 enum class EFortWeaponReloadType : uint8;
@@ -136,4 +139,20 @@ public:
     EFortWeaponTriggerType GetTriggerType() const;
 
     EFortWeaponTriggerType GetWeaponDataTriggerType() const;
+
+    static bool IsRangedWeaponType(EFortWeaponType WeaponType);
+
+    int32 GetRemainingAmmo() const;
+
+    int32 GetMagazineAmmoCount() const;
+
+    int32 GetReserveAmmo() const;
+
+    bool IsReloading() const;
+
+    int32 GetBulletsPerClip() const;
+
+    static int32 GetBulletsPerClip(const FFortBaseWeaponStats* WeaponStats, const UAbilitySystemComponent* AbilitySystemComponent, int32 WeaponLevel, const FGameplayTagContainer& SourceTags, const AFortWeapon* Weapon);
+
+    static int32 GetWeaponLevel(const UAbilitySystemComponent* AbilitySystemComponent, int32 ItemLevel, const FGameplayTagContainer& SourceTags);
 };
