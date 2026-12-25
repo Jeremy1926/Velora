@@ -43,6 +43,8 @@ public:
 
     UProperty* GetPropertyLink() const;
 
+    bool GetChildProperties(FField*& OutProperty) const;
+
     bool IsChildOf(const UStruct* SomeBase) const
     {
         for (const UStruct* Struct = this; Struct; Struct = Struct->GetSuperStruct())

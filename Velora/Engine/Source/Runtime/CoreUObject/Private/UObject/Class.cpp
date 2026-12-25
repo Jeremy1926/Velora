@@ -4,7 +4,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
 
-UProperty* UStruct::FindPropertyByName(FName InName) const
+bool UStruct::GetChildProperties(FField*& OutProperty) const
 {
     static auto ChildProperties = Anchor::Field<FField*>(TEXT("UStruct::ChildProperties"))
         .If(FField::IsClassEncoded())
@@ -30,11 +30,23 @@ UProperty* UStruct::FindPropertyByName(FName InName) const
         .Decoded()
         .Get();
 
-    if (ChildProperties)
+    if (!ChildProperties)
+        return false;
+
+    OutProperty = ChildProperties(this);
+
+    return true;
+}
+
+UProperty* UStruct::FindPropertyByName(FName InName) const
+{
+    FField* Property = nullptr;
+
+    if (GetChildProperties(Property))
     {
         for (auto Struct = this; Struct; Struct = Struct->GetSuperStruct())
         {
-            for (auto Property = ChildProperties(Struct); Property; Property = Property->GetNext())
+            for (Struct->GetChildProperties(Property); Property; Property = Property->GetNext())
             {
                 if (Property->GetFName() == InName)
                     return (UProperty*)Property;
@@ -401,6 +413,16 @@ UProperty* UStruct::GetPropertyLink() const
 
     if (PropertyLink)
         return PropertyLink(this);
+
+    FField* Property = nullptr;
+
+    if (GetChildProperties(Property))
+    {
+        for (auto Struct = GetSuperStruct(); Struct && !Property; Struct = Struct->GetSuperStruct())
+            Struct->GetChildProperties(Property);
+
+        return (UProperty*)Property;
+    }
 
     return FField::StaticClass() ? ((const UStruct*)((const uint8*)GetStruct() + sizeof(FField*)))->PropertyLink : GetStruct()->PropertyLink;
 }
