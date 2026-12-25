@@ -3876,6 +3876,13 @@ void AFortPlayerController::OnReadyToStartMatch()
         OnReadyToStartMatch(this);
 }
 
+bool AFortPlayerController::IsReadyToStartMatch() const
+{
+    static auto bReadyToStartMatch = (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bReadyToStartMatch")));
+
+    return bReadyToStartMatch->GetPropertyValue_InContainer(this);
+}
+
 void AFortPlayerController::ServerSetClientHasFinishedLoading_Implementation(bool bInHasFinishedLoading)
 {
     DETOUR(AFortPlayerController, ServerSetClientHasFinishedLoading_Implementation, Anchor::Hook()

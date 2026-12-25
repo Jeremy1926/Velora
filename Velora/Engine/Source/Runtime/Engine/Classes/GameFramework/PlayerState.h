@@ -9,4 +9,6 @@ public:
     const FUniqueNetIdRepl& GetUniqueId() const;
 
     bool IsABot() const;
+
+    bool IsSpectator() const;
 };

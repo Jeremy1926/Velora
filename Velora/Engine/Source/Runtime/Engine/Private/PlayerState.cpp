@@ -16,3 +16,10 @@ bool APlayerState::IsABot() const
 
     return bIsABot->GetPropertyValue_InContainer(this);
 }
+
+bool APlayerState::IsSpectator() const
+{
+    static auto bIsSpectator = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bIsSpectator")));
+
+    return bIsSpectator->GetPropertyValue_InContainer(this);
+}

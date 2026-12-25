@@ -243,6 +243,8 @@ public:
 
     void OnReadyToStartMatch();
 
+    bool IsReadyToStartMatch() const;
+
     void ServerSetClientHasFinishedLoading_Implementation(bool bInHasFinishedLoading);
 
     void OnHasFinishedLoading();

@@ -542,8 +542,28 @@ int32 AFortGameModeAthena::CountReadyPlayers()
         .Find("call 0x*")
         .Target()
         .Get();
+    static auto bDropsCount = Anchor::Exists()
+        .At(DETOUR_ORIGINAL(AFortGameModeAthena, ReadyToStartMatch_Implementation))
+        .Find("call 0x*")
+        .Target()
+        .Find("adc *, 0x0")
+        .Find("jl 0x*; add rsp, 0x*")
+        .Get();
 
-    return CountReadyPlayers(this, false);
+    if (!bDropsCount)
+        return CountReadyPlayers(this, false);
+
+    int32 NumReadyPlayers = 0;
+
+    for (auto PlayerState : GetWorld()->GetGameState()->GetPlayerArray())
+    {
+        auto PlayerController = PlayerState ? Cast<AFortPlayerController>(PlayerState->GetOwner()) : nullptr;
+
+        if (PlayerController && PlayerController->IsReadyToStartMatch() && !PlayerState->IsSpectator())
+            NumReadyPlayers++;
+    }
+
+    return NumReadyPlayers;
 }
 
 APawn* AFortGameModeAthena::SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot)
