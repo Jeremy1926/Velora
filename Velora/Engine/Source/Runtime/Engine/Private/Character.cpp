@@ -71,11 +71,19 @@ void ACharacter::ClientCheatWalk()
 
 void ACharacter::ClientCheatFly()
 {
-    static auto ClientCheatFly = Anchor::Function<void (*)(ACharacter*)>(TEXT("ACharacter::ClientCheatFly"))
+    static auto ClientCheatFly = Anchor::Optional<void (*)(ACharacter*)>(TEXT("ACharacter::ClientCheatFly"))
+        .If(Scanner::Event(TEXT("ClientCheatFly")).Get() != Scanner::String(TEXT("You feel much lighter")).Start().Get())
         .Event(TEXT("ClientCheatFly"))
         .Get();
 
-    ClientCheatFly(this);
+    if (ClientCheatFly)
+    {
+        ClientCheatFly(this);
+
+        return;
+    }
+
+    ProcessEvent(FindFunctionChecked(FName(TEXT("ClientCheatFly"))), nullptr);
 }
 
 void ACharacter::ClientCheatWalk_Implementation()
