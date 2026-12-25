@@ -237,7 +237,7 @@ void ABuildingFoundation::SetDynamicFoundationEnabled(bool bEnabled)
         .Start()
         .Caller()
         .Caller()
-        .Find("test byte ptr [rcx+0x*], 0x*")
+        .Find("or byte ptr [*+0x*], 0x*")
         .Disp();
 
     static auto Mask = (uint8_t)Anchor::Offset(TEXT("ABuildingFoundation::bPostUpdateCalled"))
@@ -258,7 +258,7 @@ void ABuildingFoundation::SetDynamicFoundationEnabled(bool bEnabled)
         .Start()
         .Caller()
         .Caller()
-        .Find("test byte ptr [rcx+0x*], 0x*")
+        .Find("or byte ptr [*+0x*], 0x*")
         .Value();
 
     FlushNetDormancy();
