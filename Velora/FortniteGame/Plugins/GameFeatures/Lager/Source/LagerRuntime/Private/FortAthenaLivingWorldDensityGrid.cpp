@@ -174,6 +174,11 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Optional()
         .At(GetAddActorWithDensityGridID())
         .Find("cmp dword ptr [r14+0x*], 0x0")
+        .Or()
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [rbx+0x*], 0x0")
         .Disp();
 
     static auto DensityGridIDSelector = Anchor::Offset(TEXT("FFortAthenaLivingWorldDensityGrid::DensityGridIDSelector"))
@@ -188,6 +193,18 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .At(GetAddActorWithDensityGridID())
         .Find("cmp dword ptr [r14+0x*], 0x0")
         .Find("mov edx, [r14+0x*]; test edx, edx")
+        .Or()
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [rbx+0x*], 0x0; jle 0x*; lea rcx, [rbx+0x*]")
+        .Find("lea rcx, [rbx+0x*]")
+        .Or()
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [rbx+0x*], 0x0")
+        .Find("mov edx, [rbx+0x*]; test edx, edx")
         .Disp();
 
     static auto SelectDensityGridID = Anchor::Offset(TEXT("UFortAthenaLivingWorldDensityGridIDSelector::GetDensityGridID"))
@@ -195,6 +212,12 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Optional()
         .At(GetAddActorWithDensityGridID())
         .Find("cmp dword ptr [r14+0x*], 0x0")
+        .Find("call [r*+0x*]")
+        .Or()
+        .If(!GetVerticalCutIndex && !GetDensityGridID)
+        .Optional()
+        .At(GetAddActorWithDensityGridID())
+        .Find("cmp dword ptr [rbx+0x*], 0x0")
         .Find("call [r*+0x*]")
         .Disp();
 
@@ -265,6 +288,11 @@ const FFortAthenaLivingWorldDensityGrid::FEventRuntimeAnchors& FFortAthenaLiving
         .Find("call 0x*", 3)
         .Target()
         .Has("or dword ptr [r*], 0xffffffff")
+        .Or()
+        .At(GetReplacePreRegistrationWithActor())
+        .Find("call 0x*", 3)
+        .Target()
+        .Has("mov dword ptr [r*], 0xffffffff")
         .Get();
 
     static const FEventRuntimeAnchors Anchors
