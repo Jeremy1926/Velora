@@ -21,6 +21,8 @@ struct FFortAthenaLivingWorldEncounterStage
 
     TSoftObjectPtr<UDataTable>& GetEventTable();
 
+    bool GetbUseDataRegistry();
+
     FScalableFloat& GetMaximumConcurrentNumberOfAI();
 };
 

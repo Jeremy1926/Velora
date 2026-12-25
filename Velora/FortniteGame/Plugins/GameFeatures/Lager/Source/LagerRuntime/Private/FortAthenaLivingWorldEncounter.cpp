@@ -27,8 +27,25 @@ int32 FFortAthenaLivingWorldEncounterStage::GetTypeSize()
 TSoftObjectPtr<UDataTable>& FFortAthenaLivingWorldEncounterStage::GetEventTable()
 {
     static auto EventTable = StaticStruct()->FindPropertyByName(FName(TEXT("EventTable")));
+    static auto SoftDataRegistryOrTable = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/DataRegistry.SoftDataRegistryOrTable"));
+
+    if (SoftDataRegistryOrTable && EventTable->GetSize() == SoftDataRegistryOrTable->GetPropertiesSize())
+    {
+        static auto Table = SoftDataRegistryOrTable->FindPropertyByName(FName(TEXT("Table")));
+
+        return *Table->ContainerPtrToValuePtr<TSoftObjectPtr<UDataTable>>(EventTable->ContainerPtrToValuePtr<void>(this));
+    }
 
     return *EventTable->ContainerPtrToValuePtr<TSoftObjectPtr<UDataTable>>(this);
+}
+
+bool FFortAthenaLivingWorldEncounterStage::GetbUseDataRegistry()
+{
+    static auto EventTable = StaticStruct()->FindPropertyByName(FName(TEXT("EventTable")));
+    static auto SoftDataRegistryOrTable = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/DataRegistry.SoftDataRegistryOrTable"));
+    static auto bUseDataRegistry = SoftDataRegistryOrTable && EventTable->GetSize() == SoftDataRegistryOrTable->GetPropertiesSize() ? SoftDataRegistryOrTable->FindPropertyByName(FName(TEXT("bUseDataRegistry"))) : nullptr;
+
+    return bUseDataRegistry && *bUseDataRegistry->ContainerPtrToValuePtr<bool>(EventTable->ContainerPtrToValuePtr<void>(this));
 }
 
 FScalableFloat& FFortAthenaLivingWorldEncounterStage::GetMaximumConcurrentNumberOfAI()
