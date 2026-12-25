@@ -161,6 +161,57 @@ TConsoleVariableData<int32>* IConsoleObject::AsVariableInt()
 
 void IConsoleVariable::Set(const TCHAR* InValue, EConsoleVariableFlags SetBy)
 {
+    static auto SetWithInfo = Anchor::VirtualFunction<void (*)(IConsoleVariable*, const TCHAR*, const EConsoleVariableFlags*)>(TEXT("IConsoleVariable::Set"))
+        .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+        .Last("lea r8, [rsp+0x*]; mov dword ptr [r8], 0x?000000")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea r14, [rsp+0x*]; mov rcx, r*; mov rdx, r14; mov r8, r*; call [rax+0x*]")
+        .Find("mov r8, r14; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Optional()
+        .Get();
+
+    if (SetWithInfo)
+    {
+        static auto ResolveSetBy = Anchor::VirtualFunction<void (*)(IConsoleVariable*, EConsoleVariableFlags*, const void*)>(TEXT("IConsoleVariable::ResolveSetBy"))
+            .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+            .Last("lea r8, [rsp+0x*]; mov dword ptr [r8], 0x?000000")
+            .Find("call 0x*")
+            .Target()
+            .Find("lea r14, [rsp+0x*]; mov rcx, r*; mov rdx, r14; mov r8, r*; call [rax+0x*]")
+            .Find("call [rax+0x*]")
+            .Get();
+
+        static auto InfoSetByCode = Anchor::Offset(TEXT("ECVF_SetByCode"))
+            .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+            .Last("lea r8, [rsp+0x*]; mov dword ptr [r8], 0x?000000")
+            .Find("mov dword ptr [r8], 0x?000000")
+            .Imm();
+
+        static auto InfoFlags = Anchor::Offset(TEXT("FConsoleVariableSetByInfo flags"))
+            .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
+            .Last("lea r8, [rsp+0x*]; mov dword ptr [r8], 0x?000000")
+            .Find("mov r*, 0x?000000*; mov [r8+0x10], r*")
+            .Imm();
+
+        struct
+        {
+            EConsoleVariableFlags SetBy;
+            bool bHasTag;
+            int32 Tag;
+            bool bHasPriority;
+            int64 Flags;
+            int32 Reserved;
+        } Info { SetBy == ECVF_SetByCode ? (EConsoleVariableFlags)InfoSetByCode : SetBy, false, 0, false, InfoFlags, 0 };
+
+        EConsoleVariableFlags Resolved = Info.SetBy;
+        ResolveSetBy(this, &Resolved, &Info);
+        SetWithInfo(this, InValue, &Resolved);
+
+        return;
+    }
+
     static auto Set = Anchor::VirtualFunction<void (*)(IConsoleVariable*, const TCHAR*, EConsoleVariableFlags, int32)>(TEXT("IConsoleVariable::Set"))
         .String(TEXT("PLAYLIST: Garbage Collection is being overridden by Playlist: %s, and is setting it to %f"))
         .Is("call 0x*")
