@@ -222,6 +222,13 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
             .Find("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0")
             .Disp();
 
+        static auto RuntimeIDFlags = Anchor::Data<const uint8*>(TEXT("UFortMovementMode_BaseExtRuntimeData::RuntimeIDFlags"))
+            .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0") && Entry.Has("movzx *, byte ptr [0x*]; not *"); })
+            .Find("movzx *, byte ptr [0x*]; not *")
+            .Target()
+            .Optional()
+            .Get();
+
         static auto NewlyEndedExtensions = Anchor::Offset(TEXT("UFortMovementComp_Character::NewlyEndedMovementModeExtensions"))
             .Virtual(TEXT("/Script/FortniteGame.Default__FortMovementComp_Character"), [](const Anchor::FCode& Entry) { return Entry.Has("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0"); })
             .Find("lea r9, [r*+0x*]; mov [rsp+0x28], rax; mov dword ptr [rsp+0x20], 0x0; mov ecx, 0x8; mov edx, 0x4; xor r8d, r8d; call 0x*; mov dword ptr [r*+0x*], 0x0")
@@ -350,8 +357,11 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
         auto& ReceivedObjects = *ReceivedPackProperty->ContainerPtrToValuePtr<TArray<UObject*>>(this);
         auto& PushedObjects = *PushedProperty->ContainerPtrToValuePtr<TArray<UObject*>>(this);
         auto Owner = *OwnerProperty->ContainerPtrToValuePtr<AActor*>(this);
+        const uint8 RuntimeIDMask = RuntimeIDFlags ? (uint8)~*RuntimeIDFlags : 0xFF;
 
-        if (Owner && Owner->GetLocalRole() == ROLE_Authority)
+        if (!Owner || Owner->GetLocalRole() != ROLE_Authority)
+            return;
+
         {
             for (auto& NewExtension : NewlyPushedObjects)
             {
@@ -368,7 +378,7 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
 
                 for (auto ReceivedData : ReceivedObjects)
                 {
-                    if (!ReceivedData || *LogicID->ContainerPtrToValuePtr<int32>(ReceivedData) != *LogicID->ContainerPtrToValuePtr<int32>(PushedData) || *RuntimeID->ContainerPtrToValuePtr<uint8>(ReceivedData) != *RuntimeID->ContainerPtrToValuePtr<uint8>(PushedData))
+                    if (!ReceivedData || *LogicID->ContainerPtrToValuePtr<int32>(ReceivedData) != *LogicID->ContainerPtrToValuePtr<int32>(PushedData) || ((*RuntimeID->ContainerPtrToValuePtr<uint8>(ReceivedData) ^ *RuntimeID->ContainerPtrToValuePtr<uint8>(PushedData)) & RuntimeIDMask))
                         continue;
 
                     if (ObjectCopyFromMoveDataSlot)
@@ -382,7 +392,7 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
                 if (NewlyEndedExtensions > 0 && (!EndOnServerIfClientEnded || EndOnServerIfClientEnded->GetInt() != 0))
                 {
                     for (auto& EndedExtension : *(TArray<FNewlyPushedObjectExtension>*)((uint8*)this + NewlyEndedExtensions))
-                        bEndedOnClient |= EndedExtension.LogicID == *LogicID->ContainerPtrToValuePtr<int32>(PushedData) && EndedExtension.RuntimeID == *RuntimeID->ContainerPtrToValuePtr<uint8>(PushedData);
+                        bEndedOnClient |= EndedExtension.LogicID == *LogicID->ContainerPtrToValuePtr<int32>(PushedData) && !((EndedExtension.RuntimeID ^ *RuntimeID->ContainerPtrToValuePtr<uint8>(PushedData)) & RuntimeIDMask);
                 }
 
                 if (ObjectForceManualEndSlot && (bEndedOnClient || (!bUpdateReceived && EndOnServerIfNoUpdateReceived && EndOnServerIfNoUpdateReceived->GetInt() != 0 && Owner->GetRemoteRole() == ROLE_AutonomousProxy)))
@@ -458,7 +468,9 @@ void UFortMovementComp_Character::ServerUpdateReceivedPackMovementModeExtension(
     auto& Pushed = *(TArray<TSharedPtr<FFortMovementMode_BaseExtRuntimeData, ESPMode::ThreadSafe>>*)((uint8*)this + PushedRuntimeData);
     auto CharacterOwner = *CharacterOwnerProperty->ContainerPtrToValuePtr<AActor*>(this);
 
-    if (CharacterOwner && CharacterOwner->GetLocalRole() == ROLE_Authority)
+    if (!CharacterOwner || CharacterOwner->GetLocalRole() != ROLE_Authority)
+        return;
+
     {
         auto Pawn = Cast<AFortPawn>(CharacterOwner);
 
