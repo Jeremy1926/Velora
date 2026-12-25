@@ -230,7 +230,7 @@ void AFortPlayerPawnAthena::ServerHandlePickupWithRequestedSwap_Implementation(A
 
 void AFortPlayerPawnAthena::ServerHandlePickupInfo_Implementation(AFortPickup* Pickup, const FFortPickupRequestInfo& Params)
 {
-    if (Params.GetUseRequestedSwap())
+    if (Params.GetUseRequestedSwap() || Params.GetSwapWithItem().IsValid())
         return ServerHandlePickupWithRequestedSwap_Implementation(Pickup, Params.GetSwapWithItem(), Params.GetFlyTime(), Params.GetDirection(), Params.GetPlayPickupSound());
 
     ServerHandlePickup_Implementation(Pickup, Params.GetFlyTime(), Params.GetDirection(), Params.GetPlayPickupSound());

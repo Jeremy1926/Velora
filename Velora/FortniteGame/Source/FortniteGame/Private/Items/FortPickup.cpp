@@ -781,6 +781,7 @@ void AFortPickup::GivePickupItemsToInventoryOwner(IFortInventoryOwnerInterface* 
             FFortItemEntry LeftoverItemEntry(ItemDefinition, NumberToGive, PickupItemEntry.GetLevel());
             LeftoverItemEntry.GetLoadedAmmo() = PickupItemEntry.GetLoadedAmmo();
             LeftoverItemEntry.GetDurability() = PickupItemEntry.GetDurability();
+            LeftoverItemEntry.CopyWeaponModStateFrom(PickupItemEntry);
 
             const FVector Location = PickupTarget->GetActorLocation();
 
