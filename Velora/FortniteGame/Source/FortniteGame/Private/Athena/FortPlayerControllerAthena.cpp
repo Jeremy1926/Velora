@@ -17,6 +17,7 @@
 #include "AbilitySystemComponent.h"
 #include "Abilities/GameplayAbilityTypes.h"
 #include "GameplayEffectTypes.h"
+#include "GameplayTagAssetInterface.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
@@ -776,4 +777,44 @@ void AFortPlayerControllerAthena::ServerThankBusDriverCheck_Implementation()
             AbilitySystemComponent->HandleGameplayEvent(FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Action.Player.DidNotThankBusDriver"))), &Payload);
         }
     }
+}
+
+void AFortPlayerControllerAthena::ServerEnteredCameraMode_Implementation()
+{
+    DETOUR(AFortPlayerControllerAthena, ServerEnteredCameraMode_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerEnteredCameraMode"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    auto FortPlayerState = Cast<AFortPlayerState>(GetPlayerState());
+
+    if (auto AbilitySystemComponent = FortPlayerState ? UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(FortPlayerState) : nullptr)
+        AbilitySystemComponent->RemoveLooseGameplayTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Status.Athena.InCursorMode"))));
+}
+
+void AFortPlayerControllerAthena::ServerEnteredCursorMode_Implementation()
+{
+    DETOUR(AFortPlayerControllerAthena, ServerEnteredCursorMode_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerEnteredCursorMode"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto GameplayTagAssetInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/GameplayTags.GameplayTagAssetInterface"));
+
+    auto FortPlayerState = Cast<AFortPlayerState>(GetPlayerState());
+    auto AbilitySystemComponent = FortPlayerState ? UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(FortPlayerState) : nullptr;
+
+    if (!AbilitySystemComponent)
+        return;
+
+    auto InCursorModeTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Status.Athena.InCursorMode")));
+
+    if (!((IGameplayTagAssetInterface*)AbilitySystemComponent->GetInterfaceAddress(GameplayTagAssetInterface))->HasMatchingGameplayTag(InCursorModeTag))
+        AbilitySystemComponent->AddLooseGameplayTag(InCursorModeTag);
 }

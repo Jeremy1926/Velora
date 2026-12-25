@@ -56,6 +56,11 @@ public:
 
     FActiveGameplayEffect* GetActiveGameplayEffect(const FActiveGameplayEffectHandle Handle);
 
+    FORCEINLINE void AddLooseGameplayTag(const FGameplayTag& GameplayTag, int32 Count = 1)
+    {
+        UpdateTagMap(GameplayTag, Count);
+    }
+
     FORCEINLINE void RemoveLooseGameplayTag(const FGameplayTag& GameplayTag, int32 Count = 1)
     {
         UpdateTagMap(GameplayTag, -Count);

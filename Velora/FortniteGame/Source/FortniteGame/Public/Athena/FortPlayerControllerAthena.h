@@ -131,4 +131,8 @@ public:
     FSimpleMulticastDelegate& GetOnLevelStreamingCompleted();
 
     void ServerClientIsReadyToRespawn_Implementation();
+
+    void ServerEnteredCameraMode_Implementation();
+
+    void ServerEnteredCursorMode_Implementation();
 };
