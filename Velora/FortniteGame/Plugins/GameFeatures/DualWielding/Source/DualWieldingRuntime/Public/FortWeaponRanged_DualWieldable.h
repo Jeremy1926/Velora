@@ -15,7 +15,7 @@ class AFortWeaponRanged_DualWieldable : public AFortWeaponRanged
 public:
     static UClass* StaticClass();
 
-    void OnEquip();
+    void OnEquip(AFortWeapon* OldWeapon);
 
     void OnUnEquip();
 

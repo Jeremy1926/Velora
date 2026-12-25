@@ -26,7 +26,7 @@ UClass* AFortWeaponRanged_DualWieldable::StaticClass()
     return Class;
 }
 
-void AFortWeaponRanged_DualWieldable::OnEquip()
+void AFortWeaponRanged_DualWieldable::OnEquip(AFortWeapon* OldWeapon)
 {
     DETOUR(AFortWeaponRanged_DualWieldable, OnEquip, Anchor::Hook()
         .If(StaticClass() != nullptr)
@@ -36,9 +36,13 @@ void AFortWeaponRanged_DualWieldable::OnEquip()
         .If(StaticClass() != nullptr)
         .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
         .Find("mov r*, [rdx+0x*]; call 0x*; mov rcx, r*; mov rdx, rax; call r*")
+        .Or()
+        .If(StaticClass() != nullptr)
+        .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
+        .Find("mov r*, [rdx+0x*]; call 0x*; mov rdx, rax; mov rcx, r*; call r*")
         .InVTable(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable")));
 
-    Original();
+    Original(OldWeapon);
 
     if (!HasAuthority() || !IsPrimaryWeapon() || GetPairedWeapon().IsValid())
         return;
@@ -120,6 +124,11 @@ void AFortWeaponRanged_DualWieldable::OnUnEquip()
         .Find("call 0x*; test al, al; jz 0x*; jmp 0x*")
         .Find("jmp 0x*")
         .Target()
+        .Find("call [rdx+0x*]")
+        .Or()
+        .If(StaticClass() != nullptr)
+        .Native(TEXT("/Script/FortniteGame.FortOffhandComponent:OnRep_CurrentEquippedOffhandWeapon"))
+        .Find("call r*; *; call 0x*")
         .Find("call [rdx+0x*]")
         .InVTable(TEXT("/Script/DualWieldingRuntime.Default__FortWeaponRanged_DualWieldable")));
 
