@@ -560,6 +560,10 @@ void AFortGameStateAthena::OnPlaylistLootTableAssetsDataLoadCompleted()
         .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
         .String(TEXT("Playlist loot table data load completed."))
         .FieldFind("lea rbx, [rsi+%x]", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("OnCurrentPlaylistLoaded"))))
+        .Or()
+        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldManager:QueryEventBudget")))
+        .String(TEXT("Playlist loot table data load completed."))
+        .FieldFind("lea rdi, [rsi+%x]", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("OnCurrentPlaylistLoaded"))))
         .Get();
 
     if (UFortAthenaLivingWorldManager::GetEventInstancesOffset() > 0 || UFortAthenaLivingWorldManager::HasEventRuntimes())
