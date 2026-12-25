@@ -8,7 +8,11 @@
 #include "Athena/FortPlayerControllerAthena.h"
 #include "Athena/FortPlayerStateAthena.h"
 #include "Athena/GameStateComponents/FortGameStateComponent_BattleRoyaleGamePhaseLogic.h"
+#include "Building/BuildingGameplayActorConsumable.h"
+#include "Engine/World.h"
 #include "GameFramework/Controller.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "TimerManager.h"
 #include "GameplayTagAssetInterface.h"
 #include "FortRegisteredPlayerInfo.h"
 #include "Items/FortQuickBars.h"
@@ -230,6 +234,44 @@ void AFortPlayerPawnAthena::ServerHandlePickupInfo_Implementation(AFortPickup* P
         return ServerHandlePickupWithRequestedSwap_Implementation(Pickup, Params.GetSwapWithItem(), Params.GetFlyTime(), Params.GetDirection(), Params.GetPlayPickupSound());
 
     ServerHandlePickup_Implementation(Pickup, Params.GetFlyTime(), Params.GetDirection(), Params.GetPlayPickupSound());
+}
+
+void AFortPlayerPawnAthena::ServerSetInteractingItem_Implementation(AActor* InteractingItem, bool bClearInteraction)
+{
+    DETOUR(AFortPlayerPawnAthena, ServerSetInteractingItem_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawnAthena:ServerSetInteractingItem"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto ItemInteractionActor = StaticClass()->FindPropertyByName(FName(TEXT("ItemInteractionActor")));
+
+    auto LockOnConsumable = Cast<ABuildingGameplayActorLockOnConsumable>(InteractingItem);
+
+    if (!LockOnConsumable)
+        return;
+
+    if (bClearInteraction)
+    {
+        if (LockOnConsumable->GetInteractingPawn() != this)
+            return;
+
+        UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, LockOnConsumable->GetInteractingPawnTimerHandle());
+        LockOnConsumable->ClearInteractingPawn();
+        return;
+    }
+
+    if (LockOnConsumable->GetInteractingPawn())
+        return;
+
+    LockOnConsumable->GetInteractingPawn() = this;
+    LockOnConsumable->FlushNetDormancy();
+    *ItemInteractionActor->ContainerPtrToValuePtr<AActor*>(this) = LockOnConsumable;
+
+    if (FTimerManager::CanSetTimers())
+        GetWorld()->GetTimerManager().SetTimer(LockOnConsumable->GetInteractingPawnTimerHandle(), LockOnConsumable, &ABuildingGameplayActorLockOnConsumable::ClearInteractingPawn, 6.0f);
 }
 
 void AFortPlayerPawnAthena::OnCapsuleBeginOverlap(AActor* OtherActor)
