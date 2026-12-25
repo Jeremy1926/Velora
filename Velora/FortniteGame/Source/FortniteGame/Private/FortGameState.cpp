@@ -43,6 +43,10 @@ bool FPlaylistStreamedLevelData::GetbIsFinishedStreaming() const
 const TRuntimeSizedArray<FPlaylistStreamedLevelData>& AFortGameState::GetAdditonalPlaylistLevels() const
 {
     static auto AdditonalPlaylistLevels = Anchor::Offset(TEXT("AFortGameState::AdditonalPlaylistLevels"))
+        .Native(TEXT("/Script/FortniteGame.FortGameState:OnFinishedShowingAdditionalPlaylistLevel"))
+        .Find("movsxd rax, dword ptr [rcx+0x*]; test rax, rax; jle 0x*; mov rcx, [rsi+0x*]; shl rax, 0x4")
+        .Find("mov rcx, [rsi+0x*]")
+        .Or()
         .String(TEXT("PLAYLIST: Garbage Collection is being left alone by both Hotfix and Playlist: %s, it remains at %f"))
         .Find("lea rcx, [0x*]; call 0x*; mov rdx, rbx; call 0x*")
         .Pattern("4C 63 8B ? ? 00 00 4C 8B 83 ? ? 00 00 44 8A 93 ? 01 00 00 49 C1 E1 04")
@@ -100,6 +104,9 @@ bool AFortGameState::AreAllAdditionalPlaylistLevelsLoaded() const
 bool AFortGameState::AreAllAdditionalPlaylistLevelsVisible() const
 {
     static auto AreAllAdditionalPlaylistLevelsVisible = Anchor::Function<bool (*)(const AFortGameState*)>(TEXT("AFortGameState::AreAllAdditionalPlaylistLevelsVisible"))
+        .Pattern("80 FA 03 74 08 43 80 7C 08 0D 00 75 ? 4F 8B 14 08 4D 85 D2 74 ? 4D 8B 92 ? 01 00 00 4D 85 D2 74")
+        .Start()
+        .Or()
         .String(TEXT("PLAYLIST: Garbage Collection is being left alone by both Hotfix and Playlist: %s, it remains at %f"))
         .Find("lea rcx, [0x*]; call 0x*; mov rdx, rbx; call 0x*")
         .Pattern("4C 63 8B ? ? 00 00 4C 8B 83 ? ? 00 00 44 8A 93 ? 01 00 00 49 C1 E1 04")
@@ -172,6 +179,11 @@ double AFortGameState::GetServerWorldRealTimeSeconds() const
         .Or()
         .Native(TEXT("/Script/FortniteGame.FortGameState:GetServerWorldRealTimeSeconds"))
         .Is("push rbx; sub rsp, 0x20; mov rbx, rcx; cmp byte ptr [0x*], 0x1")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:GetServerWorldRealTimeSeconds"))
+        .Find("test rax, rax; jz 0x*; mov rcx, rax; call 0x*; cvtsd2ss xmm0, xmm0")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return GetServerWorldRealTimeSeconds ? GetServerWorldRealTimeSeconds(this) : GetServerWorldTimeSeconds();
