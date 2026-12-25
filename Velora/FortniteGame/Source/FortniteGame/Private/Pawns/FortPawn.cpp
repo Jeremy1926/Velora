@@ -623,3 +623,51 @@ bool AFortPawn::UpdateSharedReplication()
 
     return UpdateSharedReplication(this);
 }
+
+FGameplayEventData* AFortPawn::GetLandedEventData(FGameplayEventData* OutEventData, float FallDistance, const FHitResult& Hit)
+{
+    DETOUR(AFortPawn, GetLandedEventData, Anchor::Hook()
+        .Exec(TEXT("/Script/Engine.Character:OnWalkingOffLedge"))
+        .Find("call [rax+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortPawn"), -0x8)
+        .Find("cmp byte ptr [*+0x*], 0x1; jnz 0x*")
+        .Find("jnz 0x*")
+        .Target()
+        .Find("call [rax+0x*]; lea rcx, [*]; mov rax, [rcx]; call [rax+0x10]; mov r*, rax; test rax, rax; jz 0x*; mov rcx, rax; call 0x*; test al, al; jz 0x*; mov r*, [r*]; mov r*, [r*+0x*]; call 0x*")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPawn"))
+        .Or()
+        .Exec(TEXT("/Script/Engine.Character:OnWalkingOffLedge"))
+        .Find("call [rax+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortPawn"), -0x8)
+        .Find("call [rax+0x*]; lea rcx, [*]; mov rax, [r*+0x*]; call [rax+0x10]; test rax, rax; jz 0x*; mov r*, rax")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPawn"))
+        .Optional()
+        .Inline());
+
+    Original(OutEventData, FallDistance, Hit);
+
+    if (auto OwnAbilitySystemComponent = HasAuthority() ? GetAbilitySystemComponent() : nullptr)
+        HandleFallingDamage(FallDistance, OwnAbilitySystemComponent, OutEventData, 1.0f);
+
+    return OutEventData;
+}
+
+void AFortPawn::HandleFallingDamage(float FallDistance, UAbilitySystemComponent* InAbilitySystemComponent, const FGameplayEventData* EventData, float DamageMultiplier)
+{
+    static auto HandleFallingDamage = Anchor::VirtualFunction<void (*)(AFortPawn*, float, UAbilitySystemComponent*, const FGameplayEventData*, float)>(TEXT("AFortPawn::HandleFallingDamage"))
+        .Exec(TEXT("/Script/Engine.Character:OnWalkingOffLedge"))
+        .Find("call [rax+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortPawn"), -0x8)
+        .Find("cmp byte ptr [*+0x*], 0x1; jnz 0x*")
+        .Find("jnz 0x*")
+        .Target()
+        .Find("call [rax+0x*]; lea rcx, [*]; mov rax, [rcx]; call [rax+0x10]")
+        .Or()
+        .Exec(TEXT("/Script/Engine.Character:OnWalkingOffLedge"))
+        .Find("call [rax+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortPawn"), -0x8)
+        .Find("call [rax+0x*]; lea rcx, [*]; mov rax, [r*+0x*]; call [rax+0x10]")
+        .Get(sizeof(void*));
+
+    HandleFallingDamage(this, FallDistance, InAbilitySystemComponent, EventData, DamageMultiplier);
+}

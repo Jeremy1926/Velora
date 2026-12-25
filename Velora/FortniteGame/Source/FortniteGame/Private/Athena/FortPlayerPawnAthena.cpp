@@ -403,3 +403,31 @@ uint8* AFortPlayerPawnAthena::GetDBNORevivalStacking()
 
     return RevivalStacking ? RevivalStacking->ContainerPtrToValuePtr<uint8>(this) : nullptr;
 }
+
+FGameplayEventData* AFortPlayerPawnAthena::GetLandedEventData(FGameplayEventData* OutEventData, float FallDistance, const FHitResult& Hit)
+{
+    DETOUR(AFortPlayerPawnAthena, GetLandedEventData, Anchor::Hook()
+        .If(DETOUR_ORIGINAL(AFortPawn, GetLandedEventData))
+        .Exec(TEXT("/Script/Engine.Character:OnWalkingOffLedge"))
+        .Find("call [rax+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortPawn"), -0x8)
+        .Find("cmp byte ptr [*+0x*], 0x1; jnz 0x*")
+        .Find("jnz 0x*")
+        .Target()
+        .Find("call [rax+0x*]; lea rcx, [*]; mov rax, [rcx]; call [rax+0x10]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
+        .Or()
+        .Exec(TEXT("/Script/Engine.Character:OnWalkingOffLedge"))
+        .Find("call [rax+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__FortPawn"), -0x8)
+        .Find("call [rax+0x*]; lea rcx, [*]; mov rax, [r*+0x*]; call [rax+0x10]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
+        .Inline());
+
+    Original(OutEventData, FallDistance, Hit);
+
+    if (auto OwnAbilitySystemComponent = HasAuthority() ? GetAbilitySystemComponent() : nullptr)
+        HandleFallingDamage(FallDistance, OwnAbilitySystemComponent, OutEventData, 1.0f);
+
+    return OutEventData;
+}

@@ -14,8 +14,10 @@ class UFortMovementSet;
 class UFortItemDefinition;
 class UFortWeaponItemDefinition;
 struct FFrame;
+struct FGameplayEventData;
 struct FGameplayTag;
 struct FGuid;
+struct FHitResult;
 
 class AFortPawn : public ACharacter
 {
@@ -97,4 +99,8 @@ public:
     void UpdateCullDistance();
 
     bool UpdateSharedReplication();
+
+    FGameplayEventData* GetLandedEventData(FGameplayEventData* OutEventData, float FallDistance, const FHitResult& Hit);
+
+    void HandleFallingDamage(float FallDistance, UAbilitySystemComponent* InAbilitySystemComponent, const FGameplayEventData* EventData, float DamageMultiplier);
 };

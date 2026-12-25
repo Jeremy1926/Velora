@@ -43,4 +43,6 @@ public:
     float GetPickupSpeedMultiplier() const;
 
     uint8* GetDBNORevivalStacking();
+
+    FGameplayEventData* GetLandedEventData(FGameplayEventData* OutEventData, float FallDistance, const FHitResult& Hit);
 };
