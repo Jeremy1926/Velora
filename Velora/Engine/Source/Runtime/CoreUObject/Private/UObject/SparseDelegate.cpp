@@ -92,6 +92,10 @@ bool FSparseDelegateStorage::Add(const UObject* DelegateOwner, const FName Deleg
         .Target()
         .Find("call 0x*; or [*], al")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortGameplayEffectDeliveryActor:SetCollisionComponent"))
+        .Find("call 0x*; or [*], al")
+        .Target()
         .Get();
 
     return Add(DelegateOwner, DelegateName, &Delegate);
@@ -136,6 +140,10 @@ bool FSparseDelegateStorage::AddUnique(const UObject* DelegateOwner, const FName
         .Find("call 0x*", 2)
         .Target()
         .Find("call 0x*")
+        .Target()
+        .Or()
+        .Native(TEXT("/Script/Engine.ChildActorComponent:OnRep_ChildActor"))
+        .Find("call 0x*; or [*], al")
         .Target()
         .Get();
 

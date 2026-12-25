@@ -78,6 +78,13 @@ FPrimaryAssetId FPrimaryAssetId::ParseTypeAndName(const FString& TypeAndName)
         .Target()
         .Find("call 0x*")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteUI.FortUIBlueprintFunctionLibrary:GetAssetFromTemplateId"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [r*+0x20], r*")
+        .Find("call 0x*", 2)
+        .Target()
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     ParseTypeAndNameView(&Result, *TypeAndName, TypeAndName.Len());
