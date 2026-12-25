@@ -1772,6 +1772,8 @@ FName AFortGameModeAthena::RedirectLootTierGroup(FName LootTierGroup) const
         .Or()
         .FieldUserOf(this, "lea *, [rcx+%x]", RedirectAthenaLootTierGroups)
         .Or()
+        .FieldUserOf(this, "mov r*, rdx; mov r*, rcx; add rcx, %x; mov edx, r8d", RedirectAthenaLootTierGroups)
+        .Or()
         .FieldUserOf(this, "lea *, [*+%x]", RedirectAthenaLootTierGroups)
         .Get();
 
