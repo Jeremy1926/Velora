@@ -12,6 +12,7 @@
 #include "Math/UnrealMathUtility.h"
 #include "Templates/Casts.h"
 #include "UObject/Class.h"
+#include "UObject/SoftObjectPtr.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
@@ -175,6 +176,13 @@ void ABuildingItemWeaponUpgradeActor::AthenaPostApplyPlaylistDataTables()
         .FieldFind("cmp *[*+%x], *", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
         .Find("call [rax+0x*]")
         .LogSlot(TEXT("ABuildingItemCollectorActor::AthenaPostApplyPlaylistDataTables"))
+        .Or()
+        .Exec(TEXT("/Script/Engine.Actor:RemoveTickPrerequisiteComponent"))
+        .Find("call [rax+*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__BuildingItemCollectorActor"), sizeof(void*))
+        .FieldFind("cmp *[*+%x], *", AFortGameStateAthena::StaticClass()->FindPropertyByName(FName(TEXT("bPlaylistDataIsLoaded"))))
+        .Find("call [rax+0x*]")
+        .LogSlot(TEXT("ABuildingItemCollectorActor::AthenaPostApplyPlaylistDataTables"))
         .InVTable(TEXT("/Script/FortniteGame.Default__BuildingItemWeaponUpgradeActor")));
 
     auto GameState = Cast<AFortGameStateAthena>(GetWorld()->GetGameState());
@@ -243,6 +251,13 @@ void ABuildingItemWeaponUpgradeActor::GrantOutput(AFortPlayerController* Player,
         .Start()
         .Find("cmp *, 0xffffffff; jz 0x*; cmp eax, 0xffffffff; jz 0x*")
         .Find("call [*+0x*]")
+        .LogSlot(TEXT("ABuildingItemCollectorActor::GrantOutput"))
+        .Or()
+        .If(ABuildingItemWeaponUpgradeActor::StaticClass() && !AreConsumedItemsRemovedByGame())
+        .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
+        .Start()
+        .Find("setnz *; and *, *; mov [rsp+0x*], eax; cmp eax, 0xffffffff; setnz *")
+        .Find("call [*+0x*]", 5)
         .LogSlot(TEXT("ABuildingItemCollectorActor::GrantOutput"))
         .InVTable(TEXT("/Script/FortniteGame.Default__BuildingItemWeaponUpgradeActor")));
 
@@ -339,9 +354,15 @@ FWeaponUpgradeItemRow* ABuildingItemWeaponUpgradeActor::GetItemRow(UFortWeaponIt
         .Find("mov word ptr [rsp+0x*], 0x100")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
+        .Start()
+        .Find("mov word ptr [r8], 0x100")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
-    const bool Options[] = { false, true };
+    const bool Options[] = { false, true, false };
 
     if (StaticGetItemRow)
         return StaticGetItemRow(WeaponDefinition, Direction, Options);
@@ -400,6 +421,13 @@ int32 ABuildingItemWeaponUpgradeActor::GetCostForRessource(const uint8* UpgradeC
         .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
         .Start()
         .Find("cmp *, 0xffffffff; jz 0x*; cmp eax, 0xffffffff; jz 0x*")
+        .Last("call 0x*")
+        .Target()
+        .Or()
+        .If(ABuildingItemWeaponUpgradeActor::StaticClass() && !AreConsumedItemsRemovedByGame())
+        .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
+        .Start()
+        .Find("setnz *; and *, *; mov [rsp+0x*], eax; cmp eax, 0xffffffff; setnz *")
         .Last("call 0x*")
         .Target()
         .Inline());
@@ -477,6 +505,11 @@ bool ABuildingItemWeaponUpgradeActor::AreConsumedItemsRemovedByGame()
         .Find("cmp *, 0xffffffff; jz 0x*; cmp eax, 0xffffffff; jz 0x*; cmp [0x*], bl")
         .Find("mov r*, [rcx+0x*]")
         .Find("call r*")
+        .Or()
+        .String(TEXT("ABuildingItemWeaponUpgradeActor::ConsumeItems - The Player's current weapon is no longer in the inventory."))
+        .Start()
+        .Find("setnz *; and *, *; mov [rsp+0x*], eax; cmp eax, 0xffffffff; setnz *")
+        .Find("call [*+0x*]")
         .Get();
 
     return bRemovesItems;
@@ -514,7 +547,9 @@ UFortWeaponItemDefinition* FWeaponUpgradeItemRow::GetCurrentWeaponDef() const
 {
     static auto CurrentWeaponDef = StaticStruct()->FindPropertyByName(FName(TEXT("CurrentWeaponDef")));
 
-    return *CurrentWeaponDef->ContainerPtrToValuePtr<UFortWeaponItemDefinition*>(this);
+    static auto bSoftWeaponDef = CurrentWeaponDef->IsSoftObjectProperty();
+
+    return bSoftWeaponDef ? CurrentWeaponDef->ContainerPtrToValuePtr<TSoftObjectPtr<UFortWeaponItemDefinition>>(this)->LoadSynchronous() : *CurrentWeaponDef->ContainerPtrToValuePtr<UFortWeaponItemDefinition*>(this);
 }
 
 const uint8* FWeaponUpgradeItemRow::GetWoodCost() const
@@ -542,5 +577,7 @@ UFortWeaponItemDefinition* FWeaponUpgradeItemRow::GetUpgradedWeaponDef() const
 {
     static auto UpgradedWeaponDef = StaticStruct()->FindPropertyByName(FName(TEXT("UpgradedWeaponDef")));
 
-    return *UpgradedWeaponDef->ContainerPtrToValuePtr<UFortWeaponItemDefinition*>(this);
+    static auto bSoftWeaponDef = UpgradedWeaponDef->IsSoftObjectProperty();
+
+    return bSoftWeaponDef ? UpgradedWeaponDef->ContainerPtrToValuePtr<TSoftObjectPtr<UFortWeaponItemDefinition>>(this)->LoadSynchronous() : *UpgradedWeaponDef->ContainerPtrToValuePtr<UFortWeaponItemDefinition*>(this);
 }
