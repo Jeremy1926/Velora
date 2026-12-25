@@ -173,6 +173,8 @@ public:
 
     void ServerItemWillBeDestroyed_Implementation(FGuid DestroyedItemGuid, int32 Count);
 
+    void ServerReleaseInventoryItemKey_Implementation(FGuid ItemGuid);
+
     void ServerSetAutoEquipBetterItems_Implementation(bool bAutoEquip);
 
     void ServerSetWeaponAutoPickups_Implementation(bool bEnablePickups);

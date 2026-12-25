@@ -1062,6 +1062,29 @@ void AFortPlayerController::ServerItemWillBeDestroyed_Implementation(FGuid Destr
     ServerRemoveInventoryItem_Implementation(DestroyedItemGuid, Count, true, false);
 }
 
+void AFortPlayerController::ServerReleaseInventoryItemKey_Implementation(FGuid ItemGuid)
+{
+    DETOUR(AFortPlayerController, ServerReleaseInventoryItemKey_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerReleaseInventoryItemKey"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto FortGadgetItemDefinition = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortGadgetItemDefinition"));
+    static auto bHasChargeUp = (UBoolProperty*)FortGadgetItemDefinition->FindPropertyByName(FName(TEXT("bHasChargeUp")));
+    static auto ReleaseChargeUp = Anchor::VirtualFunction<void (*)(UFortItemDefinition*, UFortItem*, AFortPlayerPawn*)>(TEXT("UFortGadgetItemDefinition::ReleaseChargeUp"))
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortGadgetItemDefinition"), [](const Anchor::FCode& Entry) { return Entry.Has("mov r8, rdi; call [rax+0x*]; test al, al; jnz 0x*; mov rax, [rsi]; lea rdi, [rsp+0x*]; mov rcx, rsi; mov rdx, rdi; call [rax+0x*]"); })
+        .Get();
+
+    auto Item = BP_GetInventoryItemWithGuid(ItemGuid);
+    auto ItemDefinition = Item ? Item->GetItemDefinitionBP() : nullptr;
+
+    if (ItemDefinition && ItemDefinition->IsA(FortGadgetItemDefinition) && bHasChargeUp->GetPropertyValue_InContainer(ItemDefinition))
+        ReleaseChargeUp(ItemDefinition, Item, GetMyFortPawn());
+}
+
 void AFortPlayerController::ServerSetAutoEquipBetterItems_Implementation(bool bAutoEquip)
 {
     DETOUR(AFortPlayerController, ServerSetAutoEquipBetterItems_Implementation, Anchor::Hook()
