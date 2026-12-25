@@ -61,7 +61,6 @@ bool UConversationLibrary::TryStartPawnConversation(AActor* Pawn, AActor* Player
 {
     DETOUR(UConversationLibrary, TryStartPawnConversation, Anchor::Hook()
         .If(UConversationInstance::HasServerLayout())
-        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:RequestForceAnimTickDuration")))
         .Exec(TEXT("/Script/FortniteGame.FortInteractInterface:ServerOnAttemptInteract"))
         .Find("call [rax+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"), TEXT("/Script/FortniteGame.FortInteractInterface"))

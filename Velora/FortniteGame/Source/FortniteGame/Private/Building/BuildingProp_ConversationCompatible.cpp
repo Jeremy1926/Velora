@@ -32,7 +32,6 @@ bool ABuildingProp_ConversationCompatible::ServerOnAttemptInteract(const FIntera
         .InInterfaceVTable(TEXT("/Script/FortniteGame.Default__BuildingProp_ConversationCompatible"), TEXT("/Script/FortniteGame.FortInteractInterface")));
 
     DETOUR(ABuildingProp_ConversationCompatible, ServerOnAttemptInteract, Anchor::Hook()
-        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:RequestForceAnimTickDuration")))
         .Exec(TEXT("/Script/FortniteGame.FortInteractInterface:ServerOnAttemptInteract"))
         .Find("call [rax+0x*]")
         .InInterfaceVTables(StaticClass(), IFortInteractInterface::StaticClass(), "mov [rsp+0x10], rbx; mov [rsp+0x18], rsi; push rdi; *; *; *; call 0x*; *; *; call 0x*; *; *; jz 0x*; test sil, sil; jz 0x*; cmp byte ptr [rdi], 0x1; jnz 0x*; mov rcx, rdi; call 0x*; test rax, rax; jz 0x*; *; *; *; *; call r8; test al, al; jz 0x*; call 0x*; cmp byte ptr [0x*], 0x0; mov [rsp+0x40], rax"));
