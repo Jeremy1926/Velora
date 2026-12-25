@@ -68,6 +68,42 @@ UClass* AFortPlayerControllerAthena::StaticClass()
     return Class;
 }
 
+UScriptStruct* FQuickBarEquippedItemGuids::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.QuickBarEquippedItemGuids"));
+
+    return Struct;
+}
+
+void AFortPlayerControllerAthena::ServerUpdatePrimaryQuickBarSlots_Implementation(const FQuickBarEquippedItemGuids& SlotItemGuids)
+{
+    DETOUR(AFortPlayerControllerAthena, ServerUpdatePrimaryQuickBarSlots_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerUpdatePrimaryQuickBarSlots"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto PrimaryQuickBarSlotItemGuids = GetClass()->FindPropertyByName(FName(TEXT("PrimaryQuickBarSlotItemGuids")));
+
+    FQuickBarEquippedItemGuids::StaticStruct()->CopyScriptStruct(PrimaryQuickBarSlotItemGuids->ContainerPtrToValuePtr<void>(this), &SlotItemGuids);
+}
+
+void AFortPlayerControllerAthena::ServerAttemptInventoryDropAndUpdatePrimaryQuickbarSlots_Implementation(FGuid ItemGuid, int32 Count, bool bTrash, const FQuickBarEquippedItemGuids& SlotItemGuids)
+{
+    DETOUR(AFortPlayerControllerAthena, ServerAttemptInventoryDropAndUpdatePrimaryQuickbarSlots_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerAttemptInventoryDropAndUpdatePrimaryQuickbarSlots"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    ServerSpawnInventoryDrop_Implementation(ItemGuid, Count);
+    ServerUpdatePrimaryQuickBarSlots_Implementation(SlotItemGuids);
+}
+
 void AFortPlayerControllerAthena::ServerRestartPlayer_Implementation()
 {
     DETOUR(AFortPlayerControllerAthena, ServerRestartPlayer_Implementation, Anchor::Hook()

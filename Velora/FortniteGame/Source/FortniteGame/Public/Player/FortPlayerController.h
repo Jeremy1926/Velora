@@ -169,6 +169,16 @@ public:
 
     void ServerRemoveInventoryStateValue_Implementation(FGuid ItemGuid, EFortItemEntryState::Type StateValueType);
 
+    void ServerRemoveInventoryItem_Implementation(FGuid ItemGuid, int32 Count, bool bForceRemoval, bool bForcePersistWhenEmpty);
+
+    void ServerItemWillBeDestroyed_Implementation(FGuid DestroyedItemGuid, int32 Count);
+
+    void ServerSetAutoEquipBetterItems_Implementation(bool bAutoEquip);
+
+    void ServerSetWeaponAutoPickups_Implementation(bool bEnablePickups);
+
+    void ServerSetAutoPickUpEnabled_Implementation(bool bInAutoPickUpEnabled);
+
     void ServerPlayEmoteItem_Implementation(UFortMontageItemDefinitionBase* EmoteAsset);
 
     void ServerSuicide_Implementation();

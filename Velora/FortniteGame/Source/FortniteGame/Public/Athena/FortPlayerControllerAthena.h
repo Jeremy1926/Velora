@@ -29,12 +29,21 @@ struct FFortAthenaLoadout
     UAthenaPickaxeItemDefinition*& GetPickaxe();
 };
 
+struct FQuickBarEquippedItemGuids
+{
+    static UScriptStruct* StaticStruct();
+};
+
 class AFortPlayerControllerAthena : public AFortPlayerControllerPvP
 {
 public:
     typedef AFortPlayerControllerPvP Super;
 
     static UClass* StaticClass();
+
+    void ServerUpdatePrimaryQuickBarSlots_Implementation(const FQuickBarEquippedItemGuids& SlotItemGuids);
+
+    void ServerAttemptInventoryDropAndUpdatePrimaryQuickbarSlots_Implementation(FGuid ItemGuid, int32 Count, bool bTrash, const FQuickBarEquippedItemGuids& SlotItemGuids);
 
     void ServerRestartPlayer_Implementation();
 

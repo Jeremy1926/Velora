@@ -544,6 +544,13 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
         .Find("call [*+0x*]")
         .Last("sub rcx, 0x*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ClientTryAddToQuickBar"))
+        .Find("call [rax+*]")
+        .LogSlot(TEXT("AFortPlayerController::ClientTryAddToQuickBar_Implementation"))
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
+        .Find("call [rax+*]")
+        .Last("add rcx, 0x*")
         .Get();
 
     static auto RemoveInventoryItem = THook(TEXT("AFortPlayerController::RemoveInventoryItem"), (void*)+[](uint8_t* InventoryOwnerInterface, const FGuid& ItemGuid, int32 Count, bool bForceRemoveFromQuickBars)
@@ -570,9 +577,18 @@ bool AFortPlayerController::InitializeMcpProfile(const FOnMcpProfilesInitialized
         .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"))
         .Find("call [*+0x*]")
         .LogSlot(TEXT("IFortInventoryOwnerInterface::RemoveInventoryItem"))
+        .Or()
+        .If(InventoryOwnerOffset > 0)
+        .VirtualStartHas(*(const void* const* const*)((uint8_t*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")) + InventoryOwnerOffset), "mov [*+0x10], r8d; mov [*+0x14], r9b; mov byte ptr [*+0x15], 0x0")
+        .LogSlot(TEXT("IFortInventoryOwnerInterface::RemoveInventoryItem"))
         .InVTable(*(void***)((uint8_t*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")) + InventoryOwnerOffset));
 
     static auto SetLoadedAmmo = THook(TEXT("UFortWorldItem::SetLoadedAmmo"), &UFortWorldItem::SetLoadedAmmo)
+        .VirtualStartHas(*(const void* const* const*)((uint8_t*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")) + InventoryOwnerOffset), "call [r8+0x*]; test rax, rax; jz *; mov r8, [rax]; mov rcx, rax; mov edx, *; call [r8+0x*]")
+        .Find("call [r8+0x*]; test rax, rax; jz *; mov r8, [rax]; mov rcx, rax; mov edx, *; call [r8+0x*]")
+        .Find("call [r8+*]")
+        .LogSlot(TEXT("UFortWorldItem::SetLoadedAmmo"))
+        .Or()
         .VirtualStartHas(*(const void* const* const*)((uint8_t*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")) + InventoryOwnerOffset), "jmp [r8+*]")
         .Start()
         .Find("jmp [r8+*]")
@@ -1017,6 +1033,83 @@ void AFortPlayerController::ServerRemoveInventoryStateValue_Implementation(FGuid
 
         return;
     }
+}
+
+void AFortPlayerController::ServerRemoveInventoryItem_Implementation(FGuid ItemGuid, int32 Count, bool bForceRemoval, bool bForcePersistWhenEmpty)
+{
+    DETOUR(AFortPlayerController, ServerRemoveInventoryItem_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerRemoveInventoryItem"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [r10+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    RemoveInventoryItem(ItemGuid, Count, bForceRemoval);
+}
+
+void AFortPlayerController::ServerItemWillBeDestroyed_Implementation(FGuid DestroyedItemGuid, int32 Count)
+{
+    DETOUR(AFortPlayerController, ServerItemWillBeDestroyed_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerItemWillBeDestroyed"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    ServerRemoveInventoryItem_Implementation(DestroyedItemGuid, Count, true, false);
+}
+
+void AFortPlayerController::ServerSetAutoEquipBetterItems_Implementation(bool bAutoEquip)
+{
+    DETOUR(AFortPlayerController, ServerSetAutoEquipBetterItems_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerSetAutoEquipBetterItems"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bAutoEquipBetterItems = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bAutoEquipBetterItems")));
+
+    bAutoEquipBetterItems->SetPropertyValue_InContainer(this, bAutoEquip);
+}
+
+void AFortPlayerController::ServerSetWeaponAutoPickups_Implementation(bool bEnablePickups)
+{
+    DETOUR(AFortPlayerController, ServerSetWeaponAutoPickups_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerSetWeaponAutoPickups"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerSetWeaponAutoPickups"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]; test al, al")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bWantsWeaponAutoPickup = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bWantsWeaponAutoPickup")));
+
+    bWantsWeaponAutoPickup->SetPropertyValue_InContainer(this, bEnablePickups);
+}
+
+void AFortPlayerController::ServerSetAutoPickUpEnabled_Implementation(bool bInAutoPickUpEnabled)
+{
+    DETOUR(AFortPlayerController, ServerSetAutoPickUpEnabled_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ServerSetAutoPickUpEnabled"))
+        .Find("sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("call [rax+*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InVTable(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
+
+    static auto bAutoPickUpEnabled = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bAutoPickUpEnabled")));
+
+    bAutoPickUpEnabled->SetPropertyValue_InContainer(this, bInAutoPickUpEnabled);
 }
 
 void AFortPlayerController::ServerCheat_Implementation(const FString& Msg)
