@@ -33,16 +33,11 @@ struct FFastArraySerializerGuidReferences
 
 struct FFastArraySerializer
 {
-    TMap<int32, int32> ItemMap;
-    int32 IDCounter;
-    int32 ArrayReplicationKey;
-
-    TMap<int32, FFastArraySerializerGuidReferences> GuidReferencesMap;
-
     void MarkItemDirty(FFastArraySerializerItem& Item)
     {
         if (Item.ReplicationID == -1)
         {
+            auto& IDCounter = GetIDCounter();
             Item.ReplicationID = ++IDCounter;
 
             if (IDCounter == -1)
@@ -59,23 +54,34 @@ struct FFastArraySerializer
         IncrementArrayReplicationKey();
 
         auto& Version = FEngineVersion::Current();
-        auto& ArraySerializer = Version.GetMajor() > 4 || Version.GetMinor() >= 23 ? *(FFastArraySerializer*)((uint8*)this + sizeof(TMap<int32, FGuidReferencesMap>)) : *this;
+        const int32 GuidReferencesMaps = Version.GetMajor() > 4 || Version.GetMinor() >= 23 ? 2 : 1;
+        auto CachedNumItems = (int32*)((uint8*)(&GetArrayReplicationKey() + 1) + GuidReferencesMaps * TGameLayout<TMap<int32, FFastArraySerializerGuidReferences>>::Size());
 
-        ArraySerializer.CachedNumItems = -1;
-        ArraySerializer.CachedNumItemsToConsiderForWriting = -1;
+        CachedNumItems[0] = -1;
+        CachedNumItems[1] = -1;
     }
 
     void IncrementArrayReplicationKey()
     {
+        auto& ArrayReplicationKey = GetArrayReplicationKey();
         ArrayReplicationKey++;
 
         if (ArrayReplicationKey == -1)
             ArrayReplicationKey++;
     }
 
+    int32& GetIDCounter()
+    {
+        return *(int32*)((uint8*)this + TGameLayout<TMap<int32, int32>>::Size());
+    }
+
+    int32& GetArrayReplicationKey()
+    {
+        return *(&GetIDCounter() + 1);
+    }
+
 private:
-    int32 CachedNumItems;
-    int32 CachedNumItemsToConsiderForWriting;
+    TMap<int32, int32> ItemMap;
 };
 
 struct FVector_NetQuantize : public FVector
