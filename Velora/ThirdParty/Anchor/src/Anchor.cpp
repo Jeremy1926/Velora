@@ -2037,8 +2037,11 @@ namespace Anchor
                 return Truncate(Left, Size);
             }
 
-            if (Left.State == EState::Unknown || Right.State == EState::Unknown || (Left.State == EState::Constant && Mnemonic == ZYDIS_MNEMONIC_SUB))
+            if (Left.State == EState::Unknown || Right.State == EState::Unknown)
                 return FRegister();
+
+            if (Left.State == EState::Constant && Mnemonic == ZYDIS_MNEMONIC_SUB)
+                return Commit(Commit(Right, FDecoder::EOperation::Neg, Size, 0), FDecoder::EOperation::Add, Size, Left.Constant);
 
             if (Left.State == EState::Constant)
                 std::swap(Left, Right);
@@ -2131,6 +2134,12 @@ namespace Anchor
             Instruction.Address = Next;
             auto Category = Instruction.Info.meta.category;
             auto After = Next + Instruction.Info.length;
+
+            if (Category == ZYDIS_CATEGORY_UNCOND_BR && Join && Instruction.Operands[0].type == ZYDIS_OPERAND_TYPE_IMMEDIATE && After + Instruction.Operands[0].imm.value.s == Join)
+            {
+                Next = Join;
+                break;
+            }
 
             if (Category == ZYDIS_CATEGORY_UNCOND_BR && bAway)
             {
