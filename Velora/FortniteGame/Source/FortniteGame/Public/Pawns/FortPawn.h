@@ -11,6 +11,7 @@ class AController;
 class AFortWeapon;
 class UAbilitySystemComponent;
 class UAnimInstance;
+class UAthenaItemWrapDefinition;
 class UFortHealthSet;
 class UFortMovementSet;
 class UFortItemDefinition;
@@ -21,6 +22,7 @@ struct FGameplayTag;
 struct FGameplayTagContainer;
 struct FGuid;
 struct FHitResult;
+template<class T> class TSoftObjectPtr;
 
 class AFortPawn : public ACharacter
 {
@@ -120,4 +122,8 @@ public:
     void MulticastUnlinkAnimLayer(TSubclassOf<UAnimInstance> AnimLayer);
 
     void BroadcastUnlinkAnimLayer_Implementation(TSubclassOf<UAnimInstance> AnimLayer);
+
+    void ServerClearOverriddenItemWrap_Implementation(FGuid ItemGuid);
+
+    void ServerClearOverrideWrapFromItems_Implementation(const TSoftObjectPtr<UAthenaItemWrapDefinition>& ItemWrap);
 };

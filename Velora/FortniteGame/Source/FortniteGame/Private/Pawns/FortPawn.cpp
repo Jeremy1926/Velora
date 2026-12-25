@@ -867,3 +867,45 @@ void AFortPawn::BroadcastUnlinkAnimLayer_Implementation(TSubclassOf<UAnimInstanc
 
     MulticastUnlinkAnimLayer(bClassByAddress ? **(UClass***)&AnimLayer : (UClass*)AnimLayer);
 }
+
+void AFortPawn::ServerClearOverriddenItemWrap_Implementation(FGuid ItemGuid)
+{
+    DETOUR(AFortPawn, ServerClearOverriddenItemWrap_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ServerClearOverriddenItemWrap"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto ClearOverriddenItemWrap = Anchor::Function<void (*)(AFortPawn*, const FGuid&)>(TEXT("AFortPawn::ClearOverriddenItemWrap"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ClearOverriddenItemWrap"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; movups xmm0, [r*]")
+        .Target()
+        .Get();
+
+    ClearOverriddenItemWrap(this, ItemGuid);
+}
+
+void AFortPawn::ServerClearOverrideWrapFromItems_Implementation(const TSoftObjectPtr<UAthenaItemWrapDefinition>& ItemWrap)
+{
+    DETOUR(AFortPawn, ServerClearOverrideWrapFromItems_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ServerClearOverrideWrapFromItems"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto ClearOverrideWrapFromItems = Anchor::Function<void (*)(AFortPawn*, const TSoftObjectPtr<UAthenaItemWrapDefinition>&)>(TEXT("AFortPawn::ClearOverrideWrapFromItems"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ClearOverrideWrapFromItems"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    ClearOverrideWrapFromItems(this, ItemWrap);
+}
