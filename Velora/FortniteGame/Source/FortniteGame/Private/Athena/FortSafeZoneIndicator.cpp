@@ -13,6 +13,7 @@
 #include "Templates/UnrealTemplate.h"
 #include "UObject/Class.h"
 #include "UObject/ScriptDelegates.h"
+#include "UObject/Stack.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 #include "Scanner.h"
@@ -114,6 +115,7 @@ void AFortSafeZoneIndicator::StartPhase(int32 InPhaseIndex)
     static auto NextMegaStormGridCellThickness = GetClass()->FindPropertyByName(FName(TEXT("NextMegaStormGridCellThickness")));
     static auto bSafezoneEventDriven = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bSafezoneEventDriven")));
     static auto OnSafeZonePhaseChanged = GetClass()->FindPropertyByName(FName(TEXT("OnSafeZonePhaseChanged")));
+    static auto OnRep_CurrentPhase = StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortGameStateComponent_BattleRoyaleGamePhaseLogic:OnPostSafeZonePhaseChanged")) ? (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortSafeZoneIndicator:OnRep_CurrentPhase")) : nullptr;
 
     auto& SafeZonePhases = GetSafeZonePhases();
 
@@ -142,7 +144,17 @@ void AFortSafeZoneIndicator::StartPhase(int32 InPhaseIndex)
         SetSafeZoneRadiusAndCenter(SafeZonePhase.Radius, Center);
 
     ForceNetUpdate();
-    OnSafeZonePhaseChanged->ContainerPtrToValuePtr<FMulticastScriptDelegate>(this)->ProcessMulticastDelegate<UObject>(nullptr);
+
+    if (OnRep_CurrentPhase)
+    {
+        alignas(FFrame) uint8 Stack[sizeof(FFrame)] = {};
+
+        (this->*OnRep_CurrentPhase->GetNativeFunc())(*(FFrame*)Stack, nullptr);
+    }
+    else
+    {
+        OnSafeZonePhaseChanged->ContainerPtrToValuePtr<FMulticastScriptDelegate>(this)->ProcessMulticastDelegate<UObject>(nullptr);
+    }
 
     if (Config::bLogReplication)
     {
