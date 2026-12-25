@@ -267,7 +267,7 @@ void ABuildingItemWeaponUpgradeActor::GrantOutput(AFortPlayerController* Player,
     if (!HasAuthority() || !WorldInventory || !Item)
         return;
 
-    if (!AreConsumedItemsRemovedByGame())
+    if (!AreConsumedItemsRemovedByGame() && this != StaticClass()->GetDefaultObject(false))
     {
         auto UpgradeItemRow = UpgradeItemRowBeingConsumed;
         UpgradeItemRowBeingConsumed = nullptr;
