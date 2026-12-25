@@ -98,10 +98,13 @@ namespace Scanner
         {
             auto Chunk = Anchor::At(Chunks[Index]);
 
-            for (auto Pattern : { "setnz *; add [*+0x20], *", "setnz *; *; add [*+0x20], *", "setnz *; *; *; add [*+0x20], *", "setnz *; *; *; *; add [*+0x20], *", "setnz *; *; *; *; *; add [*+0x20], *" })
+            for (auto Pattern : { "cmp r*, 0x1; sbb r*, 0xffffffffffffffff", "setnz *; add [*+0x20], *", "setnz *; *; add [*+0x20], *", "setnz *; *; *; add [*+0x20], *", "setnz *; *; *; *; add [*+0x20], *", "setnz *; *; *; *; *; add [*+0x20], *" })
             {
                 if (auto Finish = Chunk.Find(Pattern); Finish.Get())
                 {
+                    if (Finish.Is("cmp *") && !Finish.Start().Get())
+                        return Finish.Is("cmp *; sbb *; mov [*+0x20], r*; jmp 0x*") ? Anchor::At(Finish.Find("jmp 0x*").Target()) : FCode();
+
                     auto Body = Finish.Find("call 0x*");
 
                     for (auto Barrier = Finish.Find("lock or *"); Body.Get() && Barrier.Get() && Barrier.Get() < Body.Get(); )
@@ -117,6 +120,24 @@ namespace Scanner
                         Body = Body.Find("call 0x*");
 
                     auto Return = Finish.Find("ret*");
+
+                    while (Finish.Is("cmp *") && Body.Is("call *; jmp 0x*") && Body.Find("jmp 0x*").Target() >= Chunk.Get() && Body.Find("jmp 0x*").Target() < Finish.Get())
+                        Body = Body.Find("call 0x*");
+
+                    if (Finish.Is("cmp *") && Body.Get())
+                    {
+                        for (auto Jump = Finish.Find("jmp 0x*"); Jump.Get() && Jump.Get() < Body.Get(); Jump = Jump.Find("jmp 0x*"))
+                        {
+                            if (FCode(Jump.Target()).Start().Get() != Exec.Start().Get())
+                                return FCode();
+                        }
+
+                        for (auto Call = Chunk.Find("call 0x*"); Call.Get() && Call.Get() < Finish.Get(); Call = Call.Find("call 0x*"))
+                        {
+                            if (Call.Target() == Body.Target())
+                                return FCode();
+                        }
+                    }
 
                     return Body.Get() && (!Return.Get() || Body.Get() < Return.Get()) ? Body.Call() : FCode();
                 }
