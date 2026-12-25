@@ -15,6 +15,7 @@
 #include "Items/FortWeaponItemDefinition.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
+#include "Engine/CurveTable.h"
 #include "Engine/GameEngine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -42,6 +43,33 @@ UFortAbilitySet* UFortGameData::GetAthenaPlayerAbilitySet() const
         return AthenaPlayerAbilitySet->ContainerPtrToValuePtr<TAssetPtr<UFortAbilitySet>>(this)->LoadSynchronous();
 
     return GenericPlayerAbilitySet ? GetGenericPlayerAbilitySet() : UGameDataBR::Get()->GetPlayerAbilitySetBR();
+}
+
+float UFortGameData::GetBuildingCost(EFortResourceType ResourceType, float Level) const
+{
+    static auto BuildingCostHandles = GetClass()->FindPropertyByName(FName(TEXT("BuildingCostHandles")));
+
+    if ((uint8)ResourceType > 5 || Level < 0.0f)
+        return 0.0f;
+
+    auto& Handle = BuildingCostHandles->ContainerPtrToValuePtr<FCurveTableRowHandle>(this)[(uint8)ResourceType];
+    auto Curve = Handle.CurveTable ? Handle.CurveTable->FindCurve(Handle.RowName, TEXT("UFortGameData::GetBuildingCost")) : nullptr;
+
+    return Curve ? (float)FMath::CeilToInt(FMath::Max(Curve->Eval(Level), 0.0f)) : 0.0f;
+}
+
+float UFortGameData::GetBuildingDeconCostMult(EFortResourceType ResourceType, float Level, bool bPlayerBuildable) const
+{
+    static auto BuildingDeconCostMultHandles = GetClass()->FindPropertyByName(FName(TEXT("BuildingDeconCostMultHandles")));
+    static auto PlayerBuildingDeconCostMultHandles = GetClass()->FindPropertyByName(FName(TEXT("PlayerBuildingDeconCostMultHandles")));
+
+    if ((uint8)ResourceType > 5 || Level < 0.0f)
+        return 0.0f;
+
+    auto& Handle = (bPlayerBuildable ? PlayerBuildingDeconCostMultHandles : BuildingDeconCostMultHandles)->ContainerPtrToValuePtr<FCurveTableRowHandle>(this)[(uint8)ResourceType];
+    auto Curve = Handle.CurveTable ? Handle.CurveTable->FindCurve(Handle.RowName, TEXT("UFortGameData::GetBuildingDeconCostMult")) : nullptr;
+
+    return Curve ? Curve->Eval(Level) : 0.0f;
 }
 
 FText UFortGameData::GetBuildingResourceName(EFortResourceType ResourceType) const

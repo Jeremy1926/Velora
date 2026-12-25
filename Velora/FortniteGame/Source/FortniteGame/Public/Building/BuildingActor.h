@@ -101,6 +101,8 @@ public:
 
     bool HasHealthLeft() const;
 
+    float GetHealth() const;
+
     const FGameplayTagContainer& GetStaticGameplayTags() const;
 
     bool GetDestroyed() const;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Building/BuildingActor.h"
+#include "Engine/CurveTable.h"
 
 class AFortPawn;
 class AFortPlayerController;
@@ -17,6 +18,8 @@ enum class EBuildingReplacementType : uint8
 
 struct FBuildingSMActorAttemptSpawnResourcesParams
 {
+    void CopyTags(const FGameplayTagContainer& DamageTags);
+
     AFortPawn* InstigatorPawn;
     FGameplayTagContainer Tags;
     float ActualDamageDealt;
@@ -50,7 +53,13 @@ public:
 
     void AttemptSpawnResources(const FBuildingSMActorAttemptSpawnResourcesParams& Params);
 
+    void OnDamageServer(float Damage, const FGameplayTagContainer& DamageTags, const FVector& Momentum, const FGameplayEffectContextHandle& EffectContext, AController* InstigatedBy, AActor* DamageCauser);
+
     float DetermineMaxResourcesToSpawn(bool bRandomize);
+
+    void* GetBuildingSMActorClassData() const;
+
+    FCurveTableRowHandle GetBuildingResourceAmountOverride() const;
 
     EFortResourceType GetResourceType() const;
 

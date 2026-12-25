@@ -56,6 +56,16 @@ TMulticastDelegate<void, ABuildingActor*, float>& ABuildingActor::GetNotifyBuild
         .Target()
         .Find("mov rax, [0x*]")
         .Target()
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:UpdateCullDistance"))
+        .Find("add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__BuildingActor"))
+        .Find("cmp eax, 0x1")
+        .Find("call 0x*")
+        .Target()
+        .Find("lea rcx, [0x*]; mov rdx, r*; call 0x*")
+        .Target()
         .Get();
 
     return *NotifyBuildingNetCullDistChange;
@@ -67,7 +77,18 @@ ABuildingActor* ABuildingActor::BeginDeferredBuildingActorSpawnFromClass(UObject
         .Exec(TEXT("/Script/FortniteGame.BuildingActor:BeginDeferredBuildingActorSpawnFromClass"))
         .Find("call 0x*; mov [r*], rax")
         .Target()
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.BuildingActor:BeginDeferredBuildingActorSpawnFromClass"))
         .Get();
+
+    static auto bClassByValue = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:BeginDeferredBuildingActorSpawnFromClass"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("mov rdx, [rsp+0x*]; mov rcx, [rsp+0x*]; test *, *")
+        .Get();
+
+    if (bClassByValue)
+        return ((ABuildingActor* (*)(UObject*, UClass*, const TGameValue<FTransform>&, AActor*, bool))BeginDeferredBuildingActorSpawnFromClass)(WorldContextObject, ActorClass, SpawnTransform, OptionalOwner, bTransient);
 
     return BeginDeferredBuildingActorSpawnFromClass(WorldContextObject, &ActorClass, SpawnTransform, OptionalOwner, bTransient);
 }
@@ -120,6 +141,14 @@ void ABuildingActor::execBeginDeferredBuildingActorSpawnFromClass(FFrame& Stack,
 void ABuildingActor::BeginPlay()
 {
     static auto BeginPlay = Anchor::VirtualFunction<void (*)(ABuildingActor*)>(TEXT("AActor::BeginPlay"))
+        .String(TEXT("ReceiveDestroyed"))
+        .Last("lea rdx, [0x*]")
+        .Last("lea rcx, [0x*]")
+        .Target()
+        .Reference("mov ?dx, *")
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__Actor"))
+        .Or()
         .String(TEXT("ReceiveBeginPlay"))
         .Find("lea *, [0x*]")
         .Target()
@@ -144,6 +173,19 @@ void ABuildingActor::BeginPlay()
 
 void ABuildingActor::SilentDie(bool bPropagateSilentDeath)
 {
+    static auto NativeSilentDie = Anchor::Function<void (*)(ABuildingActor*, bool)>(TEXT("ABuildingActor::SilentDie"))
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
+        .Optional()
+        .Get();
+
+    if (NativeSilentDie)
+    {
+        NativeSilentDie(this, bPropagateSilentDeath);
+        return;
+    }
+
     static auto SilentDie = Anchor::VirtualFunction<void (*)(ABuildingActor*, bool)>(TEXT("ABuildingActor::SilentDie"))
         .Exec(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
         .Has("call [rax+0x80]; test al, al")
@@ -183,6 +225,12 @@ void ABuildingActor::SilentDie(bool bPropagateSilentDeath)
 void ABuildingActor::Die(FGameplayTag DamageTag, AController* EventInstigator, AActor* DamageCauser, const FGameplayEffectContextHandle* EffectContext)
 {
     static auto Die = Anchor::VirtualFunction<void (*)(ABuildingActor*, FGameplayTag, AController*, AActor*, const FGameplayEffectContextHandle*)>(TEXT("ABuildingActor::SilentDie"))
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
+        .Find("call [r*+0x*]")
+        .SlotShift(TEXT("/Script/FortniteGame.Default__BuildingSMActor"), sizeof(void*))
+        .Or()
         .Exec(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
         .Has("call [rax+0x80]; test al, al")
         .Find("add [*+0x20], *")
@@ -252,6 +300,11 @@ void ABuildingActor::Die(FGameplayTag DamageTag, AController* EventInstigator, A
         .Find("call [*+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
         .Has("and qword ptr [rsp+0x20], 0x0*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.BuildingActor:SilentDie"))
+        .Has("mov qword ptr [rsp+0x20], 0x0")
         .Get();
 
     if (bEffectContext)
@@ -307,6 +360,20 @@ void ABuildingActor::InitializeBuildingActor(EFortBuildingInitializationReason I
         .LogSlot(TEXT("ABuildingActor::InitializeKismetSpawnedBuildingActor"))
         .Entry(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
         .Find("call [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:InitializeKismetSpawnedBuildingActor"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.BuildingActor:InitializeKismetSpawnedBuildingActor"))
+        .Find("mov rax, [r*]; mov rax, [rax+0x*]; test *, *")
+        .Find("mov rax, [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:InitializeKismetSpawnedBuildingActor"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("ABuildingActor::InitializeKismetSpawnedBuildingActor"))
+        .Entry(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
+        .Find("mov rax, [r*]; mov rax, [rax+0x*]; test *, *")
+        .Find("mov rax, [rax+0x*]")
         .Get();
 
     InitializeBuildingActor(this, InitializationReason, InOwnerPersistentID, BuildingOwner, ReplacedBuilding, bFlag);
@@ -356,6 +423,20 @@ void ABuildingActor::PostInitializeSpawnedBuildingActor(EFortBuildingInitializat
         .LogSlot(TEXT("ABuildingActor::InitializeKismetSpawnedBuildingActor"))
         .Entry(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
         .Find("call [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:InitializeKismetSpawnedBuildingActor"))
+        .Has("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Native(TEXT("/Script/FortniteGame.BuildingActor:InitializeKismetSpawnedBuildingActor"))
+        .Find("mov rax, [r*]; mov rax, [rax+0x*]; test *, *")
+        .Find("mov rax, [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:InitializeKismetSpawnedBuildingActor"))
+        .Find("sbb r*, 0xffffffffffffffff; mov [*+0x20], r*")
+        .Find("call [*+0x*]")
+        .LogSlot(TEXT("ABuildingActor::InitializeKismetSpawnedBuildingActor"))
+        .Entry(TEXT("/Script/FortniteGame.Default__BuildingSMActor"))
+        .Find("mov rax, [r*]; mov rax, [rax+0x*]; test *, *")
+        .Find("mov rax, [rax+0x*]")
         .Get(sizeof(void*));
 
     PostInitializeSpawnedBuildingActor(this, InitializationReason);
@@ -366,9 +447,15 @@ int32 ABuildingActor::GetCurrentBuildingLevel() const
     static auto GetCurrentBuildingLevel = Anchor::VirtualFunction<int32 (*)(const ABuildingActor*)>(TEXT("ABuildingActor::GetCurrentBuildingLevel"))
         .Exec(TEXT("/Script/FortniteGame.BuildingActor:GetCurrentBuildingLevel"))
         .Find("call [*+0x*]")
+        .Optional()
         .Get();
 
-    return GetCurrentBuildingLevel(this);
+    if (GetCurrentBuildingLevel)
+        return GetCurrentBuildingLevel(this);
+
+    static auto CurrentBuildingLevel = GetClass()->FindPropertyByName(FName(TEXT("CurrentBuildingLevel")));
+
+    return *CurrentBuildingLevel->ContainerPtrToValuePtr<int32>(this);
 }
 
 void ABuildingActor::SetCurrentBuildingLevel(int32 NewLevel)
@@ -376,9 +463,19 @@ void ABuildingActor::SetCurrentBuildingLevel(int32 NewLevel)
     static auto SetCurrentBuildingLevel = Anchor::VirtualFunction<void (*)(ABuildingActor*, int32)>(TEXT("ABuildingActor::GetCurrentBuildingLevel"))
         .Exec(TEXT("/Script/FortniteGame.BuildingActor:GetCurrentBuildingLevel"))
         .Find("call [*+0x*]")
+        .Optional()
         .Get(sizeof(void*));
 
-    SetCurrentBuildingLevel(this, NewLevel);
+    if (SetCurrentBuildingLevel)
+    {
+        SetCurrentBuildingLevel(this, NewLevel);
+        return;
+    }
+
+    static auto CurrentBuildingLevel = GetClass()->FindPropertyByName(FName(TEXT("CurrentBuildingLevel")));
+
+    if (HasAuthority())
+        *CurrentBuildingLevel->ContainerPtrToValuePtr<int32>(this) = NewLevel;
 }
 
 bool ABuildingActor::GetDestroyOnPlayerBuildingPlacement() const
@@ -415,13 +512,21 @@ bool ABuildingActor::HasHealthLeft() const
     if (HasHealthLeft)
         return HasHealthLeft(this);
 
+    return GetHealth() > 0.0f;
+}
+
+float ABuildingActor::GetHealth() const
+{
     static auto GetHealth = Anchor::VirtualFunction<float (*)(const ABuildingActor*)>(TEXT("ABuildingActor::GetHealth"))
         .Exec(TEXT("/Script/FortniteGame.BuildingActor:HasHealthLeft"))
         .Find("setnz *; add r*, r*; mov [*+0x20], r*; mov rax, [rcx]; call [rax+0x*]; xorps *; comiss xmm0, *; setnbe al")
         .Find("call [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.BuildingActor:HasHealthLeft"))
+        .Find("call [rax+0x*]; xorps *; ucomiss xmm0, *; setnbe *")
         .Get();
 
-    return GetHealth(this) > 0.0f;
+    return GetHealth(this);
 }
 
 const FGameplayTagContainer& ABuildingActor::GetStaticGameplayTags() const

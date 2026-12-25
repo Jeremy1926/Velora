@@ -29,6 +29,10 @@ public:
 
     FText GetBuildingResourceName(EFortResourceType ResourceType) const;
 
+    float GetBuildingCost(EFortResourceType ResourceType, float Level) const;
+
+    float GetBuildingDeconCostMult(EFortResourceType ResourceType, float Level, bool bPlayerBuildable) const;
+
     UFortWeaponItemDefinition* GetEditToolItem() const;
 
     const TAssetPtr<UClass>& GetEmoteGameplayAbility() const;

@@ -1313,7 +1313,7 @@ void AFortGameModeAthena::OnGivenMatchAssignment(const TMap<FString, FString>& M
         .InChildVTablesCounted(ABuildingSMActor::StaticClass());
 
     static auto AttemptSpawnResourcesParams = THook(TEXT("ABuildingSMActor::AttemptSpawnResources"), (void (ABuildingSMActor::*)(const FBuildingSMActorAttemptSpawnResourcesParams&))&ABuildingSMActor::AttemptSpawnResources)
-        .If(StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) || StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingAttemptSpawnResourcesParams")))
+        .If(!DETOUR_ORIGINAL(ABuildingSMActor, OnDamageServer) && (StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingSMActorAttemptSpawnResourcesParams")) || StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.BuildingAttemptSpawnResourcesParams"))))
         .String("OwnedBuildingDamaged")
         .Find("mov [r*-0x*], al")
         .Find("call [*+0x*]")
@@ -1335,6 +1335,15 @@ void AFortGameModeAthena::OnGivenMatchAssignment(const TMap<FString, FString>& M
         .InInterfaceVTables(AFortWeapon::StaticClass(), (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortMountedWeaponInterface")), "ret*");
 
     static auto BeginPlay = THook(TEXT("ABuildingContainer::BeginPlay"), &ABuildingContainer::BeginPlay)
+        .String(TEXT("ReceiveDestroyed"))
+        .Last("lea rdx, [0x*]")
+        .Last("lea rcx, [0x*]")
+        .Target()
+        .Reference("mov ?dx, *")
+        .Start()
+        .SlotIn(TEXT("/Script/Engine.Default__Actor"))
+        .LogSlot(TEXT("AActor::BeginPlay"))
+        .Or()
         .String(TEXT("ReceiveBeginPlay"))
         .Find("lea *, [0x*]")
         .Target()
