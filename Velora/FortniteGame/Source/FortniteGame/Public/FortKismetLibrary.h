@@ -95,6 +95,8 @@ public:
 
     static int32 RemoveItemFromPlayer(AFortPlayerController* PlayerController, const FItemVariantHandle& ItemVariantHandle, int32 AmountToRemove, bool bForceRemoval);
 
+    static const uint8* GetStrippedRemoveItemFromPlayer();
+
     static int32 K2_RemoveItemFromPlayer(AFortPlayerController* PlayerController, UFortWorldItemDefinition* ItemDefinition, int32 AmountToRemove, bool bForceRemoval);
 
     void execK2_RemoveItemFromPlayer(FFrame& Stack, void* const Z_Param__Result);

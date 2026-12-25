@@ -351,12 +351,62 @@ void UFortKismetLibrary::K2_GiveItemToPlayer(AFortPlayerController* PlayerContro
 
 int32 UFortKismetLibrary::RemoveItemFromPlayer(AFortPlayerController* PlayerController, const FItemVariantHandle& ItemVariantHandle, int32 AmountToRemove, bool bForceRemoval)
 {
+    DETOUR(UFortKismetLibrary, RemoveItemFromPlayer, Anchor::Hook()
+        .At(GetStrippedRemoveItemFromPlayer())
+        .Optional()
+        .AtCallsIn(Anchor::Address()
+            .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:TrySmartConsumeResources"))
+            .Get()), Anchor::Hook()
+        .At(GetStrippedRemoveItemFromPlayer())
+        .Optional()
+        .AtCallsIn(Anchor::Address()
+            .Native(TEXT("/Script/FortniteGame.BuildingGameplayActorCampFire:RemoveItemNative"))
+            .Get()), Anchor::Hook()
+        .At(GetStrippedRemoveItemFromPlayer())
+        .Reference("call 0x*; test eax, eax; jnle 0x*")
+        .Optional()
+        .AtCall());
+
     auto ItemDefinition = Cast<UFortWorldItemDefinition>(ItemVariantHandle.Item);
 
     if (!PlayerController || !ItemDefinition)
         return 0;
 
     return K2_RemoveItemFromPlayer(PlayerController, ItemDefinition, AmountToRemove, bForceRemoval);
+}
+
+const uint8* UFortKismetLibrary::GetStrippedRemoveItemFromPlayer()
+{
+    static auto RemoveItemFromPlayer = Anchor::Address()
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer"))
+        .Has("cmp qword ptr [rdx], 0x0")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer"))
+        .Find("call 0x*", 2)
+        .Target()
+        .Has("cmp qword ptr [rdx], 0x0")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call 0x*; mov [r*], eax")
+        .Target()
+        .Has("cmp qword ptr [rdx], 0x0")
+        .Get();
+
+    static auto bStripped = Anchor::Exists()
+        .At(RemoveItemFromPlayer)
+        .Find("jmp [r10+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), TEXT("/Script/FortniteGame.FortInventoryOwnerInterface"))
+        .Is("xor eax, eax; ret*")
+        .Or()
+        .At(RemoveItemFromPlayer)
+        .Find("jmp r10")
+        .Last("mov r10, [rcx+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), TEXT("/Script/FortniteGame.FortInventoryOwnerInterface"))
+        .Is("xor eax, eax; ret*")
+        .Get();
+
+    return bStripped ? RemoveItemFromPlayer : nullptr;
 }
 
 int32 UFortKismetLibrary::K2_RemoveItemFromPlayer(AFortPlayerController* PlayerController, UFortWorldItemDefinition* ItemDefinition, int32 AmountToRemove, bool bForceRemoval)
