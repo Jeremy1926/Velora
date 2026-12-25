@@ -119,6 +119,10 @@ FConversationTaskResult UConversationTaskNode::ExecuteTaskNode(const FConversati
 {
     static auto ExecuteTaskNode_Implementation = Anchor::VirtualFunction<FConversationTaskResult* (*)(const UConversationTaskNode*, FConversationTaskResult*, const FConversationContext&)>(TEXT("UConversationTaskNode::ExecuteTaskNode_Implementation"))
         .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationTaskNode:ExecuteTaskNode"))
+        .Find("setnz *; add [*+0x20], *")
+        .Find("call [*+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/CommonDialogueRuntime.ConversationTaskNode:ExecuteTaskNode"))
         .Find("setnz *; add r*, r*")
         .Find("call [*+0x*]")
         .Or()

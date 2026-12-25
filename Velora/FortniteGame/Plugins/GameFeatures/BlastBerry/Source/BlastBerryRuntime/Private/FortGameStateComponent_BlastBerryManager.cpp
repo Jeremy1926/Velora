@@ -1,9 +1,12 @@
 #include "pch.h"
 #include "FortGameStateComponent_BlastBerryManager.h"
 #include "Athena/FortPlayerStateAthena.h"
+#include "Containers/Set.h"
+#include "Engine/EngineTypes.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/GameStateBase.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "UObject/Class.h"
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
@@ -47,6 +50,24 @@ void UFortGameStateComponent_BlastBerryManager::HandleTeamRemovedFromGame(uint8 
         {
             if (PendingPlayerStates[Index] && PendingPlayerStates[Index]->GetTeamIndex() == TeamId)
                 PendingPlayerStates.RemoveAt(Index);
+        }
+
+        static auto TimerHandleSize = ((UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.TimerHandle")))->GetPropertiesSize();
+        static auto Layout = FScriptSet::GetScriptLayout(sizeof(AFortPlayerStateAthena*) + TimerHandleSize, alignof(AFortPlayerStateAthena*));
+
+        for (auto TimersMapName : { TEXT("ActiveViewTargetValidationTimersMap"), TEXT("RespawnTimeLimitTimersMap") })
+        {
+            auto TimersMap = StaticClass()->FindPropertyByName(FName(TimersMapName));
+            auto Timers = TimersMap ? TimersMap->ContainerPtrToValuePtr<FScriptSet>(this) : nullptr;
+
+            for (int32 Index = 0; Timers && Index < Timers->GetMaxIndex(); Index++)
+            {
+                auto Pair = Timers->IsValidIndex(Index) ? Timers->GetData(Index, Layout) : nullptr;
+                auto PlayerState = Pair ? *(AFortPlayerStateAthena**)Pair : nullptr;
+
+                if (PlayerState && PlayerState->GetTeamIndex() == TeamId)
+                    UKismetSystemLibrary::K2_ClearAndInvalidateTimerHandle(this, *(FTimerHandle*)(Pair + sizeof(PlayerState)));
+            }
         }
 
         return;
