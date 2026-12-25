@@ -520,7 +520,7 @@ void UFortKismetLibrary::execK2_RemoveFortItemFromPlayer(FFrame& Stack, void* co
         .If(Anchor::Address().Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Get() == Anchor::Address().Native(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")).Get() || ::Anchor::Exists().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("setnz *; add [*+0x20], *; and dword ptr [*], 0x0").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("setnz *; add [*+0x20], *; mov rbx, [rsp+0x*]; mov [*], *; add rsp, 0x*").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Has("xor ebp, ebp").Find("setnz *; add r*, r*; mov [*+0x20], r*; mov [*], ebp; add rsp, 0x*").Or().Exec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")).Find("call r10").Last("mov r10, [rcx+0x*]").Entry(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), TEXT("/Script/FortniteGame.FortInventoryOwnerInterface")).Is("xor eax, eax; ret*").Get() || StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GetPickupTossFromContainerVerticalRangeDegrees")))
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveFortItemFromPlayer")));
 
-    AFortPlayerController* PlayerController = nullptr;
+    AController* PlayerController = nullptr;
     UFortItem* Item = nullptr;
     int32 AmountToRemove = 0;
     uint32 bForceRemoval = 0;
@@ -531,7 +531,7 @@ void UFortKismetLibrary::execK2_RemoveFortItemFromPlayer(FFrame& Stack, void* co
     Stack.StepCompiledIn(&bForceRemoval);
     Stack.Code += !!Stack.Code;
 
-    *(int32*)Z_Param__Result = K2_RemoveFortItemFromPlayer(PlayerController, Item, AmountToRemove, !!bForceRemoval);
+    *(int32*)Z_Param__Result = K2_RemoveFortItemFromPlayer(Cast<AFortPlayerController>(PlayerController), Item, AmountToRemove, !!bForceRemoval);
 }
 
 AFortPlayerController* UFortKismetLibrary::GetFortPlayerControllerFromActor(AActor* Actor)
@@ -1394,7 +1394,7 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayer(FFrame& Stack, void* const 
     static auto bHasItemVariantGuid = ((UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")))->FindPropertyByName(FName(TEXT("ItemVariantGuid"))) != nullptr;
     static auto bHasSkipVerbRemoval = ((UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayer")))->FindPropertyByName(FName(TEXT("bSkipVerbRemoval"))) != nullptr;
 
-    AFortPlayerController* PlayerController = nullptr;
+    AController* PlayerController = nullptr;
     UFortWorldItemDefinition* ItemDefinition = nullptr;
     FGuid ItemVariantGuid;
     int32 AmountToRemove = 0;
@@ -1415,7 +1415,7 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayer(FFrame& Stack, void* const 
 
     Stack.Code += !!Stack.Code;
 
-    *(int32*)Z_Param__Result = K2_RemoveItemFromPlayer(PlayerController, ItemDefinition, AmountToRemove, !!bForceRemoval);
+    *(int32*)Z_Param__Result = K2_RemoveItemFromPlayer(Cast<AFortPlayerController>(PlayerController), ItemDefinition, AmountToRemove, !!bForceRemoval);
 }
 
 void UFortKismetLibrary::execK2_RemoveItemFromPlayerByGuid(FFrame& Stack, void* const Z_Param__Result)
@@ -1447,7 +1447,7 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayerByGuid(FFrame& Stack, void* 
         .Optional()
         .InExec(TEXT("/Script/FortniteGame.FortKismetLibrary:K2_RemoveItemFromPlayerByGuid")));
 
-    AFortPlayerController* PlayerController = nullptr;
+    AController* PlayerController = nullptr;
     FGuid ItemGuid;
     int32 AmountToRemove = 0;
     uint32 bForceRemoval = 0;
@@ -1458,7 +1458,7 @@ void UFortKismetLibrary::execK2_RemoveItemFromPlayerByGuid(FFrame& Stack, void* 
     Stack.StepCompiledIn(&bForceRemoval);
     Stack.Code += !!Stack.Code;
 
-    *(int32*)Z_Param__Result = K2_RemoveItemFromPlayerByGuid(PlayerController, ItemGuid, AmountToRemove, !!bForceRemoval);
+    *(int32*)Z_Param__Result = K2_RemoveItemFromPlayerByGuid(Cast<AFortPlayerController>(PlayerController), ItemGuid, AmountToRemove, !!bForceRemoval);
 }
 
 void UFortKismetLibrary::execPickLootDrops(FFrame& Stack, void* const Z_Param__Result)
