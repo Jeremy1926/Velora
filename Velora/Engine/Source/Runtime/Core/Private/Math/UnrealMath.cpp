@@ -127,3 +127,15 @@ bool UE::LWC::IsEnabled()
 
     return bEnabled;
 }
+
+bool UE::CompactSet::IsEnabled()
+{
+    static auto bEnabled = []
+    {
+        auto Set_Clear = (UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/Engine.BlueprintSetLibrary:Set_Clear"));
+
+        return Set_Clear && Set_Clear->GetPropertiesSize() == (int32)sizeof(TCompactSet<int32>);
+    }();
+
+    return bEnabled;
+}

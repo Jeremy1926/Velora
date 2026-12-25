@@ -136,3 +136,8 @@ public:
 private:
     TSet<TPair<KeyType, ValueType>, KeyFuncs> Pairs;
 };
+
+template<typename KeyType, typename ValueType, typename KeyFuncs>
+struct TGameLayout<TMap<KeyType, ValueType, KeyFuncs>> : TGameLayout<TSet<TPair<KeyType, ValueType>, KeyFuncs>>
+{
+};
