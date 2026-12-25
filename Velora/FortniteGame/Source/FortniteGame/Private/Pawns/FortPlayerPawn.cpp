@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Pawns/FortPlayerPawn.h"
 #include "Athena/FortGameStateAthena.h"
+#include "Athena/FortPlayerControllerAthena.h"
 #include "Athena/FortPlayerPawnAthena.h"
 #include "Athena/GameStateComponents/FortGameStateComponent_BattleRoyaleGamePhaseLogic.h"
 #include "Athena/Vehicles/FortAthenaVehicle.h"
@@ -2191,4 +2192,123 @@ void AFortPlayerPawn::ServerPlayUnableToPerformActionMontage_Implementation()
 
     if (Montage && (!MyAbilitySystemComponent || !MyAbilitySystemComponent->GetCurrentMontage()))
         PlayAnimMontage(Montage, 1.f, FName(NAME_None));
+}
+
+UScriptStruct* FFortCosmeticDependentSwapData::StaticStruct()
+{
+    static auto Struct = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortCosmeticDependentSwapData"));
+
+    return Struct;
+}
+
+int32 FFortCosmeticDependentSwapData::GetTypeSize()
+{
+    static auto TypeSize = StaticStruct()->GetPropertiesSize();
+
+    return TypeSize;
+}
+
+bool FFortCosmeticDependentSwapData::AreSwapRequirementsMet(const FFortAthenaLoadout& Loadout) const
+{
+    static auto SwapRequirements = StaticStruct()->FindPropertyByName(FName(TEXT("SwapRequirements")));
+    static auto AreSwapRequirementsMet = Anchor::Function<bool (*)(const FFortAthenaLoadout&, const void*)>(TEXT("FFortCosmeticDependentSwapData::AreSwapRequirementsMet"))
+        .Virtual(TEXT("/Script/FortniteGame.Default__FortAnimNotify_ConditionalSwapEquippedCosmetic"), [](const Anchor::FCode& Entry) { return Entry.Has("lea rdx, [r*-0x*]; mov rcx, r*; call 0x*; test al, al"); })
+        .Find("lea rdx, [r*-0x*]; mov rcx, r*; call 0x*; test al, al")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return AreSwapRequirementsMet(Loadout, SwapRequirements->ContainerPtrToValuePtr<void>(this));
+}
+
+const TArray<FFortSwapItemAndVariantData>& FFortCosmeticDependentSwapData::GetSwapData() const
+{
+    static auto SwapData = StaticStruct()->FindPropertyByName(FName(TEXT("SwapData")));
+
+    return *SwapData->ContainerPtrToValuePtr<TArray<FFortSwapItemAndVariantData>>(this);
+}
+
+const FGuid& FFortCosmeticDependentSwapData::GetSwapId() const
+{
+    static auto SwapId = StaticStruct()->FindPropertyByName(FName(TEXT("SwapId")));
+
+    return *SwapId->ContainerPtrToValuePtr<FGuid>(this);
+}
+
+void AFortPlayerPawn::ServerStartGliderSwap_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerStartGliderSwap_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerStartGliderSwap"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    auto World = GetWorld();
+    auto GlidingSwaps = World && World->InternalGetNetMode() == NM_DedicatedServer ? GetGlidingSwaps() : nullptr;
+
+    if (!GlidingSwaps)
+        return;
+
+    for (auto& GlidingSwap : *GlidingSwaps)
+    {
+        if (GlidingSwap.AreSwapRequirementsMet(GetAthenaLoadout()))
+            SwapPawnCosmeticItemAndVariant(GlidingSwap.GetSwapId(), GlidingSwap.GetSwapData(), true, EFortAppliedSwapItemAndVariantState::Active, false);
+    }
+}
+
+void AFortPlayerPawn::ServerStopGliderSwap_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerStopGliderSwap_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerStopGliderSwap"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    auto World = GetWorld();
+    auto GlidingSwaps = World && World->InternalGetNetMode() == NM_DedicatedServer ? GetGlidingSwaps() : nullptr;
+
+    if (!GlidingSwaps)
+        return;
+
+    for (auto& GlidingSwap : *GlidingSwaps)
+        DisableCosmeticSwap(GlidingSwap.GetSwapId());
+}
+
+void AFortPlayerPawn::SwapPawnCosmeticItemAndVariant(const FGuid& SwapId, const TArray<FFortSwapItemAndVariantData>& SwapData, bool bAllowActiveHotswap, EFortAppliedSwapItemAndVariantState ForcedSwapState, bool bRefreshSwapIdDataPriority)
+{
+    static auto SwapPawnCosmeticItemAndVariant = Anchor::Function<void (*)(AFortPlayerPawn*, const FGuid&, const TArray<FFortSwapItemAndVariantData>&, bool, EFortAppliedSwapItemAndVariantState, bool)>(TEXT("AFortPlayerPawn::SwapPawnCosmeticItemAndVariant"))
+        .Native(TEXT("/Script/FortniteGame.FortPlayerPawn:SwapPawnCosmeticItemAndVariant"))
+        .Get();
+
+    SwapPawnCosmeticItemAndVariant(this, SwapId, SwapData, bAllowActiveHotswap, ForcedSwapState, bRefreshSwapIdDataPriority);
+}
+
+void AFortPlayerPawn::DisableCosmeticSwap(const FGuid& SwapId)
+{
+    static auto DisableCosmeticSwap = Anchor::Function<void (*)(AFortPlayerPawn*, const FGuid&)>(TEXT("AFortPlayerPawn::DisableCosmeticSwap"))
+        .Native(TEXT("/Script/FortniteGame.FortPlayerPawn:DisableCosmeticSwap"))
+        .Get();
+
+    DisableCosmeticSwap(this, SwapId);
+}
+
+FFortAthenaLoadout& AFortPlayerPawn::GetAthenaLoadout()
+{
+    static auto AthenaLoadout = StaticClass()->FindPropertyByName(FName(TEXT("AthenaLoadout")));
+    static auto CosmeticLoadout = StaticClass()->FindPropertyByName(FName(TEXT("CosmeticLoadout")));
+
+    return *(AthenaLoadout ? AthenaLoadout : CosmeticLoadout)->ContainerPtrToValuePtr<FFortAthenaLoadout>(this);
+}
+
+TRuntimeSizedArray<FFortCosmeticDependentSwapData>* AFortPlayerPawn::GetGlidingSwaps()
+{
+    static auto GlidingSwaps = ((UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.AthenaGliderItemDefinition")))->FindPropertyByName(FName(TEXT("GlidingSwaps")));
+
+    auto Glider = GetAthenaLoadout().GetGlider();
+
+    return Glider ? GlidingSwaps->ContainerPtrToValuePtr<TRuntimeSizedArray<FFortCosmeticDependentSwapData>>(Glider) : nullptr;
 }

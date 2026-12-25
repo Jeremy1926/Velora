@@ -26,7 +26,9 @@ class UGameplayEffect;
 class UScriptStruct;
 class UStatManager;
 struct FActiveGameplayEffectHandle;
+struct FFortAthenaLoadout;
 struct FFortAthenaVehicleInputStateUnreliable;
+struct FFortSwapItemAndVariantData;
 struct FFrame;
 struct FGameplayTag;
 struct FScalableFloat;
@@ -66,6 +68,26 @@ struct FFortDBNOCarryHoisterData
     AFortPlayerPawn*& GetDBNOHoister();
 
     EFortDBNOCarryEvent& GetDBNOCarryEvent();
+};
+
+enum class EFortAppliedSwapItemAndVariantState : uint8
+{
+    None,
+    Active,
+    Inactive,
+};
+
+struct FFortCosmeticDependentSwapData
+{
+    static UScriptStruct* StaticStruct();
+
+    static int32 GetTypeSize();
+
+    bool AreSwapRequirementsMet(const FFortAthenaLoadout& Loadout) const;
+
+    const TArray<FFortSwapItemAndVariantData>& GetSwapData() const;
+
+    const FGuid& GetSwapId() const;
 };
 
 struct FVehiclePawnState
@@ -290,6 +312,18 @@ public:
     void ServerRootMotionInterruptNotifyStopMontage_Implementation(UAnimMontage* MontageToStop);
 
     void ServerPlayUnableToPerformActionMontage_Implementation();
+
+    void ServerStartGliderSwap_Implementation();
+
+    void ServerStopGliderSwap_Implementation();
+
+    void SwapPawnCosmeticItemAndVariant(const FGuid& SwapId, const TArray<FFortSwapItemAndVariantData>& SwapData, bool bAllowActiveHotswap, EFortAppliedSwapItemAndVariantState ForcedSwapState, bool bRefreshSwapIdDataPriority);
+
+    void DisableCosmeticSwap(const FGuid& SwapId);
+
+    FFortAthenaLoadout& GetAthenaLoadout();
+
+    TRuntimeSizedArray<FFortCosmeticDependentSwapData>* GetGlidingSwaps();
 
     void MulticastSetWeaponOverrideAnimSet(UFortWeaponAnimSet* WeaponOverrideAnimSet);
 
