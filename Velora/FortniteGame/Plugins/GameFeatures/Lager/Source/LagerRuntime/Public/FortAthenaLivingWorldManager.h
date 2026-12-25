@@ -342,6 +342,8 @@ public:
 
     struct FCategoryRuntime
     {
+        static int32 GetTypeSize();
+
         int32& GetGameSpawnedActorCount();
 
         int32& GetCurrentSpawnedActorCount();
@@ -511,6 +513,8 @@ public:
     static uint8* (*GetFindTagDensityGrid())(void*, const TGameValue<FGameplayTag>*);
 
     static bool HasBudgetResults();
+
+    static bool HasCategoryRuntimeBudgets();
 
     int32 GetCategoryActorBudget(FFortAthenaLivingWorldCategory* Category, FCategoryRuntime* CategoryRuntime);
 

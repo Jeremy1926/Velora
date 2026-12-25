@@ -3138,6 +3138,13 @@ UObject* UFortAthenaLivingWorldManager::GetConditionSchema()
     return ConditionSchema ? ConditionSchema->GetDefaultObject() : nullptr;
 }
 
+int32 UFortAthenaLivingWorldManager::FCategoryRuntime::GetTypeSize()
+{
+    static auto CategoryRuntime = (UScriptStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldCategoryRuntime"));
+
+    return CategoryRuntime ? CategoryRuntime->GetPropertiesSize() : (int32)sizeof(FCategoryRuntime);
+}
+
 int32& UFortAthenaLivingWorldManager::FCategoryRuntime::GetGameSpawnedActorCount()
 {
     static auto GameSpawnedActorCount = Anchor::Offset(TEXT("UFortAthenaLivingWorldManager::FCategoryRuntime::GameSpawnedActorCount"))
@@ -3158,6 +3165,10 @@ int32& UFortAthenaLivingWorldManager::FCategoryRuntime::GetGameSpawnedActorCount
         .At((const void*)GetNativeGetCategoryActorBudget())
         .If(HasPairLookups())
         .Find("mov edx, [r14+0x*]", 2)
+        .Or()
+        .If(HasValueLookups())
+        .At((const void*)GetNativeGetCategoryActorBudget())
+        .Find("mov *, [r14+0x*]", 2)
         .Disp();
 
     return *(int32*)((uint8*)this + GameSpawnedActorCount);
@@ -3180,6 +3191,10 @@ int32& UFortAthenaLivingWorldManager::FCategoryRuntime::GetCurrentSpawnedActorCo
         .At((const void*)GetNativeGetCategoryActorBudget())
         .If(HasPairLookups())
         .Find("mov edx, [r14+0x*]")
+        .Or()
+        .If(HasValueLookups())
+        .At((const void*)GetNativeGetCategoryActorBudget())
+        .Find("mov *, [r14+0x*]")
         .Disp();
 
     return *(int32*)((uint8*)this + CurrentSpawnedActorCount);
@@ -3205,6 +3220,10 @@ int32& UFortAthenaLivingWorldManager::FCategoryRuntime::GetGameEventInstanceCoun
         .At((const void*)GetNativeGetCategoryEventInstanceBudget())
         .If(HasPairLookups())
         .Find("mov edx, [rdi+0x*]", 2)
+        .Or()
+        .If(HasValueLookups())
+        .At((const void*)GetNativeGetCategoryEventInstanceBudget())
+        .Find("mov *, [rdi+0x*]", 2)
         .Disp();
 
     return *(int32*)((uint8*)this + GameEventInstanceCount);
@@ -3227,6 +3246,10 @@ int32& UFortAthenaLivingWorldManager::FCategoryRuntime::GetCurrentEventInstanceC
         .At((const void*)GetNativeGetCategoryEventInstanceBudget())
         .If(HasPairLookups())
         .Find("mov edx, [rdi+0x*]")
+        .Or()
+        .If(HasValueLookups())
+        .At((const void*)GetNativeGetCategoryEventInstanceBudget())
+        .Find("mov *, [rdi+0x*]")
         .Disp();
 
     return *(int32*)((uint8*)this + CurrentEventInstanceCount);
@@ -3239,9 +3262,18 @@ int32& UFortAthenaLivingWorldManager::FCategoryRuntime::GetConditionHandle()
         .Find("call 0x*", 8)
         .Find("mov edx, [r*+0x*]")
         .Or()
+        .If(HasValueLookups())
+        .At(GetSharedQueryEventBudget())
+        .Find("mov edx, [r*+0x*]; lea r8, [rsp+0x*]; mov rcx, r*; call 0x*")
+        .Or()
         .At(GetSharedQueryEventBudget())
         .Origin("lea r9, [rax+0x*]")
         .Find("mov edx, [rbx+0x*]")
+        .Or()
+        .If(HasPairLookups())
+        .At(GetSharedQueryEventBudget())
+        .Origin("lea r8, [rax+0x*]")
+        .Find("mov edx, [r*+0x*]; lea r8, [rsp+0x*]; mov r12, rcx; call 0x*")
         .Disp();
 
     return *(int32*)((uint8*)this + ConditionHandle);
@@ -3258,9 +3290,23 @@ bool UFortAthenaLivingWorldManager::HasBudgetResults()
         .If(HasPairLookups())
         .At((const void*)GetNativeGetEventActorBudget())
         .Is("push r15; push r14; push rsi; push rdi; push rbx; sub rsp, 0x30; mov edi, r9d; mov rbx, r8; mov r14, rdx; mov rsi, rcx")
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("lea rcx, [rsp+0x*]; mov rdx, r*; mov r8, *; mov r9d, [rsp+0x*]; call 0x*")
         .Get();
 
     return bHasBudgetResults;
+}
+
+bool UFortAthenaLivingWorldManager::HasCategoryRuntimeBudgets()
+{
+    static auto bHasCategoryRuntimeBudgets = Anchor::Exists()
+        .If(HasValueLookups())
+        .At(GetSharedQueryEventBudget())
+        .Find("mov [rsp+0x20], eax; lea rdx, [rsp+0x*]; mov rcx, r*; mov r8, r*; mov r9d, *; call 0x*")
+        .Get();
+
+    return bHasCategoryRuntimeBudgets;
 }
 
 int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryActorBudget())(UFortAthenaLivingWorldManager*, FFortAthenaLivingWorldCategory*, FCategoryRuntime*)
@@ -3283,6 +3329,18 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryActorBudget())(UFortA
         .Find("mov rcx, rsi; mov rdx, r*; mov r8, [rsp+0x*]; mov r9, [rsp+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .If(HasValueLookups() && !HasCategoryRuntimeBudgets())
+        .At(GetSharedQueryEventBudget())
+        .Find("mov rcx, rsi; mov rdx, r*; mov r8, r*; mov r9, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(HasCategoryRuntimeBudgets())
+        .At(GetSharedQueryEventBudget())
+        .Find("mov [rsp+0x20], eax; lea rdx, [rsp+0x*]; mov rcx, r*; mov r8, r*; mov r9d, *; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return NativeGetCategoryActorBudget;
@@ -3296,6 +3354,13 @@ int32 UFortAthenaLivingWorldManager::GetCategoryActorBudget(FFortAthenaLivingWor
         return NativeGetCategoryActorBudget(this, Category, CategoryRuntime);
 
     int32 ActorBudget = INDEX_NONE;
+
+    if (HasCategoryRuntimeBudgets())
+    {
+        ((int32* (*)(FCategoryRuntime*, int32*, FFortAthenaLivingWorldCategory*, int32, int32))NativeGetCategoryActorBudget)(CategoryRuntime, &ActorBudget, Category, GetTotalActorCount(), (int32)GetConfig()->GetMaxActorCount().GetValueAtLevel(0.0f));
+
+        return ActorBudget < 0 ? 0x7FFFFFFF : ActorBudget;
+    }
 
     ((int32* (*)(UFortAthenaLivingWorldManager*, int32*, FFortAthenaLivingWorldCategory*, FCategoryRuntime*))NativeGetCategoryActorBudget)(this, &ActorBudget, Category, CategoryRuntime);
 
@@ -3333,6 +3398,24 @@ int32 (*UFortAthenaLivingWorldManager::GetNativeGetCategoryEventInstanceBudget()
         .Find("mov rcx, r*; mov rdx, [rsp+0x*]; mov r8, [rsp+0x*]; call 0x*")
         .Find("call 0x*")
         .Target()
+        .Or()
+        .If(HasPairLookups())
+        .At(GetSharedQueryEventBudget())
+        .Find("mov rcx, r*; mov rdx, [rsp+0x*]; mov r8, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(HasValueLookups() && !HasCategoryRuntimeBudgets())
+        .At(GetSharedQueryEventBudget())
+        .Find("mov rcx, r*; mov rdx, r*; mov r8, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .If(HasCategoryRuntimeBudgets())
+        .At(GetSharedQueryEventBudget())
+        .Find("lea rdx, [rsp+0x*]; mov rcx, r*; mov r8, r*; call 0x*")
+        .Find("call 0x*")
+        .Target()
         .Get();
 
     return NativeGetCategoryEventInstanceBudget;
@@ -3346,6 +3429,13 @@ int32 UFortAthenaLivingWorldManager::GetCategoryEventInstanceBudget(FFortAthenaL
         return NativeGetCategoryEventInstanceBudget(Category, CategoryRuntime);
 
     int32 EventInstanceBudget = INDEX_NONE;
+
+    if (HasCategoryRuntimeBudgets())
+    {
+        ((int32* (*)(FCategoryRuntime*, int32*, FFortAthenaLivingWorldCategory*))NativeGetCategoryEventInstanceBudget)(CategoryRuntime, &EventInstanceBudget, Category);
+
+        return EventInstanceBudget;
+    }
 
     ((int32* (*)(int32*, FFortAthenaLivingWorldCategory*, FCategoryRuntime*))NativeGetCategoryEventInstanceBudget)(&EventInstanceBudget, Category, CategoryRuntime);
 
@@ -3653,12 +3743,21 @@ TArray<UFortAthenaLivingWorldManager::FPendingActorSpawnEventRequest>& UFortAthe
 
 int32 UFortAthenaLivingWorldManager::GetTotalActorCount()
 {
+    static auto Layout = FScriptSet::GetScriptLayout((int32)sizeof(void*) + FCategoryRuntime::GetTypeSize(), (int32)alignof(void*));
+
+    auto& Elements = (FScriptSet&)GetCategoryRuntimes();
     int32 TotalActorCount = 0;
 
-    for (auto& CategoryRuntime : GetCategoryRuntimes())
+    for (int32 Index = 0; Index < Elements.GetMaxIndex(); Index++)
     {
-        if (CategoryRuntime.Key && !((FFortAthenaLivingWorldCategory*)CategoryRuntime.Key)->GetbExcludeFromGlobalAIBudget())
-            TotalActorCount += ((FCategoryRuntime&)CategoryRuntime.Value).GetCurrentSpawnedActorCount();
+        if (!Elements.IsValidIndex(Index))
+            continue;
+
+        auto Pair = Elements.GetData(Index, Layout);
+        auto Category = *(FFortAthenaLivingWorldCategory**)Pair;
+
+        if (Category && !Category->GetbExcludeFromGlobalAIBudget())
+            TotalActorCount += ((FCategoryRuntime*)(Pair + sizeof(void*)))->GetCurrentSpawnedActorCount();
     }
 
     return TotalActorCount;
@@ -4072,6 +4171,11 @@ bool (*UFortAthenaLivingWorldManager::GetIsConditionTrue())(void*, int32, void*)
         .Or()
         .At(GetSharedQueryEventBudget())
         .Find("mov edx, [rbx+0x3c]")
+        .Find("call 0x*")
+        .Target()
+        .Or()
+        .At(GetSharedQueryEventBudget())
+        .Find("mov edx, [r*+0x*]; lea r8, [rsp+0x*]; mov r12, rcx; call 0x*")
         .Find("call 0x*")
         .Target()
         .Get();
@@ -4706,10 +4810,16 @@ void UFortAthenaLivingWorldManager::GenerateEventsFromRuntimes()
     if ((MaxActorCount >= 0 || !HasBudgetResults()) && MaxActorCount - GetTotalActorCount() <= 0)
         return;
 
+    static auto Layout = FScriptSet::GetScriptLayout((int32)sizeof(void*) + FCategoryRuntime::GetTypeSize(), (int32)alignof(void*));
+
+    auto& Elements = (FScriptSet&)GetCategoryRuntimes();
     TArray<FFortAthenaLivingWorldCategory*> Categories;
 
-    for (auto& CategoryRuntime : GetCategoryRuntimes())
-        Categories.Add((FFortAthenaLivingWorldCategory*)CategoryRuntime.Key);
+    for (int32 Index = 0; Index < Elements.GetMaxIndex(); Index++)
+    {
+        if (Elements.IsValidIndex(Index))
+            Categories.Add(*(FFortAthenaLivingWorldCategory**)Elements.GetData(Index, Layout));
+    }
 
     Sort(Categories.GetData(), Categories.Num(), [](FFortAthenaLivingWorldCategory& A, FFortAthenaLivingWorldCategory& B) { return A.GetPriority() > B.GetPriority(); });
 
