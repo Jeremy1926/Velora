@@ -124,6 +124,8 @@ public:
 
     static bool HasActorDensityComputationRadius();
 
+    static bool HasRequestEnablePointProvider();
+
     bool GetValidLocation(const FFortAthenaLivingWorldPointProviderFilterRules& PointFilter, float ActorDensityComputationRadius, FVector& OutPosition, FRotator& OutRotation) const;
 
     void GetFiltersTags(FGameplayTagContainer& FilterTags) const;
@@ -135,6 +137,8 @@ public:
     void OnEventRequested();
 
     void EnablePointProvider();
+
+    EPointProviderEnableResult RequestEnablePointProvider();
 
     void DisablePointProvider();
 

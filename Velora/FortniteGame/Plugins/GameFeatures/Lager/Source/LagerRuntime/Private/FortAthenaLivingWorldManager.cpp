@@ -6234,7 +6234,11 @@ void UFortAthenaLivingWorldManager::RegisterStaticPointProvider(AActor* PointPro
             return;
         }
 
-        Volume->EnablePointProvider();
+        Volume->OnWorldFinishedInitialization(GetPlaylistContextTags());
+
+        if (Volume->IsWaitingForNavigation())
+            *CachedLivingWorldManager = this;
+
         return;
     }
 
@@ -6258,7 +6262,21 @@ void UFortAthenaLivingWorldManager::RegisterStaticPointProvider(AActor* PointPro
         return;
     }
 
-    if (PatrolPathPointProvider->GetbStartEnabled() && PatrolPathPointProvider->GetAssociatedPatrolPath())
+    auto AssociatedPatrolPath = PatrolPathPointProvider->GetAssociatedPatrolPath();
+
+    if (DETOUR_ORIGINAL(IFortAthenaLivingWorldPointProviderInterface, RequestEnablePointProvider) && AssociatedPatrolPath && !PatrolPathPointProvider->GetbStartEnabled())
+    {
+        static auto bIsPatrolPathEnabled = (UBoolProperty*)AssociatedPatrolPath->GetClass()->FindPropertyByName(FName(TEXT("bIsPatrolPathEnabled")));
+
+        if (PatrolPathPointProvider->GetbSyncStatusWithPatrolPath() && bIsPatrolPathEnabled && bIsPatrolPathEnabled->GetPropertyValue_InContainer(AssociatedPatrolPath))
+            LivingWorldManagerRegisterPointProvider(PatrolPathPointProvider);
+        else
+            CachedLivingWorldManager = this;
+
+        return;
+    }
+
+    if (PatrolPathPointProvider->GetbStartEnabled() && AssociatedPatrolPath)
         LivingWorldManagerRegisterPointProvider(PatrolPathPointProvider);
 }
 

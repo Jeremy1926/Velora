@@ -184,6 +184,13 @@ bool IFortAthenaLivingWorldPointProviderInterface::HasActorDensityComputationRad
     return bHasActorDensityComputationRadius;
 }
 
+bool IFortAthenaLivingWorldPointProviderInterface::HasRequestEnablePointProvider()
+{
+    static auto RequestEnablePointProvider = StaticFindObject(nullptr, nullptr, TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:RequestEnablePointProvider"));
+
+    return RequestEnablePointProvider;
+}
+
 bool IFortAthenaLivingWorldPointProviderInterface::GetValidLocation(const FFortAthenaLivingWorldPointProviderFilterRules& PointFilter, float ActorDensityComputationRadius, FVector& OutPosition, FRotator& OutRotation) const
 {
     TGameValue<FVector> GameOutPosition(OutPosition);
@@ -274,10 +281,25 @@ void IFortAthenaLivingWorldPointProviderInterface::EnablePointProvider()
     ((AFortAthenaLivingWorldVolume*)((uint8*)this - PointerOffset))->EnablePointProvider();
 }
 
+EPointProviderEnableResult IFortAthenaLivingWorldPointProviderInterface::RequestEnablePointProvider()
+{
+    DETOUR(IFortAthenaLivingWorldPointProviderInterface, RequestEnablePointProvider, Anchor::Hook()
+        .If(HasRequestEnablePointProvider() && UFortAthenaLivingWorldManager::HasEventRuntimes())
+        .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:RequestEnablePointProvider"))
+        .Find("call [rax+0x*]")
+        .Optional()
+        .InInterfaceVTables(AFortAthenaLivingWorldVolume::StaticClass(), StaticClass(), "mov al, 0x2; ret*"));
+
+    static auto DefaultObject = AFortAthenaLivingWorldVolume::StaticClass()->GetDefaultObject(false);
+    static auto PointerOffset = (uint8*)DefaultObject->GetInterfaceAddress(StaticClass()) - (uint8*)DefaultObject;
+
+    return ((AFortAthenaLivingWorldVolume*)((uint8*)this - PointerOffset))->EnablePointProvider();
+}
+
 void IFortAthenaLivingWorldPointProviderInterface::DisablePointProvider()
 {
     DETOUR(IFortAthenaLivingWorldPointProviderInterface, DisablePointProvider, Anchor::Hook()
-        .If(UFortAthenaLivingWorldManager::GetEventInstancesOffset() > 0)
+        .If(UFortAthenaLivingWorldManager::GetEventInstancesOffset() > 0 || (HasRequestEnablePointProvider() && UFortAthenaLivingWorldManager::HasEventRuntimes()))
         .Exec(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldPointProviderInterface:DisablePointProvider"))
         .Find("jmp [rax+0x*]")
         .Optional()

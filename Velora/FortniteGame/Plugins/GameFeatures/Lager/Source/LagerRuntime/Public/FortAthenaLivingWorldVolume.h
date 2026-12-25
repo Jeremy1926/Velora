@@ -10,6 +10,7 @@
 class AFortGameStateAthena;
 class UEnvQuery;
 class UFortAthenaLivingWorldManager;
+enum class EPointProviderEnableResult : uint8;
 struct FEnvQueryResult;
 struct FFortAthenaLivingWorldPointProviderFilterRules;
 struct FFrame;
@@ -26,7 +27,11 @@ public:
 
     void execOnCurrentPlaylistLoaded(FFrame& Stack, void* const Z_Param__Result);
 
-    void EnablePointProvider();
+    void OnWorldFinishedInitialization(const FGameplayTagContainer& ContextTags);
+
+    bool IsWaitingForNavigation();
+
+    EPointProviderEnableResult EnablePointProvider();
 
     void DisablePointProvider();
 

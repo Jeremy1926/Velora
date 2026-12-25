@@ -43,6 +43,8 @@ public:
 
     bool GetbSpawnOnPatrolPath() const;
 
+    bool GetbSyncStatusWithPatrolPath() const;
+
     bool GetbDisableOnSuccessfulSpawn() const;
 
     float GetRadius() const;

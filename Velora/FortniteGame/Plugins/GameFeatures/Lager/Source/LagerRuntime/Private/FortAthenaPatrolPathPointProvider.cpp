@@ -395,6 +395,13 @@ bool AFortAthenaPatrolPathPointProvider::GetbSpawnOnPatrolPath() const
     return bSpawnOnPatrolPath && bSpawnOnPatrolPath->GetPropertyValue_InContainer(this);
 }
 
+bool AFortAthenaPatrolPathPointProvider::GetbSyncStatusWithPatrolPath() const
+{
+    static auto bSyncStatusWithPatrolPath = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bSyncStatusWithPatrolPath")));
+
+    return bSyncStatusWithPatrolPath && bSyncStatusWithPatrolPath->GetPropertyValue_InContainer(this);
+}
+
 bool AFortAthenaPatrolPathPointProvider::GetbDisableOnSuccessfulSpawn() const
 {
     static auto bDisableOnSuccessfulSpawn = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bDisableOnSuccessfulSpawn")));

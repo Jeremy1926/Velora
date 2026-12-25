@@ -38,7 +38,31 @@ void AFortAthenaLivingWorldVolume::OnCurrentPlaylistLoaded(FName PlaylistName, c
     EnablePointProvider();
 }
 
-void AFortAthenaLivingWorldVolume::EnablePointProvider()
+void AFortAthenaLivingWorldVolume::OnWorldFinishedInitialization(const FGameplayTagContainer& ContextTags)
+{
+    static auto OnWorldFinishedInitialization = Anchor::Optional<void (*)(AFortAthenaLivingWorldVolume*, const FGameplayTagContainer&)>(TEXT("AFortAthenaLivingWorldVolume::OnWorldFinishedInitialization"))
+        .If(IFortAthenaLivingWorldPointProviderInterface::HasRequestEnablePointProvider())
+        .Native(TEXT("/Script/LagerRuntime.FortAthenaLivingWorldVolume:OnWorldFinishedInitialization"))
+        .Get();
+
+    if (!OnWorldFinishedInitialization || !DETOUR_ORIGINAL(IFortAthenaLivingWorldPointProviderInterface, RequestEnablePointProvider))
+    {
+        EnablePointProvider();
+        return;
+    }
+
+    OnWorldFinishedInitialization(this, ContextTags);
+}
+
+bool AFortAthenaLivingWorldVolume::IsWaitingForNavigation()
+{
+    static auto bWaitForNavigation = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bWaitForNavigation")));
+    auto bIsEnabled = GetbIsEnabled();
+
+    return DETOUR_ORIGINAL(IFortAthenaLivingWorldPointProviderInterface, RequestEnablePointProvider) && bWaitForNavigation && bWaitForNavigation->GetPropertyValue_InContainer(this) && bIsEnabled && !*bIsEnabled;
+}
+
+EPointProviderEnableResult AFortAthenaLivingWorldVolume::EnablePointProvider()
 {
     auto WaterSubsystem = UWaterSubsystem::GetWaterSubsystem(GetWorld());
     const float WaterLevelIndex = WaterSubsystem ? WaterSubsystem->GetOceanFloodHeight() / 384.0f : -1.0f;
@@ -49,7 +73,7 @@ void AFortAthenaLivingWorldVolume::EnablePointProvider()
         const float WaterLevelIndexMax = GetWaterLevelIndexMax().GetValueAtLevel(0.0f);
 
         if ((WaterLevelIndexMin != -1.0f && WaterLevelIndex < WaterLevelIndexMin) || (WaterLevelIndexMax != -1.0f && WaterLevelIndex > WaterLevelIndexMax))
-            return;
+            return EPointProviderEnableResult::Failed;
     }
 
     if (auto CachedLivingWorldManager = GetCachedLivingWorldManager())
@@ -67,7 +91,7 @@ void AFortAthenaLivingWorldVolume::EnablePointProvider()
     auto RootComponent = GetRootComponent();
 
     if (!EnvironmentQuery || !RootComponent)
-        return;
+        return EPointProviderEnableResult::Failed;
 
     static auto QueryConfig = GetClass()->FindPropertyByName(FName(TEXT("QueryConfig")));
 
@@ -94,13 +118,20 @@ void AFortAthenaLivingWorldVolume::EnablePointProvider()
         }
     }
 
-    QueryRequest.Execute(EEnvQueryRunMode::AllMatching, FQueryFinishedSignature::CreateUObject(this, &AFortAthenaLivingWorldVolume::OnEnvQueryFinished));
+    const int32 RequestID = QueryRequest.Execute(EEnvQueryRunMode::AllMatching, FQueryFinishedSignature::CreateUObject(this, &AFortAthenaLivingWorldVolume::OnEnvQueryFinished));
+
+    return RequestID != INDEX_NONE ? EPointProviderEnableResult::Pending : EPointProviderEnableResult::Failed;
 }
 
 void AFortAthenaLivingWorldVolume::DisablePointProvider()
 {
     if (auto bIsEnabled = GetbIsEnabled())
+    {
         *bIsEnabled = false;
+
+        if (UFortAthenaLivingWorldManager::HasEventRuntimes())
+            bIsEnabled[1] = false;
+    }
 
     UFortAthenaLivingWorldManager::LivingWorldManagerUnregisterPointProvider(this);
 }
@@ -193,7 +224,7 @@ void AFortAthenaLivingWorldVolume::OnEnvQueryFinished(TSharedPtr<FEnvQueryResult
 
         auto CachedLivingWorldManager = GetCachedLivingWorldManager();
 
-        if (!CachedLivingWorldManager || !bIsEnabled)
+        if (!CachedLivingWorldManager || !bIsEnabled || !*bIsEnabled)
             return;
 
         if (GetPoints().Num() <= 0)
@@ -377,7 +408,7 @@ void AFortAthenaLivingWorldVolume::SetClusteredEnvironmentQueryResults(const TAr
     if (InterfaceClusteredEnvironmentQueryResults <= 0 && !(UFortAthenaLivingWorldManager::HasEventRuntimes() && GetbIsEnabledOffset() > 0))
         return;
 
-    auto ClusteredEnvironmentQueryResults = InterfaceClusteredEnvironmentQueryResults > 0 ? (uint8*)this + PointerOffset + InterfaceClusteredEnvironmentQueryResults : (uint8*)this + GetbIsEnabledOffset() + 0x68;
+    auto ClusteredEnvironmentQueryResults = InterfaceClusteredEnvironmentQueryResults > 0 ? (uint8*)this + PointerOffset + InterfaceClusteredEnvironmentQueryResults : (uint8*)this + GetbIsEnabledOffset() + 0x18 + TGameLayout<TMap<AActor*, FVector>>::Size();
 
     if (!UE::LWC::IsEnabled())
     {
@@ -413,7 +444,7 @@ float* AFortAthenaLivingWorldVolume::GetPointProviderMaxRadiusSqr()
     static auto PointerOffset = (uint8*)DefaultObject->GetInterfaceAddress(IFortAthenaLivingWorldPointProviderInterface::StaticClass()) - (uint8*)DefaultObject;
 
     if (InterfacePointProviderMaxRadiusSqr <= 0 && UFortAthenaLivingWorldManager::HasEventRuntimes() && GetbIsEnabledOffset() > 0)
-        return (float*)((uint8*)this + GetbIsEnabledOffset() + 0x78);
+        return (float*)((uint8*)this + GetbIsEnabledOffset() + 0x28 + TGameLayout<TMap<AActor*, FVector>>::Size());
 
     return InterfacePointProviderMaxRadiusSqr > 0 ? (float*)((uint8*)this + PointerOffset + InterfacePointProviderMaxRadiusSqr) : nullptr;
 }
