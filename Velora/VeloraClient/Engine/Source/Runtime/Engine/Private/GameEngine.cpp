@@ -26,6 +26,9 @@ void UGameEngine::Tick(float DeltaSeconds, bool bIdleMode)
     DETOUR(UGameEngine, Tick, Anchor::Hook()
         .String(TEXT("Slow GT frame detected (GT frame %u, delta time %f s)"))
         .Start()
+        .Or()
+        .String(TEXT("Slow GT frame detected (GT frame %llu, delta time %f s)"))
+        .Start()
         .Inline());
 
     auto GameViewport = GetGameViewport();
