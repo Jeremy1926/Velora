@@ -97,5 +97,5 @@ TSet<TWeakObjectPtr<UNetConnection>>& FNetworkObjectInfo::GetDormantConnections(
 
 TSet<TWeakObjectPtr<UNetConnection>>& FNetworkObjectInfo::GetRecentlyDormantConnections()
 {
-    return *(TSet<TWeakObjectPtr<UNetConnection>>*)((uint8*)this + GetFlagsOffset() + 0x8 + sizeof(TSet<TWeakObjectPtr<UNetConnection>>));
+    return *(TSet<TWeakObjectPtr<UNetConnection>>*)((uint8*)this + GetFlagsOffset() + 0x8 + TGameLayout<TSet<TWeakObjectPtr<UNetConnection>>>::Size());
 }

@@ -48,12 +48,9 @@ public:
 
     const FNetworkObjectSet& GetActiveObjects() const
     {
-        return ActiveNetworkObjects;
+        return *(const FNetworkObjectSet*)((const uint8*)this + TGameLayout<FNetworkObjectSet>::Size());
     }
 
 private:
     FNetworkObjectSet AllNetworkObjects;
-    FNetworkObjectSet ActiveNetworkObjects;
-    FNetworkObjectSet ObjectsDormantOnAllConnections;
-    TMap<TWeakObjectPtr<UNetConnection>, int32> NumDormantObjectsPerConnection;
 };
