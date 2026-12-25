@@ -197,3 +197,12 @@ bool IFortVehicleInterface::ContainsPlayers() const
 
     return ContainsPlayers(this);
 }
+
+void IFortVehicleInterface::RequestSeatChange(AFortPlayerControllerZone* PlayerController, int32 TargetSeatIndex)
+{
+    static auto RequestSeatChange = Anchor::VirtualFunction<void (*)(IFortVehicleInterface*, AFortPlayerControllerZone*, int32)>(TEXT("IFortVehicleInterface::RequestSeatChange"))
+        .Virtual(Scanner::FindVTable(TEXT("/Script/FortniteGame.Default__FortAthenaVehicle"), TEXT("/Script/FortniteGame.FortVehicleInterface")), [](const Anchor::FCode& Entry) { return Entry.Is("push rsi; push rdi; sub rsp, 0x28; mov esi, r8d; mov rdi, rdx; mov rax, [rcx]; call [rax+0x*]; mov rcx, rax; mov rdx, rdi; mov r8d, esi; add rsp, 0x28; pop rdi; pop rsi; jmp 0x*") && Anchor::At(Entry.Find("jmp 0x*").Target()).Has("cmp byte ptr [rdx+0x*], 0x3"); })
+        .Get();
+
+    RequestSeatChange(this, PlayerController, TargetSeatIndex);
+}

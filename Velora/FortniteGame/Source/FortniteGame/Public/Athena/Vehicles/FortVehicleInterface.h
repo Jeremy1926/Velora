@@ -29,4 +29,6 @@ public:
     USkeletalMeshComponent* GetSkeletalMeshComponent() const;
 
     bool ContainsPlayers() const;
+
+    void RequestSeatChange(AFortPlayerControllerZone* PlayerController, int32 TargetSeatIndex);
 };

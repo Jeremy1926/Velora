@@ -429,3 +429,47 @@ FFortPlayerDeathReport& AFortPlayerControllerZone::GetPlayerDeathReport()
 
     return *PlayerDeathReport->ContainerPtrToValuePtr<FFortPlayerDeathReport>(this);
 }
+
+void AFortPlayerControllerZone::ServerRequestSeatChange_Implementation(int32 TargetSeatIndex)
+{
+    DETOUR(AFortPlayerControllerZone, ServerRequestSeatChange_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ServerRequestSeatChange"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto FortVehicleInterface = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortVehicleInterface"));
+
+    auto PlayerPawn = Cast<AFortPlayerPawn>(GetPawn());
+    auto Vehicle = PlayerPawn ? PlayerPawn->GetVehicleStateLocal().GetVehicle() : nullptr;
+
+    if (auto VehicleInterface = Vehicle ? (IFortVehicleInterface*)Vehicle->GetInterfaceAddress(FortVehicleInterface) : nullptr)
+        VehicleInterface->RequestSeatChange(this, TargetSeatIndex);
+}
+
+void AFortPlayerControllerZone::ServerAttemptExitVehicle_Implementation()
+{
+    DETOUR(AFortPlayerControllerZone, ServerAttemptExitVehicle_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerZone:ServerAttemptExitVehicle"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerZone"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    auto VehicleOccupant = (uint8*)this + AFortPlayerController::StaticClass()->GetSuperStruct()->GetPropertiesSize() + 4 * sizeof(void*);
+
+    static auto AttemptExitVehicle = Anchor::VirtualFunction<void (*)(void*)>(TEXT("AFortPlayerController::AttemptExitVehicle"))
+        .Exec(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:RemoveActiveEffectsWithTags"))
+        .Find("sbb *, 0xffffffffffffffff")
+        .Find("call 0x*; mov [*], eax")
+        .Target()
+        .InVirtual(*(const void* const* const*)VehicleOccupant, TEXT("AFortPlayerController::AttemptExitVehicle"))
+        .Optional()
+        .Get();
+
+    if (AttemptExitVehicle)
+        AttemptExitVehicle(VehicleOccupant);
+}

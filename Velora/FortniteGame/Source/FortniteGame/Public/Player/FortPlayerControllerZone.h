@@ -57,4 +57,8 @@ public:
     void ApplyDeathDurabilityPenalty(float DurabilityPenalty);
 
     FFortPlayerDeathReport& GetPlayerDeathReport();
+
+    void ServerRequestSeatChange_Implementation(int32 TargetSeatIndex);
+
+    void ServerAttemptExitVehicle_Implementation();
 };
