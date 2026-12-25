@@ -7,6 +7,12 @@ FSpecialActorInitData::FSpecialActorInitData()
     static auto Constructor = Anchor::Function<void (*)(FSpecialActorInitData*)>(TEXT("FSpecialActorInitData::FSpecialActorInitData"))
         .Pattern("C7 ? 18 00 00 00 3F C7 ? 1C CD CC CC 3D")
         .Start()
+        .Or()
+        .Pattern("C7 ? 20 00 00 00 3F C7 ? 24 CD CC CC 3D")
+        .Start()
+        .Or()
+        .Pattern("C7 ? 30 00 00 00 3F C7 ? 34 CD CC CC 3D")
+        .Start()
         .Get();
 
     Constructor(this);
