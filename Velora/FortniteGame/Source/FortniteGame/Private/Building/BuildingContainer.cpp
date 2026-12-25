@@ -76,6 +76,9 @@ bool ABuildingContainer::SpawnLoot(AFortPawn* Searcher)
     if (!HasAuthority())
         return false;
 
+    if (GetDisableSpawnLoot())
+        return true;
+
     ForceNetUpdate();
 
     bool bSpawnedLoot = false;
@@ -364,6 +367,13 @@ bool ABuildingContainer::GetStartAlreadySearched_Athena() const
     static auto bStartAlreadySearched_Athena = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bStartAlreadySearched_Athena")));
 
     return bStartAlreadySearched_Athena->GetPropertyValue_InContainer(this);
+}
+
+bool ABuildingContainer::GetDisableSpawnLoot() const
+{
+    static auto bDisableSpawnLoot = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bDisableSpawnLoot")));
+
+    return bDisableSpawnLoot && bDisableSpawnLoot->GetPropertyValue_InContainer(this);
 }
 
 float ABuildingContainer::GetLootedWeaponsDurabilityModifier() const

@@ -59,6 +59,8 @@ public:
 
     bool GetStartAlreadySearched_Athena() const;
 
+    bool GetDisableSpawnLoot() const;
+
     float GetLootedWeaponsDurabilityModifier() const;
 
     FFortSearchBounceData& GetSearchBounceData();
