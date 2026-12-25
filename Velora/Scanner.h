@@ -68,7 +68,13 @@ namespace Scanner
 
     inline FCode Event(const TCHAR* FunctionName)
     {
-        return Reference(String(FunctionName).Find("lea rcx, [0x*]").Target(), "mov ?dx, *").Start();
+        auto Literal = String(FunctionName);
+        auto Name = FCode(Literal.Get() ? Literal.Get() - 7 : nullptr);
+
+        if (!Name.Is("lea rcx, [0x*]; lea rdx, [0x*]; call 0x*") && !Name.Is("lea rcx, [0x*]; lea rdx, [0x*]; jmp 0x*"))
+            Name = Literal.Find("lea rcx, [0x*]");
+
+        return Reference(Name.Target(), "mov ?dx, *").Start();
     }
 
     inline FCode Exec(const TCHAR* FunctionPath)
