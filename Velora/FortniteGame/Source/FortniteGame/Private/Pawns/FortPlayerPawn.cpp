@@ -11,6 +11,7 @@
 #include "Items/FortWeaponItemDefinition.h"
 #include "Items/FortWorldItem.h"
 #include "Movement/FortMovementComp_Character.h"
+#include "Weapons/FortWeapon.h"
 #include "Abilities/FortAbilitySystemComponent.h"
 #include "Abilities/FortHealthSet.h"
 #include "AI/FortAIPerceptionSystem.h"
@@ -786,6 +787,20 @@ FGuid* AFortPlayerPawn::GetLastEquippedWeaponOrGadgetGUID()
         .Target()
         .Find("or eax, [*+0x*]; or eax, [*+0x*]; or eax, [*+0x*]; jz 0x*; movups xmm0, [*+0x*]")
         .Find("movups xmm0, [*+0x*]")
+        .Or()
+        .If(DETOUR_ORIGINAL(AFortPlayerPawn, ServerEquipLastWeaponOrGadget_Implementation))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:GetLastWeaponEquippedOnServer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
+        .Find("movdq* xmm0, [rcx+0x*]")
+        .Or()
+        .If(DETOUR_ORIGINAL(AFortPlayerPawn, ServerEquipLastWeaponOrGadget_Implementation))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:GetLastWeaponEquippedOnServer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
+        .Find("mov r8d, [rcx+0x*]; mov r9d, [rcx+0x*]; mov r10d, [rcx+0x*]; mov r11d, [rcx+0x*]")
         .Optional()
         .Disp();
 
@@ -803,8 +818,80 @@ void AFortPlayerPawn::SetLastEquippedWeaponOrGadget(UFortWorldItem* Item)
         *LastEquippedWeaponOrGadgetGUID = Item->GetItemGuid();
 }
 
+TArray<UFortItemDefinition*>& AFortPlayerPawn::GetTempWeaponsStack()
+{
+    static auto TempWeaponsStack = GetClass()->FindPropertyByName(FName(TEXT("TempWeaponsStack")));
+
+    return *TempWeaponsStack->ContainerPtrToValuePtr<TArray<UFortItemDefinition*>>(this);
+}
+
+bool AFortPlayerPawn::EquipLastWeaponOrGadget(bool bForce)
+{
+    static auto FortGadgetItemDefinition = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortGadgetItemDefinition"));
+
+    auto PlayerController = Cast<AFortPlayerController>(GetController());
+    auto& TempWeaponsStack = GetTempWeaponsStack();
+
+    for (int32 Index = TempWeaponsStack.Num() - 1; Index >= 0; Index--)
+    {
+        if (!TempWeaponsStack[Index] || (PlayerController && !PlayerController->K2_FindExistingItemForDefinition(TempWeaponsStack[Index], false)))
+            TempWeaponsStack.RemoveAt(Index);
+    }
+
+    if (!PlayerController)
+        return false;
+
+    for (int32 Index = TempWeaponsStack.Num() - 1; Index >= 0; Index--)
+    {
+        auto Item = PlayerController->K2_FindExistingItemForDefinition(TempWeaponsStack[Index], false);
+
+        if (!Item || !Item->GetItemGuid().IsValid())
+            continue;
+
+        auto ItemDefinition = Item->GetItemDefinitionBP();
+
+        if (ItemDefinition && (ItemDefinition->IsA(UFortWeaponItemDefinition::StaticClass()) || ItemDefinition->IsA(FortGadgetItemDefinition)))
+        {
+            PlayerController->ExecuteInventoryItem(Item->GetItemGuid(), 0.f, bForce, true);
+
+            return true;
+        }
+    }
+
+    auto LastEquippedWeaponOrGadgetGUID = GetLastEquippedWeaponOrGadgetGUID();
+
+    if (!LastEquippedWeaponOrGadgetGUID || !LastEquippedWeaponOrGadgetGUID->IsValid())
+        return false;
+
+    auto Item = PlayerController->BP_GetInventoryItemWithGuid(*LastEquippedWeaponOrGadgetGUID);
+    auto ItemDefinition = Item ? Item->GetItemDefinitionBP() : nullptr;
+
+    if (!ItemDefinition || (!ItemDefinition->IsA(UFortWeaponItemDefinition::StaticClass()) && !ItemDefinition->IsA(FortGadgetItemDefinition)))
+        return false;
+
+    PlayerController->ExecuteInventoryItem(*LastEquippedWeaponOrGadgetGUID, 0.f, bForce, true);
+
+    return true;
+}
+
 void AFortPlayerPawn::ServerEquipLastWeaponOrGadget_Implementation(bool bForce)
 {
+    DETOUR(AFortPlayerPawn, ServerEquipLastWeaponOrGadget_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerEquipLastWeaponOrGadget"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (DETOUR_ORIGINAL(AFortPlayerPawn, ServerEquipLastWeaponOrGadget_Implementation))
+    {
+        if (!EquipLastWeaponOrGadget(bForce) && bForce)
+            EquipBestWeapon();
+
+        return;
+    }
+
     static auto ServerEquipLastWeaponOrGadget = Anchor::VirtualFunction<void (*)(AFortPlayerPawn*, bool)>(TEXT("AFortPlayerPawn::ServerEquipLastWeaponOrGadget_Implementation"))
         .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerEquipLastWeaponOrGadget"))
         .Has("call [rax+0x80]; test al, al")
@@ -1790,4 +1877,230 @@ APawn* AFortPlayerPawn::GetTetherPawn() const
         return (APawn*)TetherPawn->ContainerPtrToValuePtr<FWeakObjectPtr>(TetherComponent)->Get();
 
     return *TetherPawn->ContainerPtrToValuePtr<APawn*>(TetherComponent);
+}
+
+void AFortPlayerPawn::ServerUnmarkRespawned_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerUnmarkRespawned_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerUnmarkRespawned"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bIsRespawning = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bIsRespawning")));
+    static auto bIsRespawningInAir = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bIsRespawningInAir")));
+
+    bIsRespawning->SetPropertyValue_InContainer(this, false);
+    bIsRespawningInAir->SetPropertyValue_InContainer(this, false);
+}
+
+void AFortPlayerPawn::ServerDropCarriedPlayer_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerDropCarriedPlayer_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerDropCarriedPlayer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (auto MyAbilitySystemComponent = GetAbilitySystemComponent())
+    {
+        FGameplayTagContainer AbilityTags;
+        AbilityTags.AddTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Action.Player.DroppingPlayer"))));
+        MyAbilitySystemComponent->TryActivateAbilitiesByTag(AbilityTags, true);
+    }
+}
+
+void AFortPlayerPawn::ServerThrowCarriedPlayer_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerThrowCarriedPlayer_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerThrowCarriedPlayer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (auto MyAbilitySystemComponent = GetAbilitySystemComponent())
+    {
+        FGameplayTagContainer AbilityTags;
+        AbilityTags.AddTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Action.Player.ThrowingPlayer"))));
+        MyAbilitySystemComponent->TryActivateAbilitiesByTag(AbilityTags, true);
+    }
+}
+
+void AFortPlayerPawn::ServerEmoteSecondaryFirePressed_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerEmoteSecondaryFirePressed_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerEmoteSecondaryFirePressed"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto OnGroupEmoteSecondaryFirePressed = GetClass()->FindPropertyByName(FName(TEXT("OnGroupEmoteSecondaryFirePressed")));
+
+    OnGroupEmoteSecondaryFirePressed->ContainerPtrToValuePtr<FMulticastScriptDelegate>(this)->ProcessMulticastDelegate<UObject>(nullptr);
+}
+
+void AFortPlayerPawn::RootMotionInterruptNotifyStopMontage(UAnimMontage* MontageToStop)
+{
+    static auto RootMotionInterruptNotifyStopMontage = Anchor::Function<void (*)(AFortPlayerPawn*, UAnimMontage*)>(TEXT("AFortPlayerPawn::RootMotionInterruptNotifyStopMontage"))
+        .FieldPattern("48 8B 86 %o 48 8B 8E ? ? ? ? 4E 8B 3C F0 4A 8B 1C F1", StaticClass()->FindPropertyByName(FName(TEXT("RootMotionInterruptNotifyStack"))))
+        .Find("mov rcx, rsi; mov rdx, rbx; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    RootMotionInterruptNotifyStopMontage(this, MontageToStop);
+}
+
+void AFortPlayerPawn::ServerRootMotionInterruptNotifyStopMontage_Implementation(UAnimMontage* MontageToStop)
+{
+    DETOUR(AFortPlayerPawn, ServerRootMotionInterruptNotifyStopMontage_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerRootMotionInterruptNotifyStopMontage"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (MontageToStop)
+        RootMotionInterruptNotifyStopMontage(MontageToStop);
+}
+
+void AFortPlayerPawn::MulticastSetWeaponOverrideAnimSet(UFortWeaponAnimSet* WeaponOverrideAnimSet)
+{
+    static auto MulticastSetWeaponOverrideAnimSet = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:MulticastSetWeaponOverrideAnimSet"));
+    static auto MulticastSetWeaponOverrideAnimSet_Implementation = Anchor::VirtualFunction<void (*)(AFortPlayerPawn*, UFortWeaponAnimSet*)>(TEXT("AFortPlayerPawn::MulticastSetWeaponOverrideAnimSet_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:MulticastSetWeaponOverrideAnimSet"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    struct
+    {
+        UFortWeaponAnimSet* WeaponOverrideAnimSet;
+    } Parms{ WeaponOverrideAnimSet };
+
+    CallRemoteFunction(MulticastSetWeaponOverrideAnimSet, &Parms, nullptr, nullptr);
+    MulticastSetWeaponOverrideAnimSet_Implementation(this, WeaponOverrideAnimSet);
+}
+
+void AFortPlayerPawn::BroadcastSetWeaponOverrideAnimSet_Implementation(UFortWeaponAnimSet* WeaponOverrideAnimSet)
+{
+    DETOUR(AFortPlayerPawn, BroadcastSetWeaponOverrideAnimSet_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:BroadcastSetWeaponOverrideAnimSet"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    MulticastSetWeaponOverrideAnimSet(WeaponOverrideAnimSet);
+}
+
+void AFortPlayerPawn::MulticastClearWeaponOverrideAnimSet()
+{
+    static auto MulticastClearWeaponOverrideAnimSet = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:MulticastClearWeaponOverrideAnimSet"));
+    static auto MulticastClearWeaponOverrideAnimSet_Implementation = Anchor::VirtualFunction<void (*)(AFortPlayerPawn*)>(TEXT("AFortPlayerPawn::MulticastClearWeaponOverrideAnimSet_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:MulticastClearWeaponOverrideAnimSet"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .Get();
+
+    CallRemoteFunction(MulticastClearWeaponOverrideAnimSet, nullptr, nullptr, nullptr);
+    MulticastClearWeaponOverrideAnimSet_Implementation(this);
+}
+
+void AFortPlayerPawn::BroadcastClearWeaponOverrideAnimSet_Implementation()
+{
+    DETOUR(AFortPlayerPawn, BroadcastClearWeaponOverrideAnimSet_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:BroadcastClearWeaponOverrideAnimSet"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    MulticastClearWeaponOverrideAnimSet();
+}
+
+void AFortPlayerPawn::MulticastUpdateVehicleInputStateReliable(FFortAthenaVehicleInputStateReliable ReliableInput)
+{
+    static auto MulticastUpdateVehicleInputStateReliable = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:MulticastUpdateVehicleInputStateReliable"));
+    static auto MulticastUpdateVehicleInputStateReliable_Implementation = Anchor::VirtualFunction<void (*)(AFortPlayerPawn*, FFortAthenaVehicleInputStateReliable)>(TEXT("AFortPlayerPawn::MulticastUpdateVehicleInputStateReliable_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:MulticastUpdateVehicleInputStateReliable"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    CallRemoteFunction(MulticastUpdateVehicleInputStateReliable, &ReliableInput, nullptr, nullptr);
+    MulticastUpdateVehicleInputStateReliable_Implementation(this, ReliableInput);
+}
+
+void AFortPlayerPawn::ServerUpdateVehicleInputStateReliable_Implementation(FFortAthenaVehicleInputStateReliable ReliableInput)
+{
+    DETOUR(AFortPlayerPawn, ServerUpdateVehicleInputStateReliable_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerUpdateVehicleInputStateReliable"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    MulticastUpdateVehicleInputStateReliable(ReliableInput);
+}
+
+void AFortPlayerPawn::ClientAcknowledgeVehicleInputState(float Timestamp)
+{
+    static auto ClientAcknowledgeVehicleInputState = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPlayerPawn:ClientAcknowledgeVehicleInputState"));
+
+    CallRemoteFunction(ClientAcknowledgeVehicleInputState, &Timestamp, nullptr, nullptr);
+}
+
+void AFortPlayerPawn::ServerUpdateVehicleInputStateUnreliable_Implementation(const FFortAthenaVehicleInputStateUnreliable& ReliableInput, float Timestamp)
+{
+    DETOUR(AFortPlayerPawn, ServerUpdateVehicleInputStateUnreliable_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerUpdateVehicleInputStateUnreliable"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (auto Vehicle = Cast<AFortAthenaVehicle>(GetCurrentVehicle()))
+    {
+        Vehicle->MulticastVehicleInputStateUnreliable(ReliableInput, this);
+        ClientAcknowledgeVehicleInputState(Timestamp);
+    }
+}
+
+void AFortPlayerPawn::ServerPlayUnableToPerformActionMontage_Implementation()
+{
+    DETOUR(AFortPlayerPawn, ServerPlayUnableToPerformActionMontage_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:ServerPlayUnableToPerformActionMontage"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto UnableToPerformActionMontage = StaticClass()->FindPropertyByName(FName(TEXT("UnableToPerformActionMontage")));
+    static auto UnableToPerformActionMontageOverride = AFortWeapon::StaticClass()->FindPropertyByName(FName(TEXT("UnableToPerformActionMontageOverride")));
+
+    auto Montage = *UnableToPerformActionMontage->ContainerPtrToValuePtr<UAnimMontage*>(this);
+    auto MyCurrentWeapon = GetCurrentWeapon();
+    auto MontageOverride = MyCurrentWeapon ? *UnableToPerformActionMontageOverride->ContainerPtrToValuePtr<UAnimMontage*>(MyCurrentWeapon) : nullptr;
+    auto MyAbilitySystemComponent = GetAbilitySystemComponent();
+
+    if (MontageOverride)
+        Montage = MontageOverride;
+
+    if (Montage && (!MyAbilitySystemComponent || !MyAbilitySystemComponent->GetCurrentMontage()))
+        PlayAnimMontage(Montage, 1.f, FName(NAME_None));
 }

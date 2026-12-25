@@ -11,6 +11,7 @@
 #include "Abilities/GameplayAbilityTargetTypes.h"
 #include "GameplayEffectTypes.h"
 
+class UAnimMontage;
 class UGameplayEffect;
 struct FGameplayEffectAttributeCaptureSpec;
 struct FActiveGameplayCueContainer;
@@ -89,6 +90,10 @@ public:
     void MarkAbilitySpecDirty(FGameplayAbilitySpec& Spec, bool WasAddOrRemove = false);
 
     bool InternalTryActivateAbility(FGameplayAbilitySpecHandle AbilityToActivate, FPredictionKey InPredictionKey = FPredictionKey(), UGameplayAbility** OutInstancedAbility = nullptr, FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate = nullptr, const FGameplayEventData* TriggerEventData = nullptr);
+
+    bool TryActivateAbilitiesByTag(const FGameplayTagContainer& GameplayTagContainer, bool bAllowRemoteActivation = true);
+
+    UAnimMontage* GetCurrentMontage() const;
 
     FGameplayTagContainer& GetInternalTryActivateAbilityFailureTags();
 

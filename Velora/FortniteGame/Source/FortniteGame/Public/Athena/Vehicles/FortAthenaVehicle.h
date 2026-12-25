@@ -35,6 +35,11 @@ struct FVehicleDamageablePart
     float Health;
 };
 
+struct FFortAthenaVehicleInputStateUnreliable
+{
+    alignas(8) uint8 Data[0x38];
+};
+
 enum class EVehicleSeats : uint8
 {
     Driver,
@@ -100,4 +105,6 @@ public:
     void ServerSetIgnoreAllFallingDamage_Implementation(bool InIgnoreAllFallingDamage);
 
     void ServerSetIgnoreNextFallingDamage_Implementation(bool InIgnoreNextFallingDamage);
+
+    void MulticastVehicleInputStateUnreliable(const FFortAthenaVehicleInputStateUnreliable& InputState, AFortPlayerPawn* Pawn);
 };

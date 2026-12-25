@@ -3,6 +3,7 @@
 #include "GameFramework/Pawn.h"
 #include "Math/Vector.h"
 
+class UAnimMontage;
 class UCapsuleComponent;
 class UCharacterMovementComponent;
 class USkeletalMeshComponent;
@@ -27,4 +28,6 @@ public:
     void ClientCheatWalk_Implementation();
 
     void ClientCheatFly_Implementation();
+
+    float PlayAnimMontage(UAnimMontage* AnimMontage, float InPlayRate, FName StartSectionName);
 };

@@ -103,4 +103,8 @@ public:
     bool IsTeamOutOfGame() const;
 
     FFortRespawnData& GetRespawnData();
+
+    void SetThankedBusDriver(bool bInThankedBusDriver);
+
+    bool GetThankedBusDriver() const;
 };

@@ -1148,3 +1148,22 @@ void AFortAthenaVehicle::ServerSetIgnoreNextFallingDamage_Implementation(bool In
 
     bIgnoreNextFallingDamage->SetPropertyValue_InContainer(this, InIgnoreNextFallingDamage);
 }
+
+void AFortAthenaVehicle::MulticastVehicleInputStateUnreliable(const FFortAthenaVehicleInputStateUnreliable& InputState, AFortPlayerPawn* Pawn)
+{
+    static auto MulticastVehicleInputStateUnreliable = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortAthenaVehicle:MulticastVehicleInputStateUnreliable"));
+    static auto MulticastVehicleInputStateUnreliable_Implementation = Anchor::VirtualFunction<void (*)(AFortAthenaVehicle*, const FFortAthenaVehicleInputStateUnreliable&, AFortPlayerPawn*)>(TEXT("AFortAthenaVehicle::MulticastVehicleInputStateUnreliable_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortAthenaVehicle:MulticastVehicleInputStateUnreliable"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    struct
+    {
+        FFortAthenaVehicleInputStateUnreliable InputState;
+        AFortPlayerPawn* Pawn;
+    } Parms{ InputState, Pawn };
+
+    CallRemoteFunction(MulticastVehicleInputStateUnreliable, &Parms, nullptr, nullptr);
+    MulticastVehicleInputStateUnreliable_Implementation(this, InputState, Pawn);
+}

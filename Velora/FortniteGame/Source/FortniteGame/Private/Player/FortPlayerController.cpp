@@ -3768,3 +3768,36 @@ void AFortPlayerController::SetPawnGameplaySettingsTags(const FGameplayTagContai
 
     SetPawnGameplaySettingsTags(this, Tags);
 }
+
+UFortItem* AFortPlayerController::BP_GetInventoryItemWithGuid(const FGuid& ItemGuid) const
+{
+    static auto InventoryOwner = Anchor::Offset(TEXT("AFortPlayerController::BP_GetInventoryItemWithGuid inventory owner"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:BP_GetInventoryItemWithGuid"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("mov rax, [*+0x*]; add *, 0x*; mov rcx, *; call [rax+0x*]")
+        .Get();
+
+    static auto GetInventoryItem = Anchor::VirtualFunction<UFortItem* (*)(const void*, const FGuid&)>(TEXT("IFortInventoryOwnerInterface::GetInventoryItem"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:BP_GetInventoryItemWithGuid"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("mov rax, [*+0x*]; add *, 0x*; mov rcx, *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return InventoryOwner ? GetInventoryItem((const uint8*)this + InventoryOwner, ItemGuid) : nullptr;
+}
+
+void AFortPlayerController::ExecuteInventoryItem(const FGuid& ItemGuid, float Delay, bool bForceExecute, bool bActivateSlotAfterSettingFocused)
+{
+    static auto ExecuteInventoryItem = Anchor::Function<void (*)(AFortPlayerController*, const FGuid&, float, bool, bool, bool)>(TEXT("AFortPlayerController::ExecuteInventoryItem"))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerController:ClientEquipItem"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerController"))
+        .Find("mov byte ptr [rsp+0x20], 0x1; xorps xmm2, xmm2; mov rcx, *; xor r9d, r9d; call 0x*")
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    ExecuteInventoryItem(this, ItemGuid, Delay, bForceExecute, bActivateSlotAfterSettingFocused, false);
+}

@@ -258,6 +258,10 @@ public:
     void ServerResetPawnGameplaySettingsTags_Implementation();
 
     void SetPawnGameplaySettingsTags(const FGameplayTagContainer& Tags);
+
+    UFortItem* BP_GetInventoryItemWithGuid(const FGuid& ItemGuid) const;
+
+    void ExecuteInventoryItem(const FGuid& ItemGuid, float Delay, bool bForceExecute, bool bActivateSlotAfterSettingFocused);
 };
 
 inline const TCHAR* const GCheatCommands[][2] =

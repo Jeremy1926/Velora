@@ -19,11 +19,14 @@ class IFortMovement_ExternalZiplineProvider;
 class IFortVehicleInterface;
 class UAthenaGliderItemDefinition;
 class UFortMontageItemDefinitionBase;
+class UAnimMontage;
+class UFortWeaponAnimSet;
 class UFortWorldItem;
 class UGameplayEffect;
 class UScriptStruct;
 class UStatManager;
 struct FActiveGameplayEffectHandle;
+struct FFortAthenaVehicleInputStateUnreliable;
 struct FFrame;
 struct FGameplayTag;
 struct FScalableFloat;
@@ -72,6 +75,11 @@ struct FVehiclePawnState
     AActor* GetVehicle() const;
 
     uint8 GetSeatIndex() const;
+};
+
+struct FFortAthenaVehicleInputStateReliable
+{
+    uint16 Data;
 };
 
 struct FFortPlayerPawnVehicleChangeParams
@@ -179,6 +187,10 @@ public:
 
     void SetLastEquippedWeaponOrGadget(UFortWorldItem* Item);
 
+    TArray<UFortItemDefinition*>& GetTempWeaponsStack();
+
+    bool EquipLastWeaponOrGadget(bool bForce);
+
     void ServerEquipLastWeaponOrGadget_Implementation(bool bForce);
 
     void AddIgnoredActor(AActor* InActorToIgnore, const float InIgnoreDuration);
@@ -264,4 +276,34 @@ public:
     FFortClientObservedStatArray& GetClientObservedStats();
 
     APawn* GetTetherPawn() const;
+
+    void ServerUnmarkRespawned_Implementation();
+
+    void ServerDropCarriedPlayer_Implementation();
+
+    void ServerThrowCarriedPlayer_Implementation();
+
+    void ServerEmoteSecondaryFirePressed_Implementation();
+
+    void RootMotionInterruptNotifyStopMontage(UAnimMontage* MontageToStop);
+
+    void ServerRootMotionInterruptNotifyStopMontage_Implementation(UAnimMontage* MontageToStop);
+
+    void ServerPlayUnableToPerformActionMontage_Implementation();
+
+    void MulticastSetWeaponOverrideAnimSet(UFortWeaponAnimSet* WeaponOverrideAnimSet);
+
+    void BroadcastSetWeaponOverrideAnimSet_Implementation(UFortWeaponAnimSet* WeaponOverrideAnimSet);
+
+    void MulticastClearWeaponOverrideAnimSet();
+
+    void BroadcastClearWeaponOverrideAnimSet_Implementation();
+
+    void MulticastUpdateVehicleInputStateReliable(FFortAthenaVehicleInputStateReliable ReliableInput);
+
+    void ServerUpdateVehicleInputStateReliable_Implementation(FFortAthenaVehicleInputStateReliable ReliableInput);
+
+    void ClientAcknowledgeVehicleInputState(float Timestamp);
+
+    void ServerUpdateVehicleInputStateUnreliable_Implementation(const FFortAthenaVehicleInputStateUnreliable& ReliableInput, float Timestamp);
 };

@@ -616,3 +616,20 @@ FFortRespawnData& AFortPlayerStateAthena::GetRespawnData()
 
     return *RespawnData->ContainerPtrToValuePtr<FFortRespawnData>(this);
 }
+
+void AFortPlayerStateAthena::SetThankedBusDriver(bool bInThankedBusDriver)
+{
+    static auto SetThankedBusDriver = Anchor::Function<void (*)(AFortPlayerStateAthena*, bool)>(TEXT("AFortPlayerStateAthena::SetThankedBusDriver"))
+        .FieldPattern("8A 81 %b 24 FE 08 D0 88 81 %b 84 D2", (UBoolProperty*)StaticClass()->FindPropertyByName(FName(TEXT("bThankedBusDriver"))))
+        .Start()
+        .Get();
+
+    SetThankedBusDriver(this, bInThankedBusDriver);
+}
+
+bool AFortPlayerStateAthena::GetThankedBusDriver() const
+{
+    static auto bThankedBusDriver = (UBoolProperty*)GetClass()->FindPropertyByName(FName(TEXT("bThankedBusDriver")));
+
+    return bThankedBusDriver->GetPropertyValue_InContainer(this);
+}

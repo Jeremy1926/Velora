@@ -681,3 +681,121 @@ void AFortPawn::HandleFallingDamage(float FallDistance, UAbilitySystemComponent*
 
     HandleFallingDamage(this, FallDistance, InAbilitySystemComponent, EventData, DamageMultiplier);
 }
+
+bool AFortPawn::InternalEquipWeapon(AFortWeapon* Weapon)
+{
+    static auto InternalEquipWeapon = Anchor::VirtualFunction<bool (*)(AFortPawn*, AFortWeapon*)>(TEXT("AFortPawn::InternalEquipWeapon"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ClientInternalEquipWeapon"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPawn"))
+        .Is("mov rax, [rcx]; jmp [rax+0x*]")
+        .Find("jmp [rax+0x*]")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ClientInternalEquipWeapon"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPawn"))
+        .Is("mov rax, [rcx]; mov rax, [rax+0x*]; jmp rax")
+        .Find("mov rax, [rax+0x*]")
+        .Get();
+
+    return InternalEquipWeapon(this, Weapon);
+}
+
+void AFortPawn::ServerInternalEquipWeapon_Implementation(AFortWeapon* Weapon)
+{
+    DETOUR(AFortPawn, ServerInternalEquipWeapon_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ServerInternalEquipWeapon"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]; test al, al")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawn"), "ret*")
+        .Or()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:ServerInternalEquipWeapon"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    InternalEquipWeapon(Weapon);
+}
+
+void AFortPawn::MulticastLinkAnimLayer(TSubclassOf<UAnimInstance> AnimLayer)
+{
+    static auto MulticastLinkAnimLayer = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPawn:MulticastLinkAnimLayer"));
+    static auto MulticastLinkAnimLayer_Implementation = Anchor::VirtualFunction<void (*)(AFortPawn*, TSubclassOf<UAnimInstance>)>(TEXT("AFortPawn::MulticastLinkAnimLayer_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:MulticastLinkAnimLayer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+    static auto bClassByAddress = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:MulticastLinkAnimLayer"))
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rax, [*]; mov rcx, *; call [rax+0x*]")
+        .Get();
+
+    CallRemoteFunction(MulticastLinkAnimLayer, &AnimLayer, nullptr, nullptr);
+
+    if (bClassByAddress)
+        return MulticastLinkAnimLayer_Implementation.As<void (*)(AFortPawn*, const TSubclassOf<UAnimInstance>*)>()(this, &AnimLayer);
+
+    MulticastLinkAnimLayer_Implementation(this, AnimLayer);
+}
+
+void AFortPawn::BroadcastLinkAnimLayer_Implementation(TSubclassOf<UAnimInstance> AnimLayer)
+{
+    DETOUR(AFortPawn, BroadcastLinkAnimLayer_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:BroadcastLinkAnimLayer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bClassByAddress = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:BroadcastLinkAnimLayer"))
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rax, [*]; mov rcx, *; call [rax+0x*]")
+        .Get();
+
+    MulticastLinkAnimLayer(bClassByAddress ? **(UClass***)&AnimLayer : (UClass*)AnimLayer);
+}
+
+void AFortPawn::MulticastUnlinkAnimLayer(TSubclassOf<UAnimInstance> AnimLayer)
+{
+    static auto MulticastUnlinkAnimLayer = (UFunction*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortPawn:MulticastUnlinkAnimLayer"));
+    static auto MulticastUnlinkAnimLayer_Implementation = Anchor::VirtualFunction<void (*)(AFortPawn*, TSubclassOf<UAnimInstance>)>(TEXT("AFortPawn::MulticastUnlinkAnimLayer_Implementation"))
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:MulticastUnlinkAnimLayer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+    static auto bClassByAddress = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:MulticastUnlinkAnimLayer"))
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rax, [*]; mov rcx, *; call [rax+0x*]")
+        .Get();
+
+    CallRemoteFunction(MulticastUnlinkAnimLayer, &AnimLayer, nullptr, nullptr);
+
+    if (bClassByAddress)
+        return MulticastUnlinkAnimLayer_Implementation.As<void (*)(AFortPawn*, const TSubclassOf<UAnimInstance>*)>()(this, &AnimLayer);
+
+    MulticastUnlinkAnimLayer_Implementation(this, AnimLayer);
+}
+
+void AFortPawn::BroadcastUnlinkAnimLayer_Implementation(TSubclassOf<UAnimInstance> AnimLayer)
+{
+    DETOUR(AFortPawn, BroadcastUnlinkAnimLayer_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:BroadcastUnlinkAnimLayer"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    static auto bClassByAddress = Anchor::Exists()
+        .Exec(TEXT("/Script/FortniteGame.FortPawn:BroadcastUnlinkAnimLayer"))
+        .Find("lea rdx, [rsp+0x*]; mov [rdx], rax; mov rax, [*]; mov rcx, *; call [rax+0x*]")
+        .Get();
+
+    MulticastUnlinkAnimLayer(bClassByAddress ? **(UClass***)&AnimLayer : (UClass*)AnimLayer);
+}

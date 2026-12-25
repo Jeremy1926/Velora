@@ -109,3 +109,14 @@ void ACharacter::ClientCheatFly_Implementation()
         CharacterMovement->SetMovementMode(MOVE_Flying);
     }
 }
+
+float ACharacter::PlayAnimMontage(UAnimMontage* AnimMontage, float InPlayRate, FName StartSectionName)
+{
+    static auto PlayAnimMontage = Anchor::VirtualFunction<float (*)(ACharacter*, UAnimMontage*, float, FName)>(TEXT("ACharacter::PlayAnimMontage"))
+        .Exec(TEXT("/Script/Engine.Character:PlayAnimMontage"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Get();
+
+    return PlayAnimMontage(this, AnimMontage, InPlayRate, StartSectionName);
+}

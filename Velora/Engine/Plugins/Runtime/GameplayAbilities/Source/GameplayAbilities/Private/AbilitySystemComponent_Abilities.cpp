@@ -599,3 +599,26 @@ FAbilityReplicatedDataCache* FGameplayAbilityReplicatedDataContainer::Find(const
 
     return nullptr;
 }
+
+bool UAbilitySystemComponent::TryActivateAbilitiesByTag(const FGameplayTagContainer& GameplayTagContainer, bool bAllowRemoteActivation)
+{
+    static auto TryActivateAbilitiesByTag = Anchor::Function<bool (*)(UAbilitySystemComponent*, const FGameplayTagContainer&, bool)>(TEXT("UAbilitySystemComponent::TryActivateAbilitiesByTag"))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemComponent:TryActivateAbilitiesByTag"))
+        .Get();
+
+    return TryActivateAbilitiesByTag(this, GameplayTagContainer, bAllowRemoteActivation);
+}
+
+UAnimMontage* UAbilitySystemComponent::GetCurrentMontage() const
+{
+    static auto GetCurrentMontage = Anchor::Function<UAnimMontage* (*)(const UAbilitySystemComponent*)>(TEXT("UAbilitySystemComponent::GetCurrentMontage"))
+        .Exec(TEXT("/Script/Engine.Character:StopAnimMontage"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPawn"))
+        .Find("call 0x*")
+        .Target()
+        .Get();
+
+    return GetCurrentMontage(this);
+}

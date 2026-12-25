@@ -3,12 +3,14 @@
 #include "GameFramework/Character.h"
 #include "Math/Vector.h"
 #include "Misc/Guid.h"
+#include "Templates/SubclassOf.h"
 #include "UObject/ScriptDelegates.h"
 #include "Delegates/Delegate.h"
 
 class AController;
 class AFortWeapon;
 class UAbilitySystemComponent;
+class UAnimInstance;
 class UFortHealthSet;
 class UFortMovementSet;
 class UFortItemDefinition;
@@ -103,4 +105,16 @@ public:
     FGameplayEventData* GetLandedEventData(FGameplayEventData* OutEventData, float FallDistance, const FHitResult& Hit);
 
     void HandleFallingDamage(float FallDistance, UAbilitySystemComponent* InAbilitySystemComponent, const FGameplayEventData* EventData, float DamageMultiplier);
+
+    bool InternalEquipWeapon(AFortWeapon* Weapon);
+
+    void ServerInternalEquipWeapon_Implementation(AFortWeapon* Weapon);
+
+    void MulticastLinkAnimLayer(TSubclassOf<UAnimInstance> AnimLayer);
+
+    void BroadcastLinkAnimLayer_Implementation(TSubclassOf<UAnimInstance> AnimLayer);
+
+    void MulticastUnlinkAnimLayer(TSubclassOf<UAnimInstance> AnimLayer);
+
+    void BroadcastUnlinkAnimLayer_Implementation(TSubclassOf<UAnimInstance> AnimLayer);
 };

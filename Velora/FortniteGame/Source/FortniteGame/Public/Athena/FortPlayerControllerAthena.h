@@ -71,6 +71,10 @@ public:
 
     AFortBroadcastRemoteClientInfo* GetBroadcastRemoteClientInfo() const;
 
+    void ServerThankBusDriver_Implementation();
+
+    void ServerThankBusDriverCheck_Implementation();
+
     void RespawnPlayerAfterDeath(bool bEnterSkydiving, bool bPeformValidRespawnCheck);
 
     static bool ExternalShouldAlwaysDropItemOnDeathOrLogout(const UFortWorldItem* Item, bool bIgnoreItemMutators);

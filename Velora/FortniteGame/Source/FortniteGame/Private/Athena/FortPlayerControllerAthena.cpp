@@ -9,6 +9,9 @@
 #include "Components/FortControllerComponent_InventoryService.h"
 #include "FortGameStateComponent_BlastBerryManager.h"
 #include "Pawns/FortPlayerPawn.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemComponent.h"
+#include "Abilities/GameplayAbilityTypes.h"
 #include "GameplayEffectTypes.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
@@ -511,4 +514,48 @@ void AFortPlayerControllerAthena::ServerClientIsReadyToRespawn_Implementation()
 
     if (auto FortPlayerState = Cast<AFortPlayerStateAthena>(GetPlayerState()))
         FortPlayerState->GetRespawnData().GetClientIsReady() = true;
+}
+
+void AFortPlayerControllerAthena::ServerThankBusDriver_Implementation()
+{
+    DETOUR(AFortPlayerControllerAthena, ServerThankBusDriver_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerThankBusDriver"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    if (auto MyPlayerState = Cast<AFortPlayerStateAthena>(GetPlayerState()))
+    {
+        MyPlayerState->SetThankedBusDriver(true);
+
+        if (auto AbilitySystemComponent = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(MyPlayerState))
+        {
+            FGameplayEventData Payload;
+            AbilitySystemComponent->HandleGameplayEvent(FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Action.Player.ThankBusDriver"))), &Payload);
+        }
+    }
+}
+
+void AFortPlayerControllerAthena::ServerThankBusDriverCheck_Implementation()
+{
+    DETOUR(AFortPlayerControllerAthena, ServerThankBusDriverCheck_Implementation, Anchor::Hook()
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerControllerAthena:ServerThankBusDriverCheck"))
+        .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
+        .Find("jmp [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
+    auto MyPlayerState = Cast<AFortPlayerStateAthena>(GetPlayerState());
+
+    if (MyPlayerState && !MyPlayerState->GetThankedBusDriver())
+    {
+        if (auto AbilitySystemComponent = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(MyPlayerState))
+        {
+            FGameplayEventData Payload;
+            AbilitySystemComponent->HandleGameplayEvent(FGameplayTag::RequestGameplayTag(FName(TEXT("Gameplay.Action.Player.DidNotThankBusDriver"))), &Payload);
+        }
+    }
 }
