@@ -957,10 +957,12 @@ void AFortPlayerController::ServerExecuteInventoryItem_Implementation(FGuid Item
     {
         if (Item->GetItemGuid() == ItemGuid)
         {
-            if (auto MyFortPawn = GetMyFortPawn())
-                MyFortPawn->SetLastEquippedWeaponOrGadget(Item);
+            auto ItemDefinition = Cast<UFortWorldItemDefinition>(Item->GetItemDefinitionBP());
 
-            if (auto ItemDefinition = Cast<UFortWorldItemDefinition>(Item->GetItemDefinitionBP()))
+            if (auto MyFortPawn = DETOUR_ORIGINAL(AFortPlayerPawn, SetLastEquippedWeaponOrGadget) ? nullptr : GetMyFortPawn())
+                MyFortPawn->SetLastEquippedWeaponOrGadget(Item, ItemDefinition);
+
+            if (ItemDefinition)
                 ItemDefinition->ServerExecute(Item, this);
 
             return;
@@ -3722,9 +3724,18 @@ bool AFortPlayerController::ForceEquipValidWeapon()
         .Find("call [rax+0x*]; mov r*, r*; mov edx, [r*]; mov r*, r*; call 0x*; jmp 0x*")
         .AtCall(TEXT("/Script/FortniteGame.Default__FortPlayerControllerAthena")));
 
+    static auto bRemovedWeaponStaysInList = Anchor::Exists()
+        .String(TEXT("UFortVehicleSeatWeaponComponent::UnEquipVehicleWeapon failed to cleanup WeaponSeatDefinition.VehicleGrantedWeaponItem properly. PawnValid:%d"))
+        .Start()
+        .Find("mov rdx, [*+0x*]; test rdx, rdx; jz 0x*; mov rax, [*]; mov rcx, *; call [rax+0x*]")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
+        .Is("push rbx; sub rsp, 0x20; mov rbx, rcx; test rdx, rdx; jz 0x*; mov rax, [rdx]; mov rcx, rdx; call [rax+0x*]; mov qword ptr [rbx+0x*], 0x0; add rsp, 0x20; pop rbx; ret")
+        .Get();
+
     auto MyFortPawn = GetMyFortPawn();
 
-    if (MyFortPawn && MyFortPawn->GetLastEquippedWeaponOrGadgetGUID())
+    if (MyFortPawn && (bRemovedWeaponStaysInList || DETOUR_ORIGINAL(AFortPlayerPawn, ServerEquipLastWeaponOrGadget_Implementation)) && MyFortPawn->GetLastEquippedWeaponOrGadgetGUID())
     {
         MyFortPawn->ServerEquipLastWeaponOrGadget_Implementation(true);
 

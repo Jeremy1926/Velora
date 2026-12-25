@@ -22,6 +22,7 @@ class UFortMontageItemDefinitionBase;
 class UAnimMontage;
 class UFortWeaponAnimSet;
 class UFortWorldItem;
+class UFortWorldItemDefinition;
 class UGameplayEffect;
 class UScriptStruct;
 class UStatManager;
@@ -207,7 +208,7 @@ public:
 
     FGuid* GetLastEquippedWeaponOrGadgetGUID();
 
-    void SetLastEquippedWeaponOrGadget(UFortWorldItem* Item);
+    void SetLastEquippedWeaponOrGadget(UFortWorldItem* Item, const UFortWorldItemDefinition* ItemDefinition);
 
     TArray<UFortItemDefinition*>& GetTempWeaponsStack();
 

@@ -848,33 +848,66 @@ FGuid* AFortPlayerPawn::GetLastEquippedWeaponOrGadgetGUID()
         .Find("or eax, [*+0x*]; or eax, [*+0x*]; or eax, [*+0x*]; jz 0x*; movups xmm0, [*+0x*]")
         .Find("movups xmm0, [*+0x*]")
         .Or()
-        .If(DETOUR_ORIGINAL(AFortPlayerPawn, ServerEquipLastWeaponOrGadget_Implementation))
+        .If(DETOUR_ORIGINAL(AFortPlayerPawn, SetLastEquippedWeaponOrGadget))
         .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:GetLastWeaponEquippedOnServer"))
         .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
         .Find("call [rax+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
         .Find("movdq* xmm0, [rcx+0x*]")
         .Or()
-        .If(DETOUR_ORIGINAL(AFortPlayerPawn, ServerEquipLastWeaponOrGadget_Implementation))
+        .If(DETOUR_ORIGINAL(AFortPlayerPawn, SetLastEquippedWeaponOrGadget))
         .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:GetLastWeaponEquippedOnServer"))
         .Find("sbb rax, 0xffffffffffffffff; mov [*+0x20], rax")
         .Find("call [rax+0x*]")
         .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
         .Find("mov r8d, [rcx+0x*]; mov r9d, [rcx+0x*]; mov r10d, [rcx+0x*]; mov r11d, [rcx+0x*]")
+        .Or()
+        .If(DETOUR_ORIGINAL(AFortPlayerPawn, SetLastEquippedWeaponOrGadget))
+        .Exec(TEXT("/Script/FortniteGame.FortPlayerPawn:GetLastWeaponEquippedOnServer"))
+        .Find("add [*+0x20], *")
+        .Find("call [rax+0x*]")
+        .Entry(TEXT("/Script/FortniteGame.Default__FortPlayerPawnAthena"))
+        .Find("movups xmm0, [rcx+0x*]")
         .Optional()
         .Disp();
 
     return LastEquippedWeaponOrGadgetGUID ? (FGuid*)((uint8*)this + LastEquippedWeaponOrGadgetGUID) : nullptr;
 }
 
-void AFortPlayerPawn::SetLastEquippedWeaponOrGadget(UFortWorldItem* Item)
+void AFortPlayerPawn::SetLastEquippedWeaponOrGadget(UFortWorldItem* Item, const UFortWorldItemDefinition* ItemDefinition)
 {
+    DETOUR(AFortPlayerPawn, SetLastEquippedWeaponOrGadget, Anchor::Hook()
+        .Native(TEXT("/Script/FortniteGame.FortPawn:EquipWeaponDefinition"))
+        .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortWeaponItemDefinition"))
+        .FieldFind("test *[*+%x], *; jz 0x*; test r*, r*; jz 0x*; mov *, *; mov *, *; mov *, *; mov *, *; call [rax+0x*]", UFortWeaponItemDefinition::StaticClass()->FindPropertyByName(FName(TEXT("bValidForLastEquipped"))))
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPawn:EquipWeaponDefinition"))
+        .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortWeaponItemDefinition"))
+        .FieldFind("cmp *[*+%x], *; jnl 0x*; test r*, r*; jz 0x*; mov *, *; mov *, *; mov *, *; mov *, *; call [rax+0x*]", UFortWeaponItemDefinition::StaticClass()->FindPropertyByName(FName(TEXT("bValidForLastEquipped"))))
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPawn:EquipWeaponDefinition"))
+        .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortWeaponItemDefinition"))
+        .FieldFind("test *[*+%x], *; jz 0x*; mov *, *; mov *, *; mov *, *; mov *, *; call [rax+0x*]", UFortWeaponItemDefinition::StaticClass()->FindPropertyByName(FName(TEXT("bValidForLastEquipped"))))
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Or()
+        .Native(TEXT("/Script/FortniteGame.FortPawn:EquipWeaponDefinition"))
+        .VirtualCaller(TEXT("/Script/FortniteGame.Default__FortWeaponItemDefinition"))
+        .FieldFind("mov al, [*+%x]; and al, *; jz 0x*; mov *, *; mov *, *; mov *, *; mov *, *; call [rax+0x*]", UFortWeaponItemDefinition::StaticClass()->FindPropertyByName(FName(TEXT("bValidForLastEquipped"))))
+        .Find("call [rax+0x*]")
+        .IsVirtual(TEXT("/Script/FortniteGame.Default__FortPlayerPawn"), "ret*")
+        .Optional()
+        .InChildVTables(StaticClass()));
+
     static auto FortGadgetItemDefinition = (UClass*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortGadgetItemDefinition"));
 
     auto LastEquippedWeaponOrGadgetGUID = GetLastEquippedWeaponOrGadgetGUID();
-    auto ItemDefinition = Item ? Item->GetItemDefinitionBP() : nullptr;
 
-    if (LastEquippedWeaponOrGadgetGUID && ItemDefinition && (ItemDefinition->IsA(UFortWeaponItemDefinition::StaticClass()) || (FortGadgetItemDefinition && ItemDefinition->IsA(FortGadgetItemDefinition))))
+    if (LastEquippedWeaponOrGadgetGUID && Item && Item->GetItemGuid().IsValid() && ItemDefinition && (ItemDefinition->IsA(UFortWeaponItemDefinition::StaticClass()) || (FortGadgetItemDefinition && ItemDefinition->IsA(FortGadgetItemDefinition))))
         *LastEquippedWeaponOrGadgetGUID = Item->GetItemGuid();
 }
 
