@@ -140,6 +140,18 @@ ABuildingSMActor* ABuildingSMActor::ReplaceBuildingActor(EBuildingReplacementTyp
         .String(TEXT("STAT_Fort_BuildingSMActorReplaceBuildingActor"))
         .Start()
         .Find("cmp byte ptr [*+0x*], 0x3; mov *, *; jnz 0x*; mov r*, [r1?]; test *, *")
+        .Or()
+        .String(TEXT("STAT_Fort_BuildingSMActorReplaceBuildingActor"))
+        .Start()
+        .Find("mov rbx, r8")
+        .Find("cmp byte ptr [*+0x*], 0x3")
+        .Find("jnz 0x*; mov r*, [rbx]; test r*, r*")
+        .Or()
+        .String(TEXT("STAT_Fort_BuildingSMActorReplaceBuildingActor"))
+        .Start()
+        .Find("mov r14, r8")
+        .Find("cmp byte ptr [*+0x*], 0x3")
+        .Find("jnz 0x*; mov r*, [r14]; test r*, r*")
         .Get();
 
     if (NativeReplaceBuildingActor && bClassByAddress)
