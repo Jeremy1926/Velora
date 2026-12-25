@@ -168,6 +168,10 @@ UEnvQueryInstanceBlueprintWrapper* UEnvQueryManager::RunEQSQuery(UObject* WorldC
         .Exec(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
         .Find("setnz *; add r*, r*")
         .Find("lea r8, [*]; *; mov edx, *")
+        .Or()
+        .Exec(TEXT("/Script/AIModule.EnvQueryManager:RunEQSQuery"))
+        .Find("cmp *, 0x1; sbb *, 0xffffffffffffffff; mov [*+0x20], *")
+        .Find("mov rcx, r*; mov edx, e*; mov r8, r*; call 0x*")
         .Get();
 
     if (bInlined)
