@@ -101,6 +101,10 @@ void UFortKismetLibrary::GiveItemToInventoryOwnerWithVariant(TScriptInterface<IF
 {
     DETOUR(UFortKismetLibrary, GiveItemToInventoryOwnerWithVariant, Anchor::Hook()
         .If([] { return ((UStruct*)StaticFindObject(nullptr, nullptr, TEXT("/Script/FortniteGame.FortKismetLibrary:GiveItemToInventoryOwner")))->FindPropertyByName(FName(TEXT("ItemVariantGuid"))) != nullptr; })
+        .If(!::Anchor::Exists()
+            .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
+            .Find("call 0x*; mov [rsp+0x*], rax; lea rcx, [rsp+0x*]; or eax, 0xffffffff; mov [rsp+0x*], eax; mov byte ptr [rsp+0x*], 0x0; mov [rsp+0x*], eax; mov [rsp+0x28], eax; mov byte ptr [rsp+0x20], 0x1; call 0x*")
+            .Get())
         .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
         .Find("mov byte ptr [rsp+0x20], 0x1; mov [rsp+0x*], r*; mov [rsp+0x*], r*; call 0x*")
         .Find("call 0x*")

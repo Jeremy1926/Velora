@@ -43,14 +43,22 @@ FGhostModeRepData& AFortPlayerControllerGameplay::GetGhostModeRepData()
 void AFortPlayerControllerGameplay::StartGhostMode(UFortWorldItemDefinition* ItemProvidingGhostMode)
 {
     DETOUR(AFortPlayerControllerGameplay, StartGhostMode, Anchor::Hook()
-        .If(DETOUR_ORIGINAL(UFortKismetLibrary, GiveItemToInventoryOwnerWithVariant) != nullptr)
+        .If(DETOUR_ORIGINAL(UFortKismetLibrary, GiveItemToInventoryOwnerWithVariant) != nullptr || ::Anchor::Exists()
+            .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
+            .Find("call 0x*; mov [rsp+0x*], rax; lea rcx, [rsp+0x*]; or eax, 0xffffffff; mov [rsp+0x*], eax; mov byte ptr [rsp+0x*], 0x0; mov [rsp+0x*], eax; mov [rsp+0x28], eax; mov byte ptr [rsp+0x20], 0x1; call 0x*")
+            .Get())
         .Native(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:StartGhostMode"))
         .Inline());
 
     auto PlayerPawn = Cast<AFortPlayerPawnAthena>(GetPawn());
 
     if (HasAuthority() && !GetGhostModeRepData().GetInGhostMode() && (!PlayerPawn || !PlayerPawn->GetIsDBNO()))
+    {
         UFortKismetLibrary::RemoveItemFromPlayer(this, FItemVariantHandle(ItemProvidingGhostMode, FGuid()), -1, true);
+
+        if (!DETOUR_ORIGINAL(UFortKismetLibrary, GiveItemToInventoryOwnerWithVariant))
+            UFortKismetLibrary::K2_GiveItemToPlayer(this, ItemProvidingGhostMode, 1);
+    }
 
     Original(ItemProvidingGhostMode);
 }
@@ -58,7 +66,7 @@ void AFortPlayerControllerGameplay::StartGhostMode(UFortWorldItemDefinition* Ite
 void AFortPlayerControllerGameplay::EndGhostMode()
 {
     DETOUR(AFortPlayerControllerGameplay, EndGhostMode, Anchor::Hook()
-        .If(DETOUR_ORIGINAL(UFortKismetLibrary, GiveItemToInventoryOwnerWithVariant) != nullptr)
+        .If(DETOUR_ORIGINAL(AFortPlayerControllerGameplay, StartGhostMode) != nullptr)
         .Body(TEXT("/Script/FortniteGame.FortPlayerControllerGameplay:EndGhostMode"))
         .Inline());
 
