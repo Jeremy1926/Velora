@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GameplayEffectTypes.h"
+#include "Building/BuildingSMActor.h"
 #include "UObject/Class.h"
 #include "UObject/UObjectGlobals.h"
 #include "UObject/UnrealType.h"
@@ -113,6 +114,37 @@ bool FScalableFloat::AsBool(float Level) const
 bool FGameplayTagCountContainer::UpdateTagMap_Internal(const FGameplayTag& Tag, int32 CountDelta, bool bDeferParentTagsOnRemove)
 {
     static auto UpdateTagMap_Internal = Anchor::Function<bool (*)(FGameplayTagCountContainer*, const FGameplayTag&, int32, bool)>(TEXT("FGameplayTagCountContainer::UpdateTagMap_Internal"))
+        .If(ABuildingSMActor::StaticClass()->FindPropertyByName(FName(TEXT("CachedMaxResourcesToSpawn"))))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
+        .Find("or r8d, 0xffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; test al, al; jz *")
+        .Target()
+        .Has("xor r9d, r9d")
+        .Has("lea r9, [rsp+0x20]")
+        .Or()
+        .If(ABuildingSMActor::StaticClass()->FindPropertyByName(FName(TEXT("CachedMaxResourcesToSpawn"))))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
+        .Find("or r8d, 0xffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; test al, al; jz *; mov rax, [*]")
+        .Target()
+        .Has("xor r9d, r9d")
+        .Has("lea r9, [rsp+0x20]")
+        .Or()
+        .If(ABuildingSMActor::StaticClass()->FindPropertyByName(FName(TEXT("CachedMaxResourcesToSpawn"))))
+        .Native(TEXT("/Script/GameplayAbilities.AbilitySystemBlueprintLibrary:RemoveLooseGameplayTags"))
+        .Find("or r8d, 0xffffffff")
+        .Find("call 0x*")
+        .Target()
+        .Find("call 0x*; test al, al; jz *; mov rax, [*]")
+        .Target()
+        .Call(2)
+        .Has("xor r9d, r9d")
+        .Has("lea r9, [rsp+0x20]")
+        .Or()
         .String(TEXT("Attempted to remove tag: %s from tag count container, but it is not explicitly in the container!"))
         .Start()
         .Has("mov r*b, r9b")
